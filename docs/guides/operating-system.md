@@ -158,7 +158,7 @@ If a handler gets an event its state has no entry for, the sequencer logs it and
 
 | what | where | known from |
 |---|---|---|
-| sequencer wait | `OlyEvWtCpu` at 0x602a0fc4, flag id u16 at 0x60040dc0, wait pattern 0x62107750, timeout −1 | [code] |
+| sequencer wait | `OlyEvWtCpu` (0x60051143) called at 0x602a0fc4 in `dispatchSequencerEvent`, flag id u16 at 0x60040dc0, wait pattern 0x62107750, timeout −1 | [code] |
 | take pending event | 0x60227f32 | [code] |
 | state table / current state | 0x6044f9e4 (20-byte records) / 0x62107744 | [code] |
 | watchdog task wait | `OlyQeRdCpu`, queue id u16 at 0x60040f9e | [code] |

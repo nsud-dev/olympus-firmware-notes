@@ -14,7 +14,7 @@ Copyright (c) 2026 om-emu contributors, MIT (see om-emu's `LICENSE`). Our own sc
 ## Set-up
 - An om-emu clone at commit `ccfe2e0`, node 22 or newer, and the E-M5 III firmware unpacked with
   `node emu/bin/fetch-fw.mjs --model E137`.
-- `sh apply.sh OM_EMU_CLONE` applies the eleven patches in order (0003 builds on 0001; 0005-0011 on 0001-0004, each on the one before from 0008).
+- `sh apply.sh OM_EMU_CLONE` applies the twelve patches in order (0003 builds on 0001; 0005-0011 on 0001-0004, each on the one before from 0008).
 
 ## The patches
 - `0001-kind2-img-planes.patch`: om-emu skipped every IMG plane on the E-M5 III's display controller (kind 2), so the
@@ -88,6 +88,10 @@ Copyright (c) 2026 om-emu contributors, MIT (see om-emu's `LICENSE`). Our own sc
   and compares its first transfers with a stock run (`--ref`). A test build whose grafted expander driver never sent a
   valid message (USB dead and a reset at Wi-Fi start on the camera, 2026-11-23) sends 00 00 01 at its first transfer
   and FAILs both ways. The OM-5's own driver and the fixed build send 1c 08 1d and pass. `bin/test-pure.mjs` 266/266.
+- `0012-olyfw-noaudit.patch` (2026-12-06): `OMX_NOAUDIT=1` lets a lab hook run on bytes the patch overlay changed
+  (patchaudit's hook rule otherwise stops the session with PatchHooked). Needed for whole-image test builds
+  run under another body's model, where most of block0 differs.
+  Such a run is a smoke test of the code around the hooks, not of the hooked code. Was a local edit since 2026-11-29.
 - `img2poke.py`: writes a session script that pokes a 256 x 256 picture into the layer and takes a shot.
 
 The patches are ordinary `git diff` output, written so they could be offered to om-emu as they are.

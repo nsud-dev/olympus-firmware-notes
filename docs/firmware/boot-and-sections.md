@@ -1,9 +1,9 @@
 # Boot and section loading
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Boot](../guides/boot.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 When the camera powers on, its main program (block0) is not copied into RAM all at once. A small part is copied
 straight away and the rest arrives in ten "sections" that load in the background while the camera is already starting
@@ -11,11 +11,25 @@ up. This page explains that process, because it is the main reason a patch can w
 boot now and then. It also covers how firmware is flashed from the SD card.
 
 The rule that comes out of it is simple. A hook that jumps into code in a later section must first check that the
-section has loaded. We call that check a "boot guard".
+section has loaded. We call that check a "boot guard". The [Boot](../guides/boot.md) guide tells the same story with fewer
+details.
 
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred, amber = a correction.
+
+## Summary
+
+- **Ten sections in the background.** Only a small always-ready part of the main program is copied at once. The rest
+  arrives in ten sections, read by loader tasks on CPU1 and CPU2 while the camera is already starting up.[^fw1][^fix1]
+- **Loaded is not usable.** Sections become ready in index order. Until then a hardware access monitor covers the later
+  sections.[^fix2][^fw2]
+- **Hooks need a guard.** A hook that jumps into a later section must first test that section's ready bit. A test build
+  without that check boot-looped. The guard fix was confirmed by 10 out of 10 boots.[^cam1][^cam2]
+- **Room after a section.** Raising a section's end constant makes the spare bytes after it load too. Our test builds
+  use that space for their code.[^fw1][^fw5]
+- **The card updater lives in block0.** Flashing from the card works as long as block0 boots far enough, so the boot
+  paths stay stock.[^fw1]
 
 ## Addresses
 
@@ -25,7 +39,8 @@ different and the stub jumps to its own entry.[^fw1] Both are in the [address re
 
 ## Boot stub
 
-Read off the stock disassembly from the entry point, statically.[^fw2]
+The boot stub is the first code that runs. It sets up the processor, copies the always-ready part and five more
+blocks into RAM, and hands over to the rest of the start-up. Read off the stock disassembly from the entry point, statically.[^fw2]
 
 1. **Entry.** It masks interrupts (`and 0xf0ff,psw`) and calls two small set-up routines, which set bits 0-1 of a CPU
    register.[^fw2]
@@ -104,9 +119,12 @@ The section loader runs in its own tasks. The first loader function prints the t
 - **USRSTART_LOAD_2**, a CPU2 task (id `0x2015`), loads sections 2 to 6 and 8 to 10.[^fix1]
 - The two hand off through a progress word, gated by CPU0's stages.[^fix1]
 
-See also: [CPU1 and CPU2](../hardware/cpu1-cpu2-technical.md#start-up).
+See also: [CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up).
 
 ## Sections load in the background
+
+Most of block0 is not in RAM when the camera starts running. It arrives section by section, and the order in which
+sections become usable is what decides where a hook may jump.
 
 ### The always-ready part
 
@@ -186,7 +204,7 @@ onward. Then the loader sets the ready bit.[^fw2]
 What the monitor traps is unknown. That is another reason never to touch a later section's range before its ready
 bit.[^fw2]
 
-See also: [Caches](../hardware/caches-technical.md#the-access-monitor-0x99700000).
+See also: [Caches](../hardware/caches.md#the-access-monitor-0x99700000).
 
 ### Section 4 spare space
 
@@ -224,11 +242,14 @@ The stock firmware never makes such forward jumps without waiting.[^fw1]
 
 ## Flashing
 
+Firmware is flashed from the SD card by an updater inside block0 itself. That decides how a bad build can be
+recovered, and what a build must leave alone.
+
 - Copy the build to the SD card as **`e1379999.bin`** and **hold OK while powering on**. The file is renamed for
   flashing, and build files keep their descriptive names. The AF/tally lamp stays on while flashing and blinks when done. There is no screen
   UI.[^cam2]
 - The card updater checks every component before writing and writes block0 last.[^fw1] The full updater analysis, flash
-  map, write order, recovery procedure and build safety rules are on [Recovery](recovery-technical.md).[^fw4]
+  map, write order, recovery procedure and build safety rules are on [Recovery](recovery.md).[^fw4]
 - The SD updater lives in block0 itself, as on the E-P7 and PEN-F. It is task `FIRMUP_CLI`, with the strings
   `E137????BIN` and `DCOLYMP`. USB updates are also started by block0 (`start_usb_firmup`).[^fw1]
 - So **recovery needs block0 to boot far enough**, and there's no proven independent loader. Keep the boot paths stock
@@ -326,7 +347,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw7]: Read in the firmware, 2026-11-22.
 [^inf1]: Inferred, 2026-11-19.
 [^inf2]: Inferred, 2026-11-06.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^cam2]: Seen on our E-M5 III.
 [^fix1]: Corrected 2026-11-25, read in the firmware. The older reading is in [History](#history).
 [^fix2]: Corrected 2026-11-19 after a camera test. The older reading is in [History](#history).

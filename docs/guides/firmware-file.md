@@ -151,7 +151,7 @@ There is no rollback. If the power fails while the main program is being written
 
 *The updater tasks, the validator and the lamp.*
 
-Sources: [recovery: the card updater](../firmware/recovery-technical.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
+Sources: [recovery: the card updater](../firmware/recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
 </details>
 
 ## 5. Updater requirements
@@ -179,7 +179,7 @@ kind of update that our files never contain.
 
 *The flash map and its guard.*
 
-Sources: [recovery: flash map](../firmware/recovery-technical.md#flash-map-and-what-an-update-writes), [boot](boot.md).
+Sources: [recovery: flash map](../firmware/recovery.md#flash-map-and-what-an-update-writes), [boot](boot.md).
 </details>
 
 ## 6. Broken firmware
@@ -211,7 +211,7 @@ Roughly, this is what can be fixed.
 | watchdog | always-on power block (2026-11-23), set via 0x600226e1; kicked every 3 s by PER_WDT | [code] |
 | fault → short watchdog → reset | "COMMON Reboot" 0x6005849f, NMI handler 0x60069f5a | [code] |
 | a hang doesn't reset | Live ND test build | [camera] |
-| recovery table | [recovery](../firmware/recovery-technical.md#which-failures-are-recoverable) | [code] + [camera] + [inferred] |
+| recovery table | [recovery](../firmware/recovery.md#which-failures-are-recoverable) | [code] + [camera] + [inferred] |
 
 *The watchdog and the reset path.*
 

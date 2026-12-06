@@ -1,9 +1,9 @@
 # Saved settings and menu rows
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Settings and menus](../guides/settings-and-menus.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 A feature added to the camera's firmware needs somewhere to keep its settings, and a menu entry to change them. This
 page describes a method that does both on the E-M5 III (firmware 1.7).
@@ -27,6 +27,20 @@ Terms used here:
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
+
+## Summary
+
+- **Settings kept in the camera's own store.** The values sit in the unused tail of store 50, the camera's 256 KB
+  user-settings image, so the camera saves and reloads them itself. There is no card file and no new flash
+  writer.[^fw1][^cam1]
+- **Native menu rows.** A Live ND Shooting row sits in Shooting Menu 2 after High Res Shot, where the OM-5 has it.
+  Pressing right opens a native page with three settings.[^fw1][^cam1]
+- **New setting ids.** Ids 16000 to 16002 read and write the saved block through a short hook on the menu getter and
+  setter. Every other id runs the stock code.[^fw1][^cam1]
+- **Where the code sits matters at boot.** The getter and setter already run during boot. Code in the gap after
+  section 7 boot-looped the camera. Code after section 3, behind a ready guard, works.[^cam1][^cam2]
+- **A Custom Menu letter for mods.** The mod loader adds a letter K. Mods. It works in om-emu. On the camera, MENU
+  reset the camera until the letter-cell picture lists were left alone.[^emu1][^cam3]
 
 ## Where the values live
 
@@ -93,7 +107,7 @@ Sections become **ready** in number order, 1 to 10. The code reads them in numbe
 ready, the loader keeps a memory access monitor over it and everything after it. Any access there stops the
 boot.[^fw1]
 
-See also: [CPU1 and CPU2](../hardware/cpu1-cpu2.md#loading-the-program-sections).
+See also: [CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up).
 
 - **First placement.** The code sat in the gap after section 7 and was called from hooks in section 2. Section 7
   becomes ready late, so the boot-time hook reached it too soon. The camera boot-looped, with the stabiliser starting
@@ -184,19 +198,27 @@ second new letter never reaches the page-open code on RIGHT. We tried ids 3295/3
 
 ## Older bodies
 
+The method depends on the menu framework and the settings store, which changed between generations. So it carries
+over to one older body and not to the other.
+
 - **E-M5 II 4.1** has the same `MODE_*` key-table design, with 4,192 names in block 2, and the same `SubApp`/`OlyApi`
   layers. So the method carries over.[^fw3] The saved-values store differs. There is no "acc flash write" settings
   image, as on the PEN-F. New addresses are needed throughout.[^inf2]
 - **E-M5 (Mark I) 2.3** has no `MODE_*` key table and an older framework, with no Rhapsody OXF. It needs a re-port from
   scratch.[^fw3]
 
-See also: [Older bodies](../bodies/comparison-technical.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
+See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
 ## Credits
 
 The idea of keeping mod settings in the unused tail of the camera's own settings image comes from the Caduceus E-P7
 project's internal-storage notes, which follow the Caduceus OM-3 port. This page applies it to the E-M5 III, adds
 native menu rows, and reports the camera result.
+
+## Further reading
+
+- [Settings and menus](../firmware/settings-and-menus.md) covers setting ids, properties and how menus are built.
+- [Settings and menus guide](../guides/settings-and-menus.md) is the gentler introduction.
 
 ## Address reference
 
@@ -255,9 +277,9 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-25.
 [^fw3]: Read in the firmware, 2026-11-21.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19.
-[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-19. The first placement boot-looped.
-[^cam3]: Seen on our E-M5 III using test firmware, 2026-11-22, in camera runs of the mod loader's menu letter.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
+[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-19. The first placement boot-looped. Our test firmware is based on the stock 1.7 software.
+[^cam3]: Seen on our E-M5 III using test firmware, 2026-11-22, in camera runs of the mod loader's menu letter. Our test firmware is based on the stock 1.7 software.
 [^emu1]: Seen in om-emu, 2026-11-22.
 [^emu2]: Seen in om-emu, 2026-11-22. The scrolling page, cursor, value column, letter cell and second letter tests.
 [^inf1]: Inferred, not traced or tested.

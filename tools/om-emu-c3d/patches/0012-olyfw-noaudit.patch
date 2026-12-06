@@ -1,0 +1,14 @@
+diff --git a/emu/src/lab/patchaudit.mjs b/emu/src/lab/patchaudit.mjs
+index d6b1b17..4c6b390 100644
+--- a/emu/src/lab/patchaudit.mjs
++++ b/emu/src/lab/patchaudit.mjs
+@@ -61,6 +61,9 @@ export class PatchRanges {
+   // the hook rule: a lab hook reached at pc (run-time); pass, a pass-through observer (src/lab/hle.mjs hook), is let be
+   refuseHook(pc, name, pass = false) {
+     if (pass) return;
++    // olyfw: OMX_NOAUDIT=1 lets a lab hook run on patched bytes (whole-image test builds, where most of block0
++    // differs from the model's own image); the run is then a smoke test of the patched code around the hooks only
++    if (process.env.OMX_NOAUDIT === '1') return;
+     let r = this.seen.get(pc);
+     if (r === undefined) this.seen.set(pc, r = this.code(pc));
+     if (r !== null) {

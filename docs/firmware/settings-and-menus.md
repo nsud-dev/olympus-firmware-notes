@@ -1,14 +1,16 @@
-# Settings and menus: technical notes
+# Settings and menus
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Settings and menus](../guides/settings-and-menus.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 Every camera setting, from ISO to the hidden debug switches, lives in a numbered store. The menus are built from tables
 that point into it. This page explains how menu settings map to stored values and how saved settings are kept in flash
 (and how not to wipe them). It also covers how menu pages are put together, an approach for keeping our own feature
 settings on the card, and where the on-screen text comes from.
+
+A gentler walk-through is in the [settings and menus guide](../guides/settings-and-menus.md).
 
 Two kinds of number matter, and they are easy to mix up.
 
@@ -19,6 +21,19 @@ Two kinds of number matter, and they are easy to mix up.
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred, a decision or seen in an emulator, amber = a correction.
+
+## Summary
+
+- **Setting ids and properties.** A menu row refers to a setting id, and the stored value is a property. Setting ids
+  differ between bodies. The E-M5 III has 902 properties and the OM-5 956, with 890 shared.[^fw1]
+- **No free setting ids.** The id tables are packed back to back and every entry has a property, so no range can grow
+  in place. The plan is a new range 16000 to 16031.[^fw2]
+- **Saved settings are packed without ids.** The user settings store lists 1028 properties and is backed up as 256 KB
+  in two flash banks. Appending at the end is safe. Inserting in the middle shifts every later value.[^fw1]
+- **Restriction rules grey menu options.** One table of 305 records and 3,039 rules maps one setting's value when
+  another setting has a given value.[^fix2]
+- **Feature settings can live on the card.** The caduceus project keeps them in a validated card file. The E-M5 III has
+  the same file API layout and the same half-press hook site.[^fw10][^fw5]
 
 ## From setting ids to properties
 
@@ -142,13 +157,16 @@ Other stores sit beside store 50.
 - **Store 63 (`0x3f`)** is a separate 64 KB store, the "second store", with its own registry, live image and two
     flash banks. It holds the maintenance counters, shutter count R = `0x8344` among them. Packed values are aligned to
     their own size (u16 on 2, u32 on 4). Strings are byte-packed.[^fw9] See also:
-    [Shutter](../hardware/shutter-technical.md#where-r-is-stored).
+    [Shutter](../hardware/shutter.md#where-r-is-stored).
 - **Store 50 also holds the damage (fault) history**, property `0x8072`, 5 × u16 at packed offset 912. The pixel-defect
-    maps are stores fd1 (id 2) and fd2 (id 1).[^fw9] See also: [Maintenance](maintenance-technical.md).
+    maps are stores fd1 (id 2) and fd2 (id 1).[^fw9] See also: [Maintenance](maintenance.md).
 - Properties are read with a getter `(prop, index, 0)` and set with a setter `(prop, index, 0, value)`. The setter
     writes both the cached and the uncached alias.[^fw4]
 - One global hash has a slot for each prop >> 4 (8 B), filled from every registry at boot. 1318 slots are used on stock
-    1.7, none shared. Property ranges `0x1e31` to `0x1e71` and `0xfe00` to `0xfe30` are free.[^fw4]
+    1.7, none shared. Property ranges `0x1e31` to `0x1e71` and `0xfe00` to `0xfe30` are free.[^fw4] On the OM-5 and
+    the OM-5 II, `0x1e31` to `0x1e71` hold High Res handheld, Live ND and subject detection. Only `0xfe00` to `0xfe30` is
+    free on all three bodies, and a property on a taken slot logs an error and overwrites the slot
+    ([OM-5 II settings map](../bodies/settings-map-om5ii.md#property-hash)).[^fw13]
 - Storage order and menu position are independent. A row reaches its value via setting id, then property, then index.
     So a native row can sit where the OM-5 has it while its value is appended at the end of the store.[^fw4]
 
@@ -180,6 +198,9 @@ The OM-5 1.2 Shooting Menu 2 is 771 High Res, **1681 Live ND**, 603, 471, 266, 6
     code.[^fw4]
 
 ## How menus are built
+
+Each menu tab, submenu page and row comes from a table in the firmware. Knowing those tables is what lets us add a row
+or a page without rewriting the menu code.
 
 **Where the tables are.** The tabs have a table. Its Shooting Menu 2 record points to a list of 7 ids. The submenu table has 146 records. Title and help lists have their counts in the per-tab descriptor. Option
 descriptors are 36 bytes each. A separate list holds the special shooting modes that exclude each other.[^fw1] Other
@@ -390,7 +411,13 @@ E-M1 III, and **5** on the OM-5 and OM-5 II.[^fw1]
 
 ## Open questions
 
+One question about the restriction rules is still open.
+
 - What cond value bit 15 means in the restriction rules, and the names of the sids.
+
+## Further reading
+
+- [Settings and menus guide](../guides/settings-and-menus.md) is the gentler introduction to the same subject.
 
 ## Address reference
 
@@ -515,11 +542,12 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw9]: Read in the firmware, 2026-11-25.
 [^fw10]: Read in the firmware, 2026-11-08, while studying the caduceus project's card settings.
 [^fw11]: Read in the caduceus project and our firmware, 2026-11-11.
+[^fw13]: Read in the firmware of the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1, 2026-11-30.
 [^emu1]: Seen in om-emu, 2026-11-05.
 [^emu2]: Seen in om-emu, 2026-11-19.
 [^emu3]: Seen in om-emu, 2026-11-22.
 [^emu4]: Seen in om-emu, 2026-11-22 to 2026-11-23.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^inf1]: Inferred.
 [^inf2]: Inferred from the caduceus project's `docs/INTERNAL_STORAGE.md`, 2026-11-18.
 [^inf3]: Inferred from the save callers, 2026-11-18.
@@ -540,4 +568,5 @@ The small numbers in the text point here. Each note says how a fact is known and
   `{u16 sid, u16 flags, u32 rules, u16 count}`. Corrected 2026-11-22: it starts at `0x60477dd0` with 305 records, and
   the record at `0x60477dbc` is not part of it.
 - The older candidate `0x6096bc89` for the Live ND special-item chain is a 603/471 interlock, not this chain.
+
 

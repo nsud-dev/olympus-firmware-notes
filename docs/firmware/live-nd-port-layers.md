@@ -1,14 +1,15 @@
 # Live ND port layers
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Feature ports](../guides/port-anatomy.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 Live ND is a newer-body feature that blends many short exposures into one, like a neutral-density filter. See
 [Live ND](../features/live-nd.md) for the feature and its results. This page covers one specific problem in that port.
 It lists the places where code we brought over from the OM-5 meets the E-M5 III's own code, and what is known at each
-of those seams. It is the page to read when a Live ND build resets and you want to know which call to suspect.
+of those seams. It is the page to read when a Live ND build resets and you want to know which call to suspect. The
+guide [Feature ports](../guides/port-anatomy.md) explains the same idea for ports in general.
 
 Terms used here:
 
@@ -20,6 +21,21 @@ Terms used here:
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred.
+
+## Summary
+
+- **Three layers.** The port stacks our glue on ported OM-5 state logic, on top of native E-M5 III code that we only
+  hook into. The OM-5's DigitalNd states 31, 32 and 33 are our states 35, 36 and 37.[^fw3]
+- **The seams are the calls.** The two sides come from different software branches, so a native helper that does the
+  same job can take different arguments.[^fw1]
+- **The audit's findings.** The end-states audit found wrong arguments or event numbers in four calls, among them F1 and
+  F5, and helpers that differ from the donor's (F2 to F4). F1 was a null dereference, likely behind the early
+  resets.[^fw1]
+- **More seams found on the camera.** Live traces over the Wi-Fi debug shell found six more, from the capture start to
+  the button release. With all of them handled, a full Live ND shot runs and ends cleanly on our E-M5 III using test
+  firmware.[^cam1][^fw2]
+- **Compare functions, not only arguments.** Whenever ported code calls an E-M5 III function, compare it with the OM-5
+  function it replaces.[^cam1][^fw2]
 
 ## The three layers
 
@@ -132,5 +148,5 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw1]: Read in the firmware, 2026-11-06, in an audit of the ported end-of-capture states.
 [^fw2]: Read in the firmware, 2026-11-12.
 [^fw3]: Read in the firmware.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-12.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-12. Our test firmware is based on the stock 1.7 software.
 

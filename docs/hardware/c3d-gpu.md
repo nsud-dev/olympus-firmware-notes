@@ -1,18 +1,20 @@
-# c3d vector GPU: technical notes
+# c3d vector GPU
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Vector GPU](../guides/vector-gpu.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 The camera has a second drawing engine besides the 2D on-screen display (OSD) engine. It is a small **vector GPU** from
 Digital Media Professionals (DMP), core name **SMAPH-F**, driven through DMP's **OpenVG 1.1 and EGL** library. Only the
 colour-wheel editors use it: Color Creator, and the Color and Mono Profile editors we added.
 
-This page goes from the GUI's request down to the GPU's registers and back up to the screen. It ends with how to draw
-our own, in om-emu and with raw command lists. The overview of both engines is on
+It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen. The whole driver, from the GUI's request down to the GPU's registers, is already in the firmware and can be
+reused. This page goes from the GUI's request down to the GPU's registers and back up to the screen. It ends with how to
+draw our own, in om-emu and with raw command lists. The overview of both engines is on
 [Graphics pipeline](graphics-pipeline.md). The how-to view is the guide
-[Drawing to the screen](../guides/drawing-to-the-screen.md).
+[Drawing to the screen](../guides/drawing-to-the-screen.md), and the three ways to use the GPU are in the guide
+[Vector GPU](../guides/vector-gpu.md).
 
 Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by what it does, and the
 [address reference](#address-reference) gives its address.
@@ -20,6 +22,21 @@ Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by wh
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
+
+## Summary
+
+- **Three tasks own it.** `c3d_main` takes 49 commands, five per draw kind, and `c3d_exe` makes the EGL and OpenVG
+  calls. The render manager task `DMP_RD_MGR` drives the GPU with command lists, fill and copy.[^fw1][^fw2]
+- **A full OpenVG library.** Block0 holds DMP's EGL 1.4 and OpenVG 1.1 client with 147 entry points. The c3d task is
+  its only caller, and many functions are never called by stock code.[^fw1][^fw2]
+- **A layer of its own.** The frame goes into one of two 256 × 256 × 4 byte draw buffers. The display controller shows
+  it on image plane IMG2, over live view and under the OSD planes.[^fw1][^cam3]
+- **Drawing our own needs no new driver.** Every stock renderer is a plain sequence of OpenVG calls, and stub kinds such
+  as TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
+- **Raw command lists are work in progress.** The register map is known, but the VG core's opcodes are not decoded
+  yet.[^fw1]
+- **A family trait.** The E-M1 III, OM-5 and OM-5 II use the same SMAPH-F core. The OM-1 line has a "K3000" core, and
+  the PEN-F an older SMAPH-H.[^fw1]
 
 ## Overview
 
@@ -331,6 +348,9 @@ Register map, as written by the driver:[^fw1]
 
 ## Surfaces, buffers and pixel formats
 
+This section says where the GPU's pixels live and in what byte order. It matters for anyone who dumps a draw buffer
+or loads a texture, because the GPU reads its sheets in its own layout.
+
 - The EGL window surface is the c3d draw area. `c3d_buff_wrapper` keeps **two draw buffers** of `0x40000` bytes each
   and flips between them (`g_ucDrawBuffFlg`). `c3d_lib_if` holds the current one with **format 7**.[^cam2]
 - Draw-buffer pixel bytes: byte 0 is alpha, and bytes 1-3 are colour (decoded as B, G, R). It is straight
@@ -413,6 +433,9 @@ Before a layer appears, the GUI's background type must keep the planes on. Backg
 off, and type 0 keeps them.[^cam4] See also: UI drawing lessons.
 
 ## Debug hooks in the firmware
+
+The firmware keeps a few shell commands for c3d. They are the quickest way to see its state, and to send it commands
+without building anything.
 
 - The user shell commands `c3d dbginfo` and `c3d dbgall` print every module's state and the command history.[^cam4]
 - `c3d test <n> <0|1|2|Y|m>` is in `c3d_debug.c`.[^fw1]
@@ -670,6 +693,9 @@ vgDrawPathDataArraysDMP, vgCreatePathDataDMP and the `egl*DMP` and `*NV` queries
 
 ## Running it in om-emu
 
+The om-emu emulator runs the camera's own code, so the c3d path can be watched there before anything goes to a camera.
+This section lists what we needed to know to run it, and what it showed.
+
 - **CPU split.** `c3d_exe` (queue `0x100f`) and `c3d_sub` (queue `0x1002`) are CPU-1 tasks. `c3d_main` (queue 158) is
   on CPU 0.[^fw2] `c3d_exe`'s init creates the DMP driver task.[^emu1]
 - **c3d_sub.** Command 1 is init, command 2 does nothing, and command 3 is the GPU's frame-done.[^fw4]
@@ -909,7 +935,7 @@ images for compressed bodies).[^fw1]
   `c3d_exe_bridge_disp_init`).[^fw1]
 - **E-M5 (Mark I) 2.3** has a GPU (`play_gpu.c`, `c3d_dbg`) but no OpenVG names.[^fw1]
 
-See also: [Older bodies](../bodies/comparison-technical.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
+See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
 ## Open questions
 
@@ -1097,9 +1123,9 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw3]: Read in the firmware while building the profile editors, 2026-11-19.
 [^fw4]: Read in the firmware and checked in om-emu, 2026-11-21.
 [^cam1]: Seen on our E-M5 III with `c3d dbgall`, and read in the firmware, 2026-11-21.
-[^cam2]: Seen on our E-M5 III using test firmware, with `c3d dbgall`, 2026-11-19.
-[^cam3]: Seen on our E-M5 III using test firmware, in a draw-buffer dump, 2026-11-19.
-[^cam4]: Seen on our E-M5 III using test firmware, with the profile editors.
+[^cam2]: Seen on our E-M5 III using test firmware, with `c3d dbgall`, 2026-11-19. Our test firmware is based on the stock 1.7 software.
+[^cam3]: Seen on our E-M5 III using test firmware, in a draw-buffer dump, 2026-11-19. Our test firmware is based on the stock 1.7 software.
+[^cam4]: Seen on our E-M5 III using test firmware, with the profile editors. Our test firmware is based on the stock 1.7 software.
 [^cam5]: Seen on our E-M5 III in photos of the shooting screen and ART select, 2026-11-21.
 [^cam6]: Seen on our E-M5 III in a photo of the screen, 2026-11-22.
 [^emu1]: Seen in om-emu, 2026-11-21.

@@ -2,7 +2,7 @@
 
 <!-- human page -->
 <!-- house style -->
-> The dense reference for this page is the histogram part of [Display and OSD](../hardware/display.md#histogram) and the histogram section of the [display controller register notes](../hardware/vsc-display-controller-technical.md#histogram).
+> The dense reference for this page is the histogram part of [Display and OSD](../hardware/display.md#histogram) and the histogram section of the [display controller register notes](../hardware/vsc-display-controller.md#histogram).
 
 ## Key points
 
@@ -92,5 +92,5 @@ experiment. It showed the three curves on the camera, but it does not yet run cl
 ## Further reading
 
 - [Display and OSD](../hardware/display.md#histogram) has the histogram internals.
-- [Display controller: technical notes](../hardware/vsc-display-controller-technical.md#histogram) has the histogram registers.
+- [Display controller](../hardware/vsc-display-controller.md#histogram) has the histogram registers.
 - [Live view](../guides/live-view.md) explains how the live-view picture is made.

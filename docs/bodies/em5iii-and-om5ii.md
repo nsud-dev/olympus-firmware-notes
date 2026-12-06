@@ -1,0 +1,140 @@
+# E-M5 III and OM-5 II: how close they are
+
+<!-- house style -->
+<!-- one page -->
+
+*Last reviewed 2026-12-06.*
+
+The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, but inside they are
+one platform. The same processor, the same image engine, the same sensor and nearly the same board run through all
+three. The software grew newer menus and features with each body. The hardware changed in only a few places.
+
+We know this in more detail than a desk comparison can give. Our test firmware is based on the OM-5 II software, and it
+has run on our E-M5 III since late November 2026. Every place where the two bodies really differ showed up as
+something that did not work at first. This page collects those differences and what each one taught us. It is
+research notes. It doesn't describe how to build or install such firmware.
+
+Much of this applies to the rest of the range too. If you have looked inside another body and seen the same parts, or
+different ones, additions are welcome.
+
+The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
+On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
+grey = inferred or seen in an emulator.
+
+## Summary
+
+- **One platform.** The OM-5 II's low-level board code is the OM-5's, and the OM-5's matches the E-M5 III's almost
+  function for function.[^fw1]
+- **A handful of real hardware changes.** The OM-5 II has a different Wi-Fi and Bluetooth module, USB-C with a new
+  I/O expander, a newer motion sensor, a changed flash shoe start-up and a different dial set-up.[^fw1][^fw2][^cam1]
+- **Each change was found by its symptom.** Wi-Fi, USB, the level gauge and the flash each failed first on our
+  camera, then worked once the E-M5 III's own part was served the way it expects.[^cam1]
+- **Most of the camera just works.** Shooting, menus, the image engine, autofocus and the stabiliser needed no change.[^cam1]
+- **A few things stay open.** The phone app link drops after a while in some set-ups.[^cam1]
+
+| area | E-M5 III | OM-5 II | what it meant on our camera |
+|---|---|---|---|
+| processor, image engine, sensor | as OM-5 | as OM-5 | no change needed[^cam1] |
+| Wi-Fi and Bluetooth module | Cypress CYW43455 | Cypress CYW43439 | the wireless side has to be the one written for the older module[^fw1][^cam1] |
+| USB | micro-USB | USB-C, new I/O expander | the E-M5 III's expander needs its own driver[^fw1][^cam1] |
+| motion sensor | ST chip id 0x6a | ST chip id 0x70 | the level gauge stays off until the older chip is accepted[^fw1][^cam1] |
+| flash shoe | E-M5 III start-up | changed start-up | an FL-LM3 is not seen until the shoe is started the E-M5 III way[^cam1] |
+| dial set-up | three dial counters | two | one counter fewer to read[^fw2] |
+| picture block | fits | 1 MB larger | does not fit the E-M5 III's flash slot as it stands[^fw1] |
+| factory calibration | 112 entries | one entry more | later entries sit 8 bytes further on[^fw1] |
+| settings layout | its own | its own | settings start from defaults when switching[^fw1] |
+
+*The differences that matter, and what each one meant in practice.*
+
+## One platform
+
+The quickest way to see how close two bodies are is to pair up their functions and compare the code with addresses
+masked out. Between the OM-5 and the OM-5 II, every board-level routine that touches the hardware has an exact twin.
+Between the OM-5 and the E-M5 III, the same holds almost everywhere. The power block has 41 driver functions, and 40
+are exact twins. The SD card set-up, the key path and the board identity byte are read the same way in all three.[^fw1][^fw2]
+
+A systematic pass over every chip-id check, board-byte branch and calibration read found no other hardware change.
+The board identity byte is read at 19 places in each program, all twins, and our camera's value takes the same path
+in both.[^fw2]
+
+## Wi-Fi and Bluetooth
+
+The OM-5 II moved to a newer wireless module, the Cypress CYW43439. Its Linux side only carries firmware for that chip,
+and the E-M5 III has the older CYW43455. So the wireless side has to be the one written for the older module, which
+the OM-5 uses. The main program talks to the wireless side in the same way in both, so the two fit together.[^fw1]
+
+With that in place, Wi-Fi joins, Bluetooth pairs and the phone app connects and browses pictures. The app also checks
+which camera it is talking to, and it carried on past the Wi-Fi join only once the camera reported itself as an
+E-M5 III.[^cam1][^inf1]
+
+One thing never to mix: the E-M5 III's own wireless programs speak a different message set to the main program. The
+same command number means a factory command on one and a heartbeat on the other.[^fw1]
+
+## USB-C and the I/O expander
+
+The OM-5 II's one real board change is USB-C. It brings a new I/O expander chip and a rewritten driver for it. The
+OM-5's expander driver is the E-M5 III's own, all 56 functions. The OM-5 II keeps only 11 of them.[^fw1]
+
+So the E-M5 III's expander needs its own driver. The first attempt copied the driver module but missed one small
+function, the one that builds each message. Calls to it reached a look-alike routine for the new chip, which filled a
+different buffer. Every message to the expander went out empty. Three symptoms that looked unrelated came from that
+one fault: no way into the updater with the OK button, no USB, and a reset when Wi-Fi started. With the missing
+function in place, all three worked, including the USB webcam mode.[^cam1][^fw1]
+
+The lesson is general. When you move a driver between programs, list every function it calls, not only the ones in
+its own address range. A look-alike in the host program can answer the call and fail silently.
+
+## Motion sensor and level gauge
+
+The OM-5 II uses a newer ST motion sensor. Its driver checks the chip's id and accepts only the new chip's value, 0x70.
+The E-M5 III's chip answers 0x6a, so the driver logs a mismatch and stops, and the level gauge never appears. Accepting
+the older chip, with its own start-up value, brings the gauge back. The data registers are the same in both chips.[^fw1][^cam1]
+
+## Flash shoe
+
+The FL-LM3 clip-on flash was not seen at first, although it works on the stock E-M5 III firmware. The OM-5 II starts
+the shoe's pins differently. Starting them the E-M5 III way made the flash fire. It now works first time. An early need to wiggle the flash was
+most likely dirty contacts.[^cam1]
+
+## What works
+
+Most of the camera needs nothing. On our E-M5 III with the test firmware, these all work:[^cam1]
+
+- shooting, the menus and playback
+- the image engine
+- autofocus and subject tracking
+- the stabiliser, including IS Level and the S-OVF simulated optical viewfinder view
+- Wi-Fi, Bluetooth pairing and the phone app
+- USB, including webcam mode
+- the level gauge
+- the FL-LM3 flash
+- updating firmware from the card with OK held at power-on
+
+## Open questions
+
+- In some set-ups the phone app drops after about 50 seconds. The camera sends no web traffic before the drop, so the
+  app decides before any web request.[^cam1][^inf1]
+- Whether the lamps, the grip inputs and HDMI behave the same. Their code changed in the OM-5 II and has not been
+  tested on our camera.[^fw2]
+
+## Further reading
+
+- [Body comparison](comparison.md): the whole range side by side.
+- [Firmware history](firmware-history.md): how the code was carried from body to body.
+- [Settings map E-M5 III ↔ OM-5 II](settings-map-om5ii.md): how the settings line up.
+- [Small devices](../hardware/small-devices.md): the motion sensor and other small chips.
+- [Mods we have built](../features/mods-catalogue.md): the card mods that run on our test firmware.
+
+## Sources and dates
+
+The small numbers in the text point here. Each note says how a fact is known and when.
+
+[^fw1]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-23 to 2026-11-30.
+[^fw2]: From our board comparison of the three firmware versions, 2026-11-29.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-23 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^inf1]: Inferred from the camera's logs, 2026-11-30.
+
+## History
+
+- At first we thought the expander's debug console code was driver code. It only prints. Corrected on 2026-11-23.
+

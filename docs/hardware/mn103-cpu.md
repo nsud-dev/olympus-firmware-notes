@@ -1,13 +1,14 @@
 # MN103 control CPU
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [MN103 primer](../guides/mn103-primer.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 The camera's main program runs on Panasonic MN103 cores. This page covers what the CPU is, how functions pass arguments
 and build their stack frames (the "calling convention"), which compiler Olympus probably used, a few instruction-set
-traps, and a table of firmware routines that are handy when writing your own code.
+traps, and a table of firmware routines that are handy when writing your own code. The guide
+[MN103 primer](../guides/mn103-primer.md) is the gentler introduction.
 
 If you are new to this CPU, two things matter most when patching. Copy the call frame of an existing native call
 exactly. Stick to plain MN10300 instructions.
@@ -17,6 +18,22 @@ Addresses are E-M5 III firmware 1.7 unless another body is named.
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
+
+## Summary
+
+- **A Panasonic MN103, AM33-2 variant.** It is little-endian, with instructions from one to seven bytes long. Every body
+  we have opened uses the same instruction set and the same load base.[^fw1]
+- **The caller builds the callee's frame.** Integers go in d0 and d1 and pointers in a0 and a1, chosen by type, and the
+  rest on the stack from (4,sp). The call instruction saves the callee's registers and reserves its stack, so new code
+  must copy that frame from a native call.[^fw1][^fw2]
+- **Panasonic's own compiler, not GCC.** Block0 was built with a C++-capable cc103-family toolchain. A 2001 release of
+  that toolchain rebuilt 209 of a sample of 300 of our decompiled functions byte for byte.[^fw3][^inf2][^fw12]
+- **Plain MN10300 only.** Stock code never uses the AM33-only encodings in 4.1 million instructions. Whether the real
+  core runs them is unknown.[^fw5]
+- **No FPU and no SIMD.** Single-precision float runs on the UDF helper unit through one small library, with about
+  5,800 call sites on the E-M5 III.[^fw6]
+- **Two views of RAM.** The same RAM is visible through a cached and an uncached address. Each core has its own 8 KB
+  write-back data cache.[^cam1][^fw1]
 
 ## What the CPU is
 
@@ -77,9 +94,25 @@ detail.[^fw2]
 - Direct calls enter a function at `_0name`. The CALL instruction saves registers and builds the frame from the
   linker-patched FUNCINFO record. Indirect calls (CALLS) enter at `_name`, which has its own movm/add prologue.
 
-The 2001 MN103S EC++ toolchain (v4.0R1, inside `DFBuilder32R_v301B20.exe`) is unpacked but not run. Its library .text
-does not occur in block0, so Olympus used a later version.[^fw3][^inf2] Running it sandboxed (Wine or DOSBox) for probes
-is a pending decision.
+A 2001 release of this toolchain (MN103S EC++ compiler v4.0R1, linker v4.1R2) runs under Wine. Its library code
+does not occur in block0, so Olympus used a later version.[^fw3][^inf2] Even so, its output has the firmware's shape
+with no changes. It builds the `_name` prologue and the `_0name` FUNCINFO entry, passes pointers in A0/A1, and tests
+switch cases one by one in order. Its linker removes the `_name` prologue when nothing takes the function's address.
+That is why most firmware functions start straight at their body.[^fw12]
+
+We fed it the decompiled C from our own rebuild, which was written for our patched GCC. It rebuilt 209 of a sample of
+300 GCC-exact functions byte for byte. It also rebuilt 14 of 300 functions that GCC only gets functionally equal. Most
+remaining differences come from how the C is written. A few come from small optimisations the later release added.[^fw12]
+
+Run over every function that our GCC build gets only functionally equal, it rebuilt 3,107 of 53,199 byte for byte.
+Comparing GCC with it on those shows the compiler's habits. A function returning a pointer leaves it in A0 only, with
+no copy in D0. GCC's MN10300 port makes that copy by default, and switching it off made 1,244 more of our functions
+exact. The firmware also repeats a global's full address on each use instead of keeping it in an address register. It
+loads a pointer argument from memory before a constant argument. It writes a 16-bit 0xffff as 65535.[^fw12]
+
+Adding the casts the old compiler insists on let it build 14,217 of the 17,780 functions it first refused. That gave
+436 more byte-exact functions, all small. On the widened set the main differences from GCC are register choice (28%)
+and the order of the same instructions (15%). The order case is usually a pointer argument loaded from memory first.[^fw12]
 
 ## Which compiler built the firmware
 
@@ -192,7 +225,7 @@ The timer creation routine takes d0 = mode, d1 = ms (halfword), a0 = callback an
 The native sequencer wraps it in critical section enter (3) and leave. Its callback defers through a helper.[^fw7]
 
 The hardware behind it is channels 14 to 25 of the timer block.[^fw11] See also:
-[Interrupts, timers and DMA](interrupts-timers-dma-technical.md#timers).
+[Interrupts, timers and DMA](interrupts-timers-dma.md#timers).
 
 ### Tasks and keys
 
@@ -370,4 +403,5 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw9]: Read in the firmware, 2026-11-22.
 [^fw10]: Read in the firmware, 2026-11-08.
 [^fw11]: Read in the firmware, 2026-11-25.
+[^fw12]: Compiled and checked against the firmware, 2026-11-28.
 

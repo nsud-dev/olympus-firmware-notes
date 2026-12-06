@@ -138,7 +138,7 @@ Keys reach the screen as events, and the screen's controls decide what each key 
 
 *Screens, widgets and pictures in the firmware.*
 
-Sources: [profile editor](../features/pen-f-profiles-technical.md#on-camera-editor), [settings and menus](settings-and-menus.md).
+Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor), [settings and menus](settings-and-menus.md).
 </details>
 
 ## 5. The c3d layer
@@ -176,7 +176,7 @@ The GUI is busy until c3d answers each request, so a key press waits for the whe
 *The c3d layer in the firmware.*
 
 Sources: [graphics pipeline: c3d and OpenVG](../hardware/graphics-pipeline.md#the-c3d-vector-engine),
-[profile editor](../features/pen-f-profiles-technical.md#on-camera-editor).
+[profile editor](../features/pen-f-profiles.md#on-camera-editor).
 </details>
 
 ## 6. Layer composition
@@ -200,7 +200,7 @@ screen was still empty.
 
 *Layer composition in the firmware.*
 
-Sources: [profile editor](../features/pen-f-profiles-technical.md#on-camera-editor).
+Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 </details>
 
 ## 7. Proven methods
@@ -253,7 +253,7 @@ shell commands to see what happened.
 
 *The profile editors on our E-M5 III.*
 
-Sources: [profile editor](../features/pen-f-profiles-technical.md#on-camera-editor).
+Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 </details>
 
 ## Our features
@@ -280,7 +280,7 @@ Each step checked against the firmware of other bodies. Nothing is assumed. "Not
 *Each step checked on other bodies' firmware.*
 
 "Confirmed" in the first three rows means the names are in the firmware. The code wasn't compared.
-Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor](../features/pen-f-profiles-technical.md#on-camera-editor),
+Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor](../features/pen-f-profiles.md#on-camera-editor),
 [body comparison](../bodies/comparison.md).
 
 ## Further reading
@@ -288,5 +288,5 @@ Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor]
 - [Graphics pipeline](../hardware/graphics-pipeline.md) has the reference notes behind every section.
 - [Vector GPU](vector-gpu.md) covers the c3d layer's processor in depth.
 - [Drawing your own graphics](drawing-your-own.md) shows how to draw boxes, text and pictures on the GUI layers.
-- [Profile editor](../features/pen-f-profiles-technical.md#on-camera-editor) describes the editors built in section 8.
+- [Profile editor](../features/pen-f-profiles.md#on-camera-editor) describes the editors built in section 8.
 

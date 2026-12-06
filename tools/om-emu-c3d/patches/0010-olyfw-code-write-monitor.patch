@@ -52,9 +52,9 @@ index 0000000..4b45568
 +// counted per 4 KB page and listed, not judged (sections hold data stock writes: section 2 0x6034d000..0x60376000,
 +// section 10 0x6145b000 on E137), so a build's list can be compared with stock's.
 +//
-+// Sections 1-9 (added 2026-11-27): the camera also resets on a cached store into data words kept in a code section,
-+// which the check above does not cover [camera]. Such pages need not be executed for this to happen, so the rule is
-+// by section: a cached store into sections 1-9
++// Sections 1-9 (added 2026-11-27): the camera also reset on two cached stores a menu routine made into data words kept
++// in code sections (our section-1 extension and section 7), while this monitor passed [camera, E-M5 III on test
++// firmware]. The pages were never executed, so the rule is by section: a cached store into sections 1-9
 +// (first section start .. tenth section start) counts as 'fail' (counts.sec, listed under sec_hits) unless its 4 KB
 +// page is in the allow list, the pages stock itself writes there (OM_CODEWRITE_ALLOW: comma list of page addresses or
 +// @FILE; E148 1.1 boot + menus: 0x61110000,0x61111000). Uncached stores there are counted, not judged. Section 10 is data.

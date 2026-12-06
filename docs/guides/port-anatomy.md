@@ -61,7 +61,7 @@ donor whose feature fits in its own memory map will fit in yours only if the map
 
 *Donor choice, and how each point is known.*
 
-Sources: [Frame pools and memory](frame-pools-and-memory.md), [Live ND: paths we tried and dropped](../features/live-nd-technical.md#paths-we-tried-and-dropped-dont-repeat).
+Sources: [Frame pools and memory](frame-pools-and-memory.md), [Live ND: paths we tried and dropped](../features/live-nd.md#paths-we-tried-and-dropped-dont-repeat).
 </details>
 
 ## 2. Donor reading
@@ -94,7 +94,7 @@ We now research the donor until a test can only confirm a design, not find one.
 
 *The OM-5's Live ND in the firmware.*
 
-Sources: [Live ND: how Olympus does it](../features/live-nd-technical.md#how-olympus-does-it-om-5-12-our-donor).
+Sources: [Live ND: how Olympus does it](../features/live-nd.md#how-olympus-does-it-om-5-12-our-donor).
 </details>
 
 ## 3. Target inventory
@@ -119,7 +119,7 @@ frames, and free ids in the state table and the menus. Each of those had a limit
 
 *What the E-M5 III already has.*
 
-Sources: [Live ND: what the E-M5 III already has](../features/live-nd-technical.md#what-the-e-m5-iii-already-has).
+Sources: [Live ND: what the E-M5 III already has](../features/live-nd.md#what-the-e-m5-iii-already-has).
 </details>
 
 ## 4. First result
@@ -148,11 +148,11 @@ request file on the card, before any of the donor's own logic had been ported.
 | first merged photo | job 11 on two held frames | [camera] |
 | ND8, ND2-ND16 | eight and then sixteen frames | [camera] |
 | frames at the set time, same brightness as a single shot within 0.03 EV | the OM-5's sensor request | [camera] |
-| how job 11 is driven | [Live ND](../features/live-nd-technical.md#how-our-version-works) | [camera] |
+| how job 11 is driven | [Live ND](../features/live-nd.md#how-our-version-works) | [camera] |
 
 *First results on our E-M5 III.*
 
-Sources: [Live ND: what we measured on the camera](../features/live-nd-technical.md#what-we-measured-on-the-camera).
+Sources: [Live ND: what we measured on the camera](../features/live-nd.md#what-we-measured-on-the-camera).
 </details>
 
 ## 5. Arming
@@ -182,7 +182,7 @@ Techniques: [3 hook native code](../firmware/patching-techniques.md#3-hook-nativ
 
 *Arming on our E-M5 III.*
 
-Sources: [Live ND: how our version works](../features/live-nd-technical.md#how-our-version-works).
+Sources: [Live ND: how our version works](../features/live-nd.md#how-our-version-works).
 </details>
 
 ## 6. Donor logic and join points
@@ -223,7 +223,7 @@ Techniques: [9 add shooting states](../firmware/patching-techniques.md#9-add-sho
 
 *The ported states on our E-M5 III.*
 
-Sources: [Live ND: porting the OM-5's own states](../features/live-nd-technical.md#porting-the-om-5s-own-live-nd-states).
+Sources: [Live ND: porting the OM-5's own states](../features/live-nd.md#porting-the-om-5s-own-live-nd-states).
 </details>
 
 ## 7. Logging

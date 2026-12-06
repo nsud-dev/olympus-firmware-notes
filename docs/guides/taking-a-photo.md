@@ -135,8 +135,8 @@ the focus task (FCS), and one of the image-engine jobs (job 0) is probably its i
 
 *Sensor modes and auto exposure ids around the half-press.*
 
-Sources: [sensor](../hardware/sensor-technical.md#sensor-mode-requests), [Live ND](../features/live-nd.md) (a sensor-mode test run),
-[image engine](../hardware/image-engine-technical.md#the-e-m5-iiis-own-jobs-0-to-10).
+Sources: [sensor](../hardware/sensor.md#sensor-mode-requests), [Live ND](../features/live-nd.md) (a sensor-mode test run),
+[image engine](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10).
 </details>
 
 ## 2. Full press
@@ -227,18 +227,17 @@ ND uses it. It is described in the Live ND section below, but it is a different 
 *The exposure state, the main frame pool and the raw layout.*
 
 Sources: [frame pools](../hardware/memory-map.md#frame-pools),
-[raw format](../hardware/sensor-technical.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot).
+[raw format](../hardware/sensor.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot).
 </details>
 
 ## 5. Development
 
 "Development" is the camera's own word for turning a raw frame into a finished picture. The finished frame is handed to
 a development queue. At that point the recording layer fills in the black level and white balance (they are measured
-for this frame, not fixed when the shot was set up). Then the image engine does the pixel work as a series of jobs.
-
-The best candidate for raw development is image-engine **job 9**, which works through the frame in eight strips and
-applies black level and white balance. **Job 5** resizes to full and half size. Both are inferred from their
-parameters, not proven.
+for this frame, not fixed when the shot was set up). Then a fixed-function **image pipe** does the pixel work, as a
+list of passes: one base pass from raw to YC, plus extra passes for art effects. The programmable image engine is not
+used for a normal photo. Its jobs 3 to 9 serve multi-frame modes only (job 9 is the High Res Shot compose, not raw
+development, corrected 2026-11-30). Details: still develop (private).
 
 The hand-over itself is short. It pairs the frame with a free development slot, or parks it until one is free. This
 is pseudocode in our own words. Its helpers don't have names yet (see the box):
@@ -259,13 +258,12 @@ send_to_development(frame):
 | development queue | 0x602c2295; queues 0x62111298 / 0x621113b0, wait list 0x621114c8 | [code] |
 | its helpers | count 0x60227916, next id 0x602279b3, push 0x6022793f, send 0x602c2cf2 (names [inferred]) | [code] |
 | black level and white balance filled | `rec_precon.c` 0x6040c7f5 | [camera] |
-| job 9 (raw development) | 0xa422d140, 0x38000 bytes | [inferred] |
-| job 5 (resize) | 0xa420b540 | [inferred] |
+| develop request (`rec_ImgPro_Bayer2Ycc`) | 0x6040309f, request engine 0x60373013, image pipe 0x9f000000 | [code] |
 
-*The development hand-over and the engine jobs it likely uses.*
+*The development hand-over and the develop request.*
 
-Sources: [image engine](../hardware/image-engine-technical.md#the-e-m5-iiis-own-jobs-0-to-10),
-[sensor](../hardware/sensor-technical.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot).
+Sources: [image engine](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10),
+[sensor](../hardware/sensor.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot).
 </details>
 
 ## 6. JPEG and card writing

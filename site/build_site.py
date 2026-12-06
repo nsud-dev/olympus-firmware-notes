@@ -110,6 +110,20 @@ text = text.replace('- pymdownx.superfences\n', '- pymdownx.superfences:\n    cu
                     '      class: mermaid\n      format: !!python/name:pymdownx.superfences.fence_code_format\n', 1)
 open(os.path.join(work, 'mkdocs.yml'), 'w').write(text)
 subprocess.run(['mkdocs', 'build', '-q', '-f', os.path.join(work, 'mkdocs.yml')], check=True)
+# Redirect stubs for retired page URLs (one page per topic, 2026-12-06): site/redirects.txt holds "old.md new.md" lines.
+rd = os.path.join(exp, 'site', 'redirects.txt')
+if os.path.exists(rd):
+    for line in open(rd, encoding='utf-8'):
+        if not line.strip() or line.startswith('#'): continue
+        old_md, new_md = line.split()
+        old_html = os.path.join(out, old_md[:-3] + '.html')
+        if os.path.exists(old_html): continue
+        tgt = os.path.relpath(new_md[:-3] + '.html', os.path.dirname(old_md) or '.')
+        os.makedirs(os.path.dirname(old_html), exist_ok=True)
+        open(old_html, 'w', encoding='utf-8').write(
+            f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>Moved</title>'
+            f'<link rel="canonical" href="{tgt}"><meta http-equiv="refresh" content="0; url={tgt}"></head>'
+            f'<body><p>This page is now part of <a href="{tgt}">{tgt}</a>.</p></body></html>\n')
 # llms.txt: a short guide for AI tools to what the site is and how to credit it (llmstxt.org convention).
 def pages(items, depth=0):
     for it in items:

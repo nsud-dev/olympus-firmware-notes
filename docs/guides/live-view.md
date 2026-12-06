@@ -25,7 +25,7 @@ layers, drawing engine). The middle, where the raw frame becomes a picture, is n
 - **The live-view component.** Olympus calls live view the "through image", so this component is named
   `CapThr_ThroughImage`. It is generated C++. It decides when live view starts, stops, pauses and restarts, for
   example around a shot or when a menu opens.
-- **The live-view module** (C). Runs once per frame. It takes the new raw frame, starts its processing, and does the
+- **The live-view module** (C). It is the movie-recorder task, which runs on the third CPU core (CPU2). Runs once per frame. It takes the new raw frame, starts its processing, and does the
   per-frame bookkeeping.
 - **The image engine.** Turns the raw frame into a picture (YC, the brightness-and-colour format displays use) at
   display size. The CPU never touches the pixels.
@@ -38,7 +38,8 @@ layers, drawing engine). The middle, where the raw frame becomes a picture, is n
 | what | where | known from |
 |---|---|---|
 | live-view component | `CapThr_ThroughImage.cpp` ~0x608c8556; singleton `getInstance` 0x608ca1b8, state word 0x61e9cd1c | [code] |
-| per-frame routine | 0x603491c8 (frame record getter 0x60325a99) | [code] |
+| live-view module task | MVR_MAIN 0x6034804e, task 0x2002 on CPU2 | [code] |
+| per-frame routine | 0x603491c6 (frame record getter 0x60325a99) | [code] |
 | display driver | request switch 0x6017f904; `display_update_through_image` 0x601907cb | [code] |
 | GUI drawing | `osddraw` 0x60c1xxxx → 2D engine at 0x9c100000 | [code] |
 | display controller | VSC registers 0x9c000000, 0x4000 bytes per channel | [code] |
@@ -53,8 +54,20 @@ Sources: [OS and framework](../firmware/os-and-framework.md#source-file-and-modu
 
 In live view the sensor doesn't read out every pixel. It runs a mode that reads a much smaller frame (see the next
 section), which lets it run fast. The request that switches it on asks for 120 frames a second. The live-view module
-then runs every 16.7 ms, 60 times a second, and the screen follows it. Why the request says 120 while the processing
-runs at 60 isn't known yet. It may be two readouts per processed frame, or the request value may mean something else.
+then runs every 16.7 ms, 60 times a second, and the screen follows it.
+
+Focusing shows the same ratio. Its request asks for 60 frames a second and the module runs 30 times a second. So in
+both modes the module runs at half the requested rate. The code between the sensor driver and the module drops no
+frames. Each new frame sets one flag on the live-view task and every flag is processed. So the halving happens in the
+sensor driver or the sensor itself. Either the driver reports every second frame, or the requested rate is not the
+sensor's frame rate. A built-in diagnostic command prints the sensor's line and frame timing. Read on the camera, it
+shows the sensor really running at the requested rate. The reason is the exposure. In dim light the camera's
+live-view exposure rules choose a shutter time longer than one frame, down to 1/32 s. The sensor then needs two frame
+periods for each picture, so the driver reports one picture every second frame. Nothing is lost. A hidden setting
+from newer bodies, the live-view frame rate "High", keeps the shutter at 1/128 s or faster and raises the gain
+instead. The OM-1 and OM-3 have it in their menus. The E-M5 III firmware still carries it with no menu (same code in
+OM-5 / OM-5 II, desk check). With it set, live view should keep the full rate in dim light. That isn't checked on the
+camera yet.
 
 Each autofocus press sends two requests. The first asks for the live-view mode again, the second for a separate
 focusing mode at 30 or 60 frames a second. While focusing, frames reach the live-view module about 33 ms apart, so live view slows to about 30
@@ -70,10 +83,13 @@ sensor goes back to the live-view mode.
 | auto exposure in live view | AE id 323 | [camera] |
 | each AF press (S-AF or C-AF) | requests mode 9 at 120 fps, then mode 0 (HSSC) at 30/60 fps | [camera] (request log) |
 | frame spacing while focusing | ~33 ms at the per-frame hook during C-AF | [camera] |
+| frame event chain | sensor driver event 0x10 → frame setter 0x6031f297 → cross-core call to CPU2 → flag bit 0 → live-view task event 13 | [code] |
+| sensor timing registers | VD cycle 0x9b00008c, HD cycle 0x9b000094 (printed by shell `cam cycle`) | [code] |
+| frame counters | shell `cam dbginfo` (`ext tg`, `read img`) | [code] |
 
 *Sensor modes and frame timing in live view, measured on our E-M5 III.*
 
-Sources: [sensor](../hardware/sensor-technical.md#sensor-mode-requests), [Live ND](../features/live-nd.md).
+Sources: [sensor](../hardware/sensor.md#sensor-mode-requests), [Live ND](../features/live-nd.md).
 </details>
 
 ## 2. The raw frame in memory
@@ -81,8 +97,10 @@ Sources: [sensor](../hardware/sensor-technical.md#sensor-mode-requests), [Live N
 Each frame is put in a **live-view raw pool** of four buffers of about 16 MB. Normal live view uses the first two in
 turn, one being filled while the other is processed.
 
-The frame is much smaller than a full photo: **2912 × 544 pixels**, 9 bits per pixel, packed 14 pixels to 16 bytes,
-against 5240 × 3912 at 12 bits for a still. This layout was measured on the camera by reading the buffer directly.
+The frame is much smaller than a full photo: **1456 × 1088 pixels**, 9 bits per pixel, packed 14 pixels to 16 bytes,
+against 5240 × 3912 at 12 bits for a still. The bytes were read on the camera directly from the buffer. The geometry
+comes from two further facts. The image engine accepts the frame only when told 1456 × 1088, the same numbers the OM-5
+uses. The pipeline's crop table lists live view as 1456 × 1088 cut to 1440 × 1080.
 
 A second, similar pool exists, and we once suspected continuous autofocus (C-AF) used it. That isn't proven. Our Live ND
 preview drew white lines during C-AF, and the fix that removed them was to skip the frames taken in the focusing mode.
@@ -93,7 +111,7 @@ So the problem was the different sensor mode, not a different buffer, and what u
 | what | where | known from |
 |---|---|---|
 | live-view raw pool | pool 0x0700: 4 × 0xfe4c00 bytes at 0xaa91d340; slots 0 and 1 (handles 0x0701 / 0x0702) alternate | [camera] |
-| frame layout | row pitch 3328 bytes; 16-byte units of 14 pixels × 9 bits, lowest bits first; 544 rows (540 image + filler) | [camera] |
+| frame layout | row pitch 1664 bytes; 16-byte units of 14 pixels × 9 bits, lowest bits first; 1088 rows (1080 image + 8 filler) | [camera] bytes, [inferred] geometry |
 | frame handle | frame record +16 | [camera] |
 | second pool | pool 0x3900 at 0xc4000000-0xc7f93000; user unknown | [code] |
 | white lines in the Live ND preview during C-AF | fixed by skipping frames by requested sensor mode | [camera] |
@@ -111,9 +129,9 @@ updates exposure, white balance and the other per-frame values. The image engine
 the colour mosaic into full-colour pixels), applies the picture mode and gamma, and scales the result to the size of
 the display.
 
-This is the least mapped part of the path. The per-frame routine is known and hooked on the camera, but which
-image-engine program does the conversion, where the finished display-size picture is written, and its stride are not
-traced. The frame records hold only display sizes: 720 × 480 and 360 × 240 for the rear screen, 640 × 480 and
+This is the least mapped part of the path. The per-frame routine is known and hooked on the camera. No image-engine
+program does the conversion. The live-view builder drives the camera's fixed-function image pipeline instead. Where
+the finished display-size picture is written, and its stride, are not traced. The frame records hold only display sizes: 720 × 480 and 360 × 240 for the rear screen, 640 × 480 and
 720 × 404 for others.
 
 <details><summary>Where in the firmware</summary>
@@ -124,7 +142,7 @@ traced. The frame records hold only display sizes: 720 × 480 and 360 × 240 for
 | frame routine hand-on | `mov a2,a0 ; call 0x6034cd4e` at 0x6034931b (a2 = frame record) | [code] |
 | display sizes in records | 720×480, 360×240, 640×480, 720×404 | [camera] |
 | live-view exposure output | AE 0x6041e1ce, copied to the output record at 0x60427c71 | [code] |
-| which engine job converts the frame | not traced | [open] |
+| which engine job converts the frame | none: fixed-function pipeline (see compute budget) | [code] |
 
 *The frame records and the per-frame hand-on.*
 
@@ -238,10 +256,11 @@ Each step checked against the firmware of other bodies. Nothing is assumed. "Not
 
 | step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 | PEN-F |
 |---|---|---|---|---|---|---|
-| live-view module | 0x603491c8 | **confirmed** same module (same debug strings), plus the Live ND preview call | not checked | not checked | not checked | not checked |
+| live-view module | 0x603491c6 | **confirmed** same module (same debug strings), plus the Live ND preview call | not checked | not checked | not checked | not checked |
 | live-view raw pool 0x0700 | 4 × 0xfe4c00 | **different**: 4 × 0x4e6400, plus pool 0x5c00 | not checked | not checked | not checked | not checked |
 | display controller and planes | VSC at 0x9c000000 | not checked | not checked | not checked | not checked | not checked |
 | overlay 2D engine | 0x9c100000 | **confirmed** command set (from om-emu, which models the OM-5 family) | not checked | not checked | not checked | not checked |
+| frame event chain | event 13 | not checked | not checked | **same chain**, frame is event 9 | not checked | not checked |
 | live view in om-emu | not modelled | not checked | not checked | not checked | modelled (om-emu drives live view only on the OM-1) | not checked |
 
 *Each step on other bodies, read in each body's firmware file or seen in om-emu.*
@@ -255,3 +274,10 @@ Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.
 - [Graphics pipeline](../hardware/graphics-pipeline.md), the display controller and the 2D engine.
 - [Live ND](../features/live-nd.md), the feature that hooks into live view.
 - [Taking a photo](taking-a-photo.md), what happens when the shutter button is pressed.
+
+## History
+
+- The raw frame was first described as 2912 × 544 pixels with a 3328-byte row. The same bytes read as 1456 × 1088 with
+  a 1664-byte row match the image engine and the crop table. The old reading put two sensor rows in one.
+- The per-frame routine was first given as starting one byte later. It starts at 0x603491c6.
+- The live-view module was once said to run on CPU1. It is the movie-recorder task on CPU2.

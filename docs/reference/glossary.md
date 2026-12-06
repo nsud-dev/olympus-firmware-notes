@@ -96,7 +96,7 @@ other features and our build process.
 | **pixshift SR / iseq_pixshift_sr** | High Res Shot; handheld = HHHR (state PixShiftSrHandHeldEnd) |
 | **HHHR** | Handheld High Res |
 | **mdet** | motion-detect module (tracking, HHHR motion estimation, DL subject detect on newer bodies) |
-| **LAF / EMS / PDT** | parts of the mdet tracker: `mdet_laf` = the tracker; EMS1 (0x9b500000) = block motion search unit, EMS2 (0x9b600000) = colour/size search unit; PDT = phase-detect depth tracker ([autofocus](../features/autofocus-technical.md)) |
+| **LAF / EMS / PDT** | parts of the mdet tracker: `mdet_laf` = the tracker; EMS1 (0x9b500000) = block motion search unit, EMS2 (0x9b600000) = colour/size search unit; PDT = phase-detect depth tracker ([autofocus](../features/autofocus.md)) |
 | **Astro AF / fcs_astro** | Starry Sky AF |
 | **fcs** | focus control task / module |
 | **take_focus** | AF sequencer layer |

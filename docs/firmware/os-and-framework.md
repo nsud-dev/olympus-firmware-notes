@@ -1,16 +1,18 @@
-# Operating system and framework: technical notes
+# Operating system and framework
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Operating system](../guides/operating-system.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page describes the software layers the main program is built on. They are the real-time operating system, the
 framework that generates most of the camera's state machines, the tasks that run, how parts of the program send each
 other events, and the built-in debug consoles. Knowing these makes the disassembly much easier to read, because a lot
-of the code follows these patterns.
+of the code follows these patterns. It also tells anyone who adds code where that code runs, what it may wait for and
+how to watch it on a running camera.
 
-Terms used here:
+The guide [Operating system](../guides/operating-system.md) tells the same story step by step, for readers new to the
+firmware. Terms used here:
 
 - **RTOS**: a real-time operating system, here μITRON, a Japanese standard common in cameras and appliances.
 - **Task**: a unit of work scheduled by the RTOS. The camera has dozens, each with a short name such as FCS (focus) or
@@ -24,6 +26,21 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred.
+
+## Summary
+
+- **μITRON underneath.** The main processor runs μITRON with the standard μITRON 4.0 kernel objects. Olympus wraps it
+  in its own API, and most code calls that.[^fw1][^fw2][^fw4]
+- **Rhapsody OXF on top.** About 225 classes descend from the OXF's reactive base class, which is why the shooting
+  states and component code look so regular. The shooting sequencer itself is plain C.[^fw1][^fw4][^fw5]
+- **A static task table.** CPU0's table holds 144 task records, with priorities from 1 to 66, where a lower number is
+  more urgent. CPU1's table holds 73 tasks and CPU2's 29, and every task id carries its CPU.[^fw4][^fw5][^inf1]
+- **Interrupt context is special.** Some completions run inside an interrupt, where no file I/O or locks are
+  allowed.[^cam1]
+- **Two debug shells.** A system shell reads the serial port, and a user shell has 58 commands. A stock card file can
+  switch the user shell on over Wi-Fi, and that works on our E-M5 III 1.7.[^fw2][^fw8][^cam2]
+- **One debug serial port.** The block0 stub sets it up in its first step. Its baud rate and where its pins come out on
+  the board are unknown.[^fw9][^inf2]
 
 ## The operating system: μITRON
 
@@ -59,7 +76,7 @@ These names recur through the code.[^fw1]
 - `OlyApiShooting` is the shooting API object. Its GND methods are stubs on the OM-5 II.[^fw1]
 - **Class tree.** About 225 classes descend from OXF's `OMReactive` through `Com_TransitionBase` and a linear layer
   chain, camera → mode → category → component → capability (`Lyb_*LayerBase`).[^fw5] The shooting component, the
-  sequence parts and the take-picture route to the sequencer are on [C++ shooting layer](cpp-shooting-layer-technical.md).
+  sequence parts and the take-picture route to the sequencer are on [C++ shooting layer](cpp-shooting-layer.md).
 
 ### Older bodies
 
@@ -67,13 +84,13 @@ The PEN-F 3.1 and E-M5 II 4.1 have the same μITRON and OXF stack (`itronos`, `r
 The E-M5 (Mark I) 2.3 has μITRON but no OXF.[^fw3] It has an older `ntos.cpp` layer and only 76 C++ source names,
 against about 820 on the E-M5 III. The `OlyApi*`, `SubApp*` and `Cmp*` naming already exists there.[^fw3]
 
-See also: [Older bodies](../bodies/comparison-technical.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
+See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
 ## Tasks
 
 Some examples of tasks follow.[^fw1]
 
-- STB_SEQ, the strobe and flash sequencer.[^fix1] See [Exposure](exposure-technical.md#flash-metering-is-separate).
+- STB_SEQ, the strobe and flash sequencer.[^fix1] See [Exposure](exposure.md#flash-metering-is-separate).
 - TAKE_EXPOSE, DSP0 and DSP1, MVR_* (movie), ZOOM_MAIN, UI_OUT, FCS (focus).
 - TSK_FACE_FD and TSK_FACE_MAIN, REC_*, PC3 and PC4 (USB), ISEQ_* (image sequencer), LENS_FLASH, FILECLBK.
 - FIRMUP_CLI (the SD card updater).
@@ -83,6 +100,10 @@ Some examples of tasks follow.[^fw1]
 Boot creates them in stages. See also: [Boot and sections](boot-and-sections.md).
 
 ## Kernel objects and the static task table
+
+Every task the main program will ever run is listed in a table compiled into the program. This section covers the
+kernel's object types, the layout of that table, how a task id names its CPU, and the thin Olympus layer that most
+code calls instead of the kernel.
 
 ### Kernel objects
 
@@ -116,7 +137,7 @@ Task ids carry the CPU. An id is `cpu << 12 | index` (see [Task table route](#ta
 4120 and 8213, that is task 24 on CPU1 and task 21 on CPU2.[^fw4] Task 24 is USRSTART_LOAD_1 and task 21 is
 USRSTART_LOAD_2, the section loaders.[^fw5]
 
-CPU1's table holds 73 tasks and CPU2's holds 29.[^fw5] See also: [CPU1 and CPU2](../hardware/cpu1-cpu2-technical.md),
+CPU1's table holds 73 tasks and CPU2's holds 29.[^fw5] See also: [CPU1 and CPU2](../hardware/cpu1-cpu2.md),
 which has the full tables.
 
 ### The Oly* layer
@@ -184,6 +205,9 @@ The iseq function-id table of the E-M1 III is made of {u32 id, char *name} pairs
 everything by one.[^fw1] The E-M5 III's {name, id} table holds `iseq_nd_*` names.[^fw1]
 
 ## Messages, events and locks
+
+Parts of the program talk to each other through events, properties and locks rather than direct calls. A few rules
+follow from that, and one of them was learned on the camera.
 
 - Shooting events are (event, handler) pairs in a table. Examples are events 63, 65 and 85.[^fw1] See
   [Shooting sequencer](shooting-sequencer.md).
@@ -260,6 +284,9 @@ is not checked on the E-M5 III.[^inf1]
 
 ## Debug serial port
 
+The main processor writes its console to one serial port from its very first step. A tap on that port could show why a
+camera fails to start before any shell is up. This section says what is known about the port and what is not.
+
 ### The port and its set-up
 
 The system shell and every `putc` use one UART.[^fw9] putc busy-waits on the status register and writes the byte to the
@@ -280,7 +307,8 @@ The OM-5 1.2 stub does the same writes with the same values.[^fw9]
 - The baud rate is unknown, because the UART clock is not known. Measuring it needs a scope or a logic analyser on the
   pin.[^inf2]
 - Nothing in block0 polls this port for a command during boot. Its input is read only by the shell task, after the OS
-  is up.[^fw9] Whether the boot-area loader in flash listens is unknown until the flash dump is read.[^fw9]
+  is up.[^fw9] The boot-area loader's first stage does not listen either. Its second stage, which runs only when OK is
+  held at power-on, starts its own shell on this port with the same set-up values, before its card updater.[^fw11]
 - Where the pins come out on the board is not documented anywhere we found.[^inf2] We looked at the iFixit E-M10 II
   board guide, hidden-menu pages and an E-100RS service manual. That manual used a serial cable on the camera's USB
   port and jumpered test pads.
@@ -506,6 +534,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw8]: Read in the firmware, 2026-11-11.
 [^fw9]: Read in the firmware, 2026-11-23. Block0 listings of stock E-M5 III 1.7 and OM-5 1.2.
 [^fw10]: Read in the firmware, 2026-11-06.
+[^fw11]: Read from the boot area of a flash backup of our E-M5 III, 2026-11-30.
 [^cam1]: Seen on our E-M5 III.
 [^cam2]: Seen on our E-M5 III, 2026-11-12.
 [^inf1]: Inferred, not traced or tested.
@@ -516,6 +545,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 
 ## History
 
+- 2026-11-23: whether the boot-area loader listens on the debug port was open. Answered 2026-11-30: its second stage runs a shell there.
 - STB_SEQ was first read as the standby sequencer. It is the strobe and flash sequencer. Corrected 2026-11-25.
 - 2026-11-19: the CPU0 task table was read as starting at the entry field, with the u16 field at +16 "mostly N+1 but
   not always (record 143 holds 0), so it is not the id, meaning unknown". Each record starts with its u16 id, and that

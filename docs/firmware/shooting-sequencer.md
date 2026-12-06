@@ -1,16 +1,17 @@
-# Shooting sequencer: technical notes
+# Shooting sequencer
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Taking a photo](../guides/taking-a-photo.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 When you press the shutter, a "shooting sequencer" in the main program steps through a series of states. They are
 standby, preparing, taking the exposure, developing and saving. This page describes that state machine and how it
 decides which path a shot takes. It also covers how the high-speed burst path streams frames, where the exposure
 settings for a shot are kept, and how the sequencer asks the sensor to change mode.
 
-It is the part of the firmware Live ND hooks into, so most of what is known here came from that work.
+It is the part of the firmware Live ND hooks into, so most of what is known here came from that work. For a gentler
+walk through the same path, start with the [Taking a photo](../guides/taking-a-photo.md) guide.
 
 Terms used here:
 
@@ -22,6 +23,20 @@ Terms used here:
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred.
+
+## Summary
+
+- **34 states.** The stock state table has 34 entries, for states 0 to 33. Every state change goes through one setter,
+  which has 53 call sites.[^fw1][^fw2]
+- **A route picks the path.** For each shot a route (0 to 4) and a live-view long-exposure flag pick the take state.
+  The choices are the normal take, the StlUhs burst, high-speed sequential, and the two live-view long-exposure
+  states.[^fw2]
+- **The take request is event 11.** The C++ take request reaches the sequencer as queue event 11, and Standby stores
+  the request pointer that leads to the shot's exposure record.[^fw3]
+- **The StlUhs burst runs at 60 fps.** Route 4 is a burst path at a fixed 60 fps whatever the shutter speed, with a
+  limit of 600 frames per burst. Its frame rows must come back every frame.[^cam2][^fw1]
+- **States can be added.** Copying the table to a free area with extra entries worked on our E-M5 III in a state test.
+  Our Live ND builds have 38 entries.[^cam1][^fw1]
 
 ## The state table
 
@@ -104,7 +119,7 @@ queue-event list (state record +12).[^fw3]
 - Event 18 also leads to 7 but comes from another sender. So event 11 is the take-picture path, and event 18 is not
     the plain full press.[^fw3]
 
-See also: [C++ shooting layer](cpp-shooting-layer-technical.md#the-request-inside-the-sequencer).
+See also: [C++ shooting layer](cpp-shooting-layer.md#the-request-inside-the-sequencer).
 
 ### Sequential shooting
 
@@ -219,9 +234,9 @@ Module spans are inferred from strings, so edges are approximate.[^inf1]
 
 `CapTak_Take::takePicture` hands over to the sequencer through `api_rec.c` (API `0x20013`). It writes message type 11
 to queue `0x60`, which the sequencer task drains on event-flag bit 1.[^fw3] See also:
-[C++ shooting layer](cpp-shooting-layer-technical.md#how-a-take-picture-reaches-the-c-sequencer).
+[C++ shooting layer](cpp-shooting-layer.md#how-a-take-picture-reaches-the-c-sequencer).
 
-How a developed image travels from `rec_imgpro` to the file writer is on [still image back end](still-backend-technical.md).
+How a developed image travels from `rec_imgpro` to the file writer is on [still image back end](still-backend.md).
 
 ## Sensor requests
 
@@ -268,6 +283,11 @@ same slot order. That is how they get their `errorHandler<Event>In_<STATE>` name
 - What decides that a single-drive stream ends after 1 frame.
 - Where the AF mode changes behaviour, presumably inside the focus task FCS.
 - The names of component-level state ids 6 and `0x14`.
+
+## Further reading
+
+- [Taking a photo](../guides/taking-a-photo.md) walks through a shot in plain terms.
+- [C++ shooting layer](cpp-shooting-layer.md) covers the half above the sequencer.
 
 ## Address reference
 

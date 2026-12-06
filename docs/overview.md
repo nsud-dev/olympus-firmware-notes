@@ -31,10 +31,11 @@ container, rebuilt it byte for byte, and began comparing the E-M5 III with newer
 
 ## Firmware studied
 
-We studied eight firmware files from seven bodies. They are E-M5 III 1.7 (the target), OM-5 1.2 (the main donor),
-OM-5 II 1.1, E-M1 III 1.4 and 1.6, OM-1 1.9, OM-1 II 1.3 and PEN-F 3.1. They all share the same file format, control
-CPU and load address. That is what makes moving code between them possible. See
-[body comparison](bodies/comparison.md).
+We studied thirteen firmware files from twelve bodies. They are E-M5 III 1.7 (the target), OM-5 1.2 (the main donor),
+OM-5 II 1.1, E-M1 III 1.4 and 1.6, E-M1X 2.4, E-M1 II 3.7, OM-1 1.9, OM-1 II 1.3, OM-3 1.1, PEN-F 3.1, E-M5 II 4.1 and
+E-M5 (Mark I) 2.3. They all share the same file format and control CPU family. All but the E-M5 (Mark I) also share
+one load address. That is what makes moving code between them possible. See [body comparison](bodies/comparison.md)
+and [firmware source lineage](bodies/lineage.md).
 
 ## Camera systems
 
@@ -88,7 +89,7 @@ the reference.
 | Movie 29:59 limit, OM-Log400 | the 30-minute limit is one value set when recording starts, and the 640-wide sizes already get 2 hours. Much of the log profile's plumbing is present | [movie](features/movie.md) |
 | Live GND | Research closed. The OM-1 II has a real one, and the OM-5 does not. There is an untested design for the E-M5 III on top of Live ND | [Live GND](features/live-gnd.md) |
 | Subject / face / eye AF | face options are portable. The OM-1's own detection networks need its newer hardware | [face and subject AF options](features/af-detect.md) |
-| Our own subject detection | our own engine program and bird model run on the E-M5 III's image engine in test firmware, about four times faster than the E-M1X's detection job. Autofocus follows a detected bird, but tracking is not finished | [subject detection research](features/subject-detection.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
+| Our own subject detection | our own engine program and bird model run on the E-M5 III's image engine in test firmware, more than four times faster than the E-M1X's detection job. Autofocus follows a detected bird, but tracking is not finished | [subject detection research](features/subject-detection.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
 | Geotagging | the stock camera geotags from the phone app's GPS track. Real-time Bluetooth geotagging is feasible but a big job, and the hot shoe is a flash bus, not an accessory port | [geotagging and the hot shoe](features/geotagging-and-hotshoe.md) |
 | Debug shell commands | what all 58 commands of the hidden user shell do, and which ones must never be used | [user shell commands](features/shell-commands.md) |
 | Sync IS with Panasonic lenses | no simple flag. A split body/lens mode is the best bet | [Sync IS](features/sync-is-panasonic.md) |

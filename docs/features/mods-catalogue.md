@@ -1,0 +1,174 @@
+# Mods we have built
+
+<!-- house style -->
+<!-- one page -->
+
+*Last reviewed 2026-12-06.*
+
+A card mod is a small program the camera loads from the memory card at start-up. Each one adds or changes one thing,
+and each has its own On/Off row on a Mods page in the camera menu. Removing the file from the card removes the mod.
+How the loader works is on [Card mods](card-mods.md). This page lists the mods we have built so far, what each one
+does and how far it has got.
+
+Most of these mods run on our E-M5 III using test firmware. Our test firmware is based on the OM-5 II software. A few
+also ran on the stock E-M5 III 1.7 firmware, and the table says which. Some mods are finished features. Others are
+probes that log what the camera does, so that a later feature can be built on facts.
+
+The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
+On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
+grey = inferred or seen in an emulator.
+
+## Summary
+
+- **About a dozen features.** Focus stacking extras, three viewing aids, a release helper, a status lamp, a movie
+  limit change, a lightning trap, two menu changes and Doom.[^code1]
+- **Live switches.** Most mods follow their Mods row at once, with no restart. Turning a row Off puts back every byte
+  the mod changed.[^cam1][^code1]
+- **Probes too.** Heat, stabiliser, motion, hot-shoe, raw-frame and autofocus loggers answer research questions and
+  write their findings to the card.[^code1]
+- **Proven on the camera.** Focus stacking, any-lens stacking, the red night view, the zebra view and Doom have all
+  worked on our camera.[^cam1][^cam2]
+- **Some still waiting.** Several mods have passed in om-emu but have not been run on the camera yet. Each section
+  says so.[^emu1]
+
+| mod | what it does | state |
+|---|---|---|
+| Focus stacking shots | sets the stacking shot count from 3 to 8 | works, stock 1.7[^cam2] |
+| Any-lens stacking | allows focus stacking with any autofocus lens | works, stock 1.7[^cam2] |
+| Red night view | turns the screens red for dark-sky work | works[^cam1][^cam2] |
+| RGB clipping view | shows which colour channel is clipping | on the everyday card[^cam1] |
+| Zebras | marks highlights and shadows on live view | works as solid colour, test firmware[^cam1] |
+| Live RGB histogram | red, green and blue curves in the live histogram | draws, not yet steady[^cam2] |
+| Steadiest moment | waits up to 0.3 s for a still moment before the shutter | on the everyday card[^cam1] |
+| Status lamp | blinks the front lamp to report mod status | on the everyday card[^cam1] |
+| Camera report | writes the camera's settings and health to text files | on the everyday card[^cam1] |
+| Movie limit | raises the movie clip limit to 2 hours | om-emu only[^emu1] |
+| Lightning trap | fires Pro Capture when the sky flashes or something moves | om-emu only[^emu1] |
+| Hide menu items | hides menu items this body has no hardware for | on the everyday card, test firmware[^cam1] |
+| Hidden menu rows | shows menu rows the software keeps hidden | partly works, test firmware[^cam1] |
+| Doom | the game, from playback | works, test firmware[^cam1] |
+
+*The user-facing mods. "Everyday card" means it loads with the everyday set on our camera. Its own effect has not been checked separately.*
+
+## Focus stacking shots
+
+The camera's focus stacking mode always takes 8 shots. Close-up subjects with a shallow scene often need fewer, and
+each extra shot is another chance for the subject to move. This mod adds a shot count from 3 to 8. With the mod on,
+a 5-shot stack gives 5 frames and the in-camera composite as normal.[^cam2]
+
+## Any-lens stacking
+
+In-camera focus stacking is normally limited to a list of lenses. The limit is a lens check, not a hardware need. This
+mod skips the check, so any autofocus lens can stack. It passed on the camera with a lens outside the list.[^cam2]
+
+## Red night view
+
+Night-sky and astronomy work needs dark-adapted eyes. A white menu at full brightness ruins them. This mod sets the
+display hardware to show only red, on both the rear screen and the viewfinder. It changes how the picture is shown,
+not the photo that is saved.[^cam2][^fw1]
+
+## RGB clipping view
+
+The live histogram shows brightness, which can hide one colour channel clipping on its own, such as a red flower in
+sun. This mod changes the display so the clipping channel shows in its own colour. Like the red view, it works on the
+displayed picture and leaves the saved photo alone.[^code1]
+
+## Zebras
+
+Zebras mark the parts of live view that are too bright or too dark. On our test firmware the mod shows them as flat
+red highlights and blue shadows, rather than moving stripes. An earlier version on the stock firmware fought the
+camera, which rewrites the same display settings, and was withdrawn.[^cam1][^cam2]
+
+## Live RGB histogram
+
+The stock live histogram is one curve. This mod draws separate red, green and blue curves in the same box. The early
+camera runs drew the right colours, but the stock curve drew over them or flickered. The current version replaces the
+stock curve call to stop that, and has passed in om-emu.[^cam2][^emu1]
+
+## Steadiest moment
+
+A handheld shot taken at the wrong instant shakes. The stabiliser reports how much the camera moves on every frame.
+When the shutter is fully pressed, this mod holds the release for at most 0.3 s until a frame is as still as the
+quietest of the last sixteen. Then the shot goes ahead as normal. It also writes a short log of the movement around
+each shot.[^code1][^emu1]
+
+## Status lamp
+
+A mod has no screen of its own while the camera is busy. This mod blinks the front lamp in short codes, so a mod can
+report a state without drawing anything. A card file sets which codes it uses.[^code1]
+
+## Camera report
+
+This mod writes the camera's settings, property list and health report to text files on the card. The files are
+plain text, useful for comparing settings or for a bug report.[^code1]
+
+## Movie limit
+
+The camera stops a movie clip after a fixed time. This mod raises the limit to 2 hours. It changes one number and
+puts it back when its row goes Off. It has run in om-emu only.[^emu1]
+
+## Lightning trap
+
+Lightning is too fast to catch by hand. On a tripod, with Pro Capture set, this mod learns the scene for 2 s and then
+holds a half press, so Pro Capture keeps its buffer of frames. When the sky suddenly brightens, it fires a full press
+and the camera saves the frames from just before the flash. A second mode does the same for movement in the lower
+part of the frame, such as a bird landing. It has passed in om-emu but has not run on the camera.[^code1][^emu1]
+
+## Hide menu items
+
+Our test firmware's menus come from the OM-5 II software, so they offer a few things the E-M5 III's hardware can't do.
+A menu item that does nothing is confusing, and one that waits for missing hardware can be worse. This mod hides those
+items. It changes only which rows the menu lists, and its row puts them back when switched Off.[^code1][^cam1]
+
+## Hidden menu rows
+
+The software also carries a few finished menu rows that it never shows. This mod lists them. On our camera, IS Level
+and Assign Save Folder work. The live-view frame rate row showed no clear change, and the Photo/Movie Separate boxes
+would not tick.[^cam1]
+
+## Doom
+
+Doom runs from playback with the camera's own buttons, in a doubled window over the playback screen. It is the
+largest program we have run on the camera and is described on [Doom on the camera](doom.md).[^cam1]
+
+## Probes
+
+Probes are mods built to answer a question. They change nothing in the camera and write what they see to the card.
+Each one feeds a research page.
+
+| probe | what it logs | state |
+|---|---|---|
+| heat and battery log | sensor and body temperatures and battery state every 10 s | ran, test firmware and stock 1.7[^cam1][^cam3] |
+| stabiliser state | the stabiliser's mode and replies, for star tracking | ran, test firmware[^cam3] |
+| motion unit | the motion sensor's readings | om-emu only[^emu1] |
+| hot-shoe | the flash shoe's messages | ran, test firmware[^cam1] |
+| raw frame | one live-view raw frame, for a raw-based histogram | om-emu only[^emu1] |
+| autofocus log | the camera's own per-frame focus log | om-emu only[^emu1] |
+| hello | a test mod that writes a file and checks memory | ran, stock 1.7[^cam3] |
+
+*Probes. The findings are on the [heat limits](../hardware/thermal.md) and other hardware pages.*
+
+## Further reading
+
+- [Card mods](card-mods.md): how the loader finds, loads and switches mods.
+- [Writing a card mod](../guides/writing-a-card-mod.md): a mod from first line to card file.
+- [C programs on the camera](c-kit.md): writing mods in C.
+- [Focus stacking](focus-stacking.md): the shot count and lens check in detail.
+- [Histogram](histogram.md): how the live histogram is drawn.
+
+## Sources and dates
+
+The small numbers in the text point here. Each note says how a fact is known and when.
+
+[^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-22. See [Card mods](card-mods.md).
+[^code1]: Read in our mod sources and their notes, 2026-11-22 to 2026-12-06.
+[^emu1]: Seen in om-emu, 2026-11-22 to 2026-12-05.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and an earlier loader, 2026-11-22.
+[^cam3]: Seen on our E-M5 III, 2026-12-06.
+
+## History
+
+- The first zebra mod, on the stock firmware, was withdrawn on 2026-11-22. The camera kept rewriting the display
+  settings it used.
+

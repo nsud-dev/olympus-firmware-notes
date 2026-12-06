@@ -1,9 +1,9 @@
-# Drawing on the GUI layers: technical notes
+# Drawing on the GUI layers
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Drawing your own graphics](../guides/drawing-your-own.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page shows how to draw your own shapes on the E-M5 III screen with the firmware's own 2D drawing calls. It covers
 what each call does, how the layers stack and blend, and the limits. Every recipe here was drawn and checked in om-emu
@@ -13,6 +13,7 @@ every recipe is in this repo's `tools/osdlab/`, with a README there.
 
 Related pages:
 
+- [Drawing your own graphics](../guides/drawing-your-own.md), the guide that walks through a first overlay.
 - [Graphics pipeline](graphics-pipeline.md), the overview of the display path.
 - [Display and OSD](display.md), the register detail.
 - [c3d GPU](c3d-gpu.md), the vector layer.
@@ -23,7 +24,24 @@ The small numbers after a fact link to [Sources and dates](#sources-and-dates), 
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
 
+## Summary
+
+- **Three 8-bit layers.** The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 is empty on
+  the shooting screen, so it is the safe layer for our own overlays.[^fw1][^emu1]
+- **Boxes, dots, pictures and text.** The firmware's own calls fill boxes, plot dots, copy areas, draw pictures and
+  draw text in the camera font. There is no diagonal or curve primitive.[^fw1][^emu1]
+- **Palette colours.** A pixel is an index into 128 palette entries, with an opacity of 0 to 31 per entry. Entry 127
+  is transparent, and `GPISetPalette` sets own colours in free entries.[^emu2][^emu1]
+- **Double buffering.** Draw into the hidden buffer, then `gpiUpdateDisplay` switches all three layers at once. A
+  12-frame moving box ran this way.[^fw1][^emu1]
+- **Emulator first.** Every recipe was drawn in om-emu on the E-M5 III 1.7 image. Nothing on this page has run on a
+  camera yet.[^emu1]
+- **The same calls on other bodies.** The gpi calls have byte-identical code in every body checked.[^fw1][^emu1]
+
 ## What you can draw
+
+Most readers want to know first what can be drawn at all, and how. The table answers that for each kind of shape and
+says how each was checked. The sections after it explain the layers, colours and calls behind it.
 
 | want | how | evidence |
 |---|---|---|
@@ -96,6 +114,9 @@ The palette of plane q sits at VSC `+0x800` + `0x800` × q. Pointer tables, reco
   halfwords.[^fw1][^emu1]
 
 ## Colours and transparency
+
+Every pixel on a GUI layer is a palette index, not a colour. Getting colours and see-through fills right is mostly a
+matter of knowing which palette entries a screen uses, and when a palette change reaches the display.
 
 - A pixel is a palette index. The low 7 bits pick one of **128 entries**.[^emu2]
 - The GUI fills empty space with 255, which reads as entry 127. That entry is transparent in all three
@@ -339,7 +360,7 @@ OSD side also waits for the live-view sync.
 
 **The E-M5 III driver.** Gestures (tap, double tap, long press, slide, flick) are decided in the touch controller at
 I2C `0x48`. The driver maps its codes to gesture bits and filters them. It has no tap timing, so the 150 ms and 800 ms
-figures below are om-emu's model.[^fw3] See also: [Small devices, touch panel](small-devices-technical.md#touch-panel).
+figures below are om-emu's model.[^fw3] See also: [Small devices, touch panel](small-devices.md#touch-panel).
 
 **om-emu's reading** of the E144 family, which includes the E-M5 III. Our addresses for these om-emu facts are not yet
 mapped.[^emu5]
@@ -423,7 +444,7 @@ order. Start, end and update differ only in addresses. Each was drawn in om-emu 
 - The OM-5, OM-5 II and E-M1 III addresses are in the expanded images. Their gpi strings are in their compressed
   parts.[^fw1]
 
-See also: [Older bodies](../bodies/comparison-technical.md#older-bodies-e-m5-ii-and-e-m5-mark-i), the full
+See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i), the full
 comparison.
 
 ## Open questions

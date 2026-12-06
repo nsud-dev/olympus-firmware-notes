@@ -1,9 +1,9 @@
-# Modifying the firmware: technical notes
+# Modifying the firmware
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Feature ports](../guides/port-anatomy.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page collects the ways we have changed the E-M5 III's firmware and seen them work, one technique per section.
 Each section gives the method in general terms, the pitfalls we hit, how to take it further, and a link to a worked
@@ -13,8 +13,8 @@ on, by whom, and how sure it is.
 A method that works on one body is a lead on another, not a result. The addresses, tables and load order differ, so
 each body needs its own row. If you get a technique working on another camera, a new row is welcome.
 
-For how the camera works underneath, read the [guides](../guides/README.md) first. Exact addresses live on the
-reference pages each section links to.
+For how the camera works underneath, read the [guides](../guides/README.md) first. [Feature ports](../guides/port-anatomy.md)
+walks through one port from start to end. Exact addresses live on the reference pages each section links to.
 
 Terms used here:
 
@@ -37,7 +37,25 @@ In the checked-on tables, the status column says how far a technique has been sh
 camera, "firmware" means read in the firmware, and "emulator" means seen in an emulator. Rows from other projects are
 their reports, credited and linked. We have not repeated them.
 
+## Summary
+
+- **Twenty-one techniques.** Each section gives the method, the pitfalls, how to take it further and a worked example.
+  A checked-on table says on which camera and firmware the technique has been shown, and by whom.
+- **Room and hooks.** Our code goes in the slack after a section, which loads with it once the loader's end constant
+  is raised. A hook redirects a native jump or call into our code, which then returns to the original path.
+- **Stock until armed.** Hooks into a section that is not ready yet go through a boot guard, and every feature acts
+  only when armed. A build without a guard boot-looped on our E-M5 III using test firmware.
+- **A way back.** The card updater (hold OK at power-on) runs before the main program's sections, so it still works when
+  a build boot-loops.[^cam3]
+- **Feature code from the card.** A small flashed loader can load feature code from card files. OMKit does this on the
+  OM-5 II, and our own loader runs on our E-M5 III using test firmware.[^cam9][^cam7]
+- **One body is a lead, not a result.** The addresses, tables and load order differ between bodies, so each body needs
+  its own row in the tables.
+
 ## Techniques
+
+The list runs from the smallest change, a byte patch, to loading feature code from the card. Each entry links to its
+section.
 
 1. [Byte patch, repack and flash](#1-byte-patch-repack-and-flash)
 2. [Make room for code](#2-make-room-for-code)
@@ -284,7 +302,7 @@ computing them.
 **Extend it.** A second donor program (job 12) runs on live-view frames the same way, for the Live ND preview.
 
 **Worked example.** [Live ND](../features/live-nd.md). The jobs and records are on the
-[image engine](../hardware/image-engine-technical.md#safe-submission) page.
+[image engine](../hardware/image-engine.md#safe-submission) page.
 
 | camera · firmware | status | by | notes |
 |---|---|---|---|
@@ -293,7 +311,7 @@ computing them.
 *Where running the image engine on chosen frames has been shown.*
 
 **Other bodies.** The job programs differ per body
-([which jobs each camera has](../hardware/image-engine-technical.md#jobs-by-camera)).
+([which jobs each camera has](../hardware/image-engine.md#jobs-by-camera)).
 
 ## 9. Add shooting states
 
@@ -366,9 +384,9 @@ a small log to the card.
 
 - The card updater (hold OK at power-on with the update file on the card) runs before the main program's sections. So
   it still works when a build boot-loops. Flash the last good file
-  ([recovery](recovery-technical.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin)).
+  ([recovery](recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin)).
 - Check every build before it goes near the camera
-  ([pre-flash checks](recovery-technical.md#pre-flash-check-suite)). The checks cover these.
+  ([pre-flash checks](recovery.md#pre-flash-check-suite)). The checks cover these.
     - container and checksums
     - the camera's own update validator
     - boot-critical bytes left alone
@@ -467,7 +485,7 @@ starts after boot.
 
 **Method.** Load a modified copy of a program instead of the stock one, changing chosen fields of its microcode words.
 Run it on test data through the normal job path (technique 8). Compare the output with stock
-([image engine](../hardware/image-engine-technical.md#job-11-on-the-camera)).
+([image engine](../hardware/image-engine.md#job-11-on-the-camera)).
 
 **Pitfalls.** The format is only partly mapped. Change one field per test and keep the stock program as the control.
 
@@ -554,7 +572,7 @@ is in the tail of store 50. Holding OK skips loading. It also runs in om-emu. Th
 
 ## Rules for every build
 
-The pre-flash checks in [recovery](recovery-technical.md#pre-flash-check-suite) test most of these
+The pre-flash checks in [recovery](recovery.md#pre-flash-check-suite) test most of these
 automatically.
 
 1. Every absolute address has native evidence.
@@ -571,6 +589,9 @@ automatically.
 11. The donor's behaviour is researched before a test is designed. Camera runs confirm designs.
 
 ## Build infrastructure
+
+Every build is made with a few standard tools and checks of our own. That keeps builds repeatable and small enough
+to store.
 
 - Assembler. Binutils `as`, `objdump` and `objcopy` only, with no `ld`. Our own link step applies relocations and
   checks that every one resolved.[^fw1]

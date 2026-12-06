@@ -51,12 +51,12 @@ The ARM runs Linux, for Wi-Fi, Bluetooth and the helper that does the maths for 
 | core number of the running core | (0x8050) | [code] |
 | task tables CPU1 / CPU2 | 0x6003c460 (73 tasks) / 0x6003d544 (29 tasks), names 0x6143ccee / 0x6143d4e6 | [code] 2026-11-25 |
 | names like `MOV_ENC_VIDEO_CPU1`, `IMGPRO_MDL_CPU2` | other kernel objects, not tasks (corrected 2026-11-25) | [code] |
-| what each task does | [CPU1 and CPU2: technical notes](../hardware/cpu1-cpu2-technical.md) | [code] names, roles [inferred] |
+| what each task does | [CPU1 and CPU2](../hardware/cpu1-cpu2.md) | [code] names, roles [inferred] |
 | ARM programs and their channels | [ARM co-processor](../hardware/arm-coprocessor.md) | [code] |
 
 *The task tables of CPU1 and CPU2, and where each core's roles are recorded.*
 
-Sources: [SoC overview](../hardware/soc-overview-technical.md#communication-between-cores).
+Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 2. Shared memory
@@ -123,7 +123,7 @@ these loops have no timeout. If the holder never lets go, the waiting core spins
 
 *The lock area and the routines that take and release locks.*
 
-Sources: [SoC overview](../hardware/soc-overview-technical.md#communication-between-cores).
+Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 4. Doorbells
@@ -163,7 +163,7 @@ An interrupt arriving from another core that nobody expected prints `!!Dummy IRQ
 
 *The doorbell register blocks, their offsets and the handlers.*
 
-Sources: [SoC overview](../hardware/soc-overview-technical.md#communication-between-cores), [memory map](../hardware/memory-map.md).
+Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores), [memory map](../hardware/memory-map.md).
 </details>
 
 ## 5. Kernel calls across cores
@@ -228,7 +228,7 @@ mechanisms to watch on a live camera.
 
 *The remote-call service, its rings and its doorbells.*
 
-Sources: [SoC overview](../hardware/soc-overview-technical.md#communication-between-cores).
+Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 7. ARM mailbox
@@ -290,12 +290,12 @@ Each step checked against the firmware of other bodies. Nothing is assumed. "Not
 *The core-communication facts of this guide checked against other bodies' firmware.*
 
 "Confirmed (strings)" means the names are there. The code behind them wasn't compared.
-[SoC overview](../hardware/soc-overview-technical.md#communication-between-cores),
+[SoC overview](../hardware/soc-overview.md#communication-between-cores),
 [ARM co-processor](../hardware/arm-coprocessor.md).
 
 ## Further reading
 
-- [SoC overview: technical notes](../hardware/soc-overview-technical.md#communication-between-cores), the reference
+- [SoC overview](../hardware/soc-overview.md#communication-between-cores), the reference
   notes on communication between cores.
 - [CPU1 and CPU2](../hardware/cpu1-cpu2.md), what the other two cores run.
 - [ARM co-processor](../hardware/arm-coprocessor.md), the ARM side and its programs.

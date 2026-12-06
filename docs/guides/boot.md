@@ -48,9 +48,17 @@ available after section 10.
 
 ## 1. Before the main program
 
-Something runs before the main program and jumps to its entry point in flash. We have never seen that code. It is
-either in a boot area at the start of flash, which our firmware files never touch, or in mask ROM inside the chip.
-Whether it checks the main program before starting it is unknown.
+A small loader runs before the main program. It lives in a boot area at the start of flash, which our firmware files
+never touch. It has two stages.
+
+The first stage always runs. A hardware step puts its first few kilobytes into the chip's on-chip memory before the
+processor starts. That part sets up the clocks and the main memory, then loads the rest of the stage. The rest reads
+the board straps, loads the flash bad-block table and checks whether OK is held. If OK is not held, it copies the
+first 60 KB of the main program into memory and jumps to its entry point. It does not check the main program.
+
+The second stage runs only when OK is held at power-on. It is a small system of its own with a card updater and a
+serial shell. If there is no update file it hands over to the main program the same way. The
+[recovery notes](../firmware/recovery.md#the-boot-area-loader) have the detail.
 
 The main program does not check itself either. Nothing on the boot path verifies a checksum or signature. A read error
 while loading is only logged. The checksum in the firmware file is checked only by the updater, before it writes
@@ -62,12 +70,14 @@ anything.
 |---|---|---|
 | entry point | flash 0x40780020 = VMA 0x60021020 | [code] |
 | boot area (never written by our files) | flash 0x40000000-0x40060000 | [code] |
+| loader first jump, run addresses | 0x47001010, then 0x47001000, 0x60000200 and stage 2 at 0x60030000 | [code] |
+| loader's jump to the main program | 0x60001930 | [code] |
 | no self-check on the boot path | boot stub, loader 0x60045e2e | [code] |
 | updater checks every component first | validator 0x60c3aa36 | [code] |
 
 *The entry point and the boot area in flash.*
 
-Sources: [recovery](../firmware/recovery-technical.md#what-checks-what-at-power-on),
+Sources: [recovery](../firmware/recovery.md#what-checks-what-at-power-on),
 [boot and sections](../firmware/boot-and-sections.md#addresses).
 </details>
 
@@ -166,13 +176,13 @@ before going on.
 *Start-up stages 0 and 1, and the watchdog.*
 
 Sources: [start-up stages 0 and 1](../firmware/boot-and-sections.md#start-up-stages-0-and-1),
-[recovery](../firmware/recovery-technical.md#what-checks-what-at-power-on).
+[recovery](../firmware/recovery.md#what-checks-what-at-power-on).
 </details>
 
 ## 5. Background section loading
 
 The rest of the main program is ten sections, loaded from flash in number order by two loader tasks, one on CPU1 and one
-on CPU2 ([CPU1 and CPU2](../hardware/cpu1-cpu2.md#loading-the-program-sections)). Earlier notes gave the order 1, 7, 2, 3,
+on CPU2 ([CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up)). Earlier notes gave the order 1, 7, 2, 3,
 4, 5, 6, 8, 9, 10, which the code doesn't support. For each section the loader copies it into RAM, sets up memory and
 cache for it, and then sets the section's **ready bit**. Code that needs a section waits on that bit.
 
@@ -206,7 +216,7 @@ the tasks whose code lives there.
 
 1. When section 2 is ready, it starts the flash (strobe) sequencer (STB_SEQ), exposure (TAKE_EXPOSE), the image-engine
     tasks (DSP0 and DSP1), movie recording and the display output. See
-    [flash metering](../firmware/exposure-technical.md#flash-metering-is-separate) for why STB_SEQ is the flash sequencer.
+    [flash metering](../firmware/exposure.md#flash-metering-is-separate) for why STB_SEQ is the flash sequencer.
 2. Section 3.
 3. When section 4 is ready, it starts focus (FCS), face detection, recording (REC), USB and the image sequencer (ISEQ).
 4. Sections 5 and 6.
@@ -230,7 +240,7 @@ How the camera gets from here to the first live-view frame on the screen is not 
 *Stages 2 to 5 and the card updater tasks.*
 
 Sources: [boot order](../firmware/boot-and-sections.md#boot-order-and-why-hooks-need-a-guard),
-[card updater](../firmware/recovery-technical.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
+[card updater](../firmware/recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
 </details>
 
 ## 7. Failures

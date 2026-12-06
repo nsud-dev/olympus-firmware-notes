@@ -1,13 +1,14 @@
-# Memory map: technical notes
+# Memory map
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Frame pools and memory](../guides/frame-pools-and-memory.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page is a guide to where things are in the E-M5 III's flash and RAM. It covers how much memory each camera has,
 how the 128 MB flash chip is divided and the RAM regions that matter when patching. It also covers how the camera hands
-out frame buffers ("frame pools") and which spare regions we use for our own code.
+out frame buffers ("frame pools") and which spare regions we use for our own code. The gentler introduction is the
+guide [Frame pools and memory](../guides/frame-pools-and-memory.md).
 
 A few terms used below:
 
@@ -21,6 +22,21 @@ A few terms used below:
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
+
+## Summary
+
+- **A 1 GB camera.** The E-M5 III's buffer map covers 924 MB, the class of a 1 GB camera. The OM-5 and OM-5 II use the
+  same span, while the E-M1 III and OM-1 need about 2 GB. So the OM-5 1.2 is the memory model for ports.[^fw1][^inf1][^pol1]
+- **128 MB of flash.** Outside a firmware update only three data windows may be written. A write anywhere else trips a
+  guard that resets the camera.[^fw2][^fw3]
+- **Wear is not the limit.** The flash should take tens of thousands of full flashes. A power cut while block0 is
+  written is the real risk.[^inf3]
+- **Frame pools.** Image memory comes from pools of fixed-size buffers, asked for by key. The main pool has 20 slots of
+  32.8 MB in two blocks, so an address must always come from the pool, never from a stride.[^cam1]
+- **Spare space per feature.** Each feature gets its own region, mostly slack after a block0 section, loaded by
+  raising one end constant.[^cam1][^fw10]
+- **A small heap.** The general allocator serves blocks up to 16 KB from about 786 KB in three classes. Anything big
+  must come from the frame pools.[^fw8]
 
 ## How much memory each camera has
 
@@ -75,7 +91,7 @@ spins until the camera resets.[^fw3]
 > guard does not protect them.
 
 The flash addresses are names for the driver only. The CPU never reads them as memory, and the access monitor guards
-the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage-technical.md).
+the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage.md).
 
 ### Flash wear
 
@@ -84,7 +100,7 @@ the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage-t
 - The part number is not known. No datasheet name or ID table was found in block0.[^fw4]
 - Each page has 128 spare bytes. Error correction (ECC) works in 1 KB sectors, at least 14 bits each.[^fw2][^inf3] There are 22 spare
   blocks. A block moves to a spare after a read with more than 13 corrected bits.[^fw2] See also:
-  [Memory and storage controllers](memory-and-storage-technical.md), for the driver and the table.
+  [Memory and storage controllers](memory-and-storage.md), for the driver and the table.
 - 128 MB with 2 KB pages and 128 KB blocks is the usual 1 Gbit single-level cell (SLC) geometry. Such parts are rated about 60,000 to
   100,000 erase cycles per block (with ECC).[^inf2]
 - A card update erases each written component range once, then programs and reads it back. Only the BOOT kind compares
@@ -97,7 +113,9 @@ the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage-t
 
 ## RAM regions worth knowing (E-M5 III)
 
-<details><summary>RAM regions and hardware blocks, 25 rows</summary>
+Patches keep running into the same RAM regions and hardware blocks: the always-ready boot copy, the sections that load
+later, the shared and cross-core areas, the stacks and the image window. The table lists them with links to the pages
+that explain each one.
 
 | region | what |
 |---|---|
@@ -106,15 +124,15 @@ the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage-t
 | `0x62000000` and up | RAM globals (the Ghidra RAM block, size assumed) |
 | `0x62fe0000` (+128 KB) | memory shared with the ARM (ISC) |
 | `0x8ff00c00` | ISC control blocks |
-| `0x8fe00000`-`0x8fe0003f` | 64 cross-core lock bits (`bset`/`bclr`) ([SoC overview](soc-overview-technical.md#communication-between-cores)) |
+| `0x8fe00000`-`0x8fe0003f` | 64 cross-core lock bits (`bset`/`bclr`) ([SoC overview](soc-overview.md#communication-between-cores)) |
 | `0x99200400` / `0x99300400` / `0x99b00400` | inter-core interrupt (doorbell) registers of CPU0 / CPU1 / CPU2 |
-| `0x9ba00000`-`0x9ba004c0` | shutter (MECHA) block, used only by the mec driver `0x600e0000`-`0x600ef000`[^fw2] ([shutter](shutter-technical.md#the-hardware-block)) |
-| `0x99000000` / `0x9a300000` | SD host port 0 (card slot, UHS-II link `+0x2200`, PHY `+0x6000`) / port 1 (Wi-Fi SDIO). DMA `+0x0`, SD core `+0x2000`[^fw2] ([still image back end](../firmware/still-backend-technical.md#sd-host)) |
-| `0x9b900000`-`0x9b90009c` | flash timing block (strobe), driver `0x60170e30`-`0x60172573`, IRQ line 1[^fw2] ([flash](flash-technical.md#the-flash-timing-block-0x9b900000)) |
+| `0x9ba00000`-`0x9ba004c0` | shutter (MECHA) block, used only by the mec driver `0x600e0000`-`0x600ef000`[^fw2] ([shutter](shutter.md#the-hardware-block)) |
+| `0x99000000` / `0x9a300000` | SD host port 0 (card slot, UHS-II link `+0x2200`, PHY `+0x6000`) / port 1 (Wi-Fi SDIO). DMA `+0x0`, SD core `+0x2000`[^fw2] ([still image back end](../firmware/still-backend.md#sd-host)) |
+| `0x9b900000`-`0x9b90009c` | flash timing block (strobe), driver `0x60170e30`-`0x60172573`, IRQ line 1[^fw2] ([flash](flash.md#the-flash-timing-block-0x9b900000)) |
 | `0x9b700000` | CIC raw (ORF) compression block, driver `0x60c22aed`[^fw2] |
-| `0x99900000` / `0x99901000` | JPEG codec. Common `+0x00` interrupt ack, `+0x08` enable. Codec registers at `0x99901000` (Huffman `+0x200`-`+0x800`, quantisation `+0xc00`/`+0xc80`), interrupt line 146[^fw2] ([still image back end](../firmware/still-backend-technical.md#jpeg)) |
+| `0x99900000` / `0x99901000` | JPEG codec. Common `+0x00` interrupt ack, `+0x08` enable. Codec registers at `0x99901000` (Huffman `+0x200`-`+0x800`, quantisation `+0xc00`/`+0xc80`), interrupt line 146[^fw2] ([still image back end](../firmware/still-backend.md#jpeg)) |
 | `0xa2623fdc`-`0xa26248f2` | cross-core call rings (9 × 32 entries) and their indexes[^fix2] |
-| `0xa26248f4`-`0xa2624f00` | task-level cross-core call slots and the CPUCALL queue ids ([CPU1 and CPU2](cpu1-cpu2-technical.md#memory-each-core-uses)) |
+| `0xa26248f4`-`0xa2624f00` | task-level cross-core call slots and the CPUCALL queue ids ([CPU1 and CPU2](cpu1-cpu2.md#memory-each-core-uses)) |
 | `0xa25ea2c8`-`0xa25ebf6c` | remote kernel-call and message slots, 52 bytes each, per core |
 | `0x61f27680`-`0x62078680` | task stack pools: CPU0 `+0xb1000`, CPU1 `0x61fd8680` `+0x70000`, CPU2 `0x62048680` `+0x30000`[^fw2] |
 | `0x62078f40`-`0x6207cf40` | debug-task stacks (CPU0, CPU1), then system stacks CPU0 8 KB, CPU1 2 KB, CPU2 2 KB |
@@ -122,16 +140,14 @@ the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage-t
 | `0x620a2000`-`0x62527100` | BSS cleared by CPU1 at its reset. CPU0 clears `0x61f22900`-`0x61f27670` and `0x62527100`-`0x626b0888` |
 | `0xa1483000`-`0xa1484800` | 6 KB core library staged by CPU0, copied by every core into its local page `0x47000800` at start. Keep a margin from it |
 | `0x47000000`-`0x47001800` | each core's local page: early stack below `0x47000800`, library above |
-| `0x99200000` / `0x99300000` / `0x99b00000` | per-core SoC interrupt controller. One word per line (182 lines, bit = level), pending line per level at `+0x300` + 4L[^fw2] ([interrupts](interrupts-timers-dma-technical.md)) |
-| `0x98900000` | timer block, 28 channels. `+0x14c` free-running counter[^fw2] ([interrupts, timers](interrupts-timers-dma-technical.md#timers)) |
+| `0x99200000` / `0x99300000` / `0x99b00000` | per-core SoC interrupt controller. One word per line (182 lines, bit = level), pending line per level at `+0x300` + 4L[^fw2] ([interrupts](interrupts-timers-dma.md)) |
+| `0x98900000` | timer block, 28 channels. `+0x14c` free-running counter[^fw2] ([interrupts, timers](interrupts-timers-dma.md#timers)) |
 | `0xa0000000`-`0xdfffffff` | uncached image window (cached alias `0x6xxxxxxx` for the low parts) |
 | `0xa411f540`-`0xa4277140` | the camera's own image-engine job programs 0-10 |
 | `0xa4277140`-`0xa42bf540` | 296 KB with no code references (a candidate home for donor job programs) |
 | `0xa07b4800`-`0xa07b6000` | Live ND's "M" block (uncached view of section-4 slack) |
 
 *RAM regions and hardware blocks of the E-M5 III.*
-
-</details>
 
 ## Frame pools
 
@@ -224,8 +240,6 @@ Each feature gets its own region, so builds can be stacked. Most regions are sla
 slack, raise that section's end constant in the loader switch.[^cam1] The constants are in the
 [address reference](#address-reference).
 
-<details><summary>Spare regions and their owners, 28 rows</summary>
-
 | region | size | owner | status |
 |---|---|---|---|
 | `0x600d009a`-`0x600d0800` (section 0 tail) | 1.9 KB | shared, see below | always ready |
@@ -260,8 +274,6 @@ slack, raise that section's end constant in the loader switch.[^cam1] The consta
 | `sdk api` handlers (section 5, near `0x60810d6b`) | about 200 KB (E-P7 figure) | none | stock code. Freed only by cutting the `sdk`/`api` table words, which loses those shell commands. See linked projects[^inf6] |
 
 *Spare regions for our code, with owner and load status.*
-
-</details>
 
 > [!WARNING]
 > Don't place code that boot reaches in the section-7 gap. Section 7 is ready last, behind the access monitor. A menu
@@ -379,11 +391,11 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw11]: Read in the firmware, 2026-11-20.
 [^fw12]: Read in the firmware, 2026-11-21.
 [^cam1]: Seen on our E-M5 III.
-[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-19.
-[^cam3]: Seen on our E-M5 III using test firmware, 2026-11-20.
-[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-06.
-[^cam5]: Seen on our E-M5 III using test firmware, 2026-11-17.
-[^cam6]: Seen on our E-M5 III using test firmware, 2026-11-22.
+[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
+[^cam3]: Seen on our E-M5 III using test firmware, 2026-11-20. Our test firmware is based on the stock 1.7 software.
+[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-06. Our test firmware is based on the stock 1.7 software.
+[^cam5]: Seen on our E-M5 III using test firmware, 2026-11-17. Our test firmware is based on the stock 1.7 software.
+[^cam6]: Seen on our E-M5 III using test firmware, 2026-11-22. Our test firmware is based on the stock 1.7 software.
 [^emu1]: Seen in om-emu, 2026-11-21.
 [^emu2]: Seen in om-emu, 2026-11-22.
 [^emu3]: Seen in om-emu.

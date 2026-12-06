@@ -1,15 +1,16 @@
-# Graphics pipeline: technical notes
+# Graphics pipeline
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Drawing to the screen](../guides/drawing-to-the-screen.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page follows a pixel from the camera's software to the rear screen or the electronic viewfinder (EVF). The
 graphical user interface (GUI), meaning the menus, icons and shooting info, is drawn into on-screen display (OSD)
 buffers by a small hardware 2D engine. The display controller (VSC) lays those buffers over the live-view picture and
 sends the result to the panel. This page is the overview. Register-level detail, the display's built-in features
-(histogram, highlight warning, peaking) and the live-view frame pointer are on [Display and OSD](display.md).
+(histogram, highlight warning, peaking) and the live-view frame pointer are on [Display and OSD](display.md). A gentler walk-through is in the guide
+[Drawing to the screen](../guides/drawing-to-the-screen.md).
 
 Terms used here:
 
@@ -23,6 +24,18 @@ Terms used here:
 The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
+
+## Summary
+
+- **Two flows meet in the display controller.** The live picture comes from the sensor through the image engine. The
+  GUI comes from the control CPU through the OSD drawing engine. The c3d layer joins them as a third source.[^fw1]
+- **The GUI draws with command lists.** It never sets pixels one by one. `osddraw` builds lists for a 2D engine that
+  has FILL, COPY, BITMAP and LUT commands but no line opcode.[^fw1][^emu1]
+- **Three 8-bit OSD layers.** The engine draws into three layers of palette pixels, each a pool of four 896 × 600
+  buffers. Index 127 is transparent, so live view shows through.[^fw1][^emu1]
+- **One channel for the TFT and the EVF.** VSC channel 0 serves the rear screen or the EVF, one at a time, and
+  channel 1 serves HDMI. Each channel has six planes.[^fw1]
+- **Live view is never copied by the CPU.** The driver points plane IMG1 at each new frame from the image engine.[^fw1]
 
 ## Overview
 
@@ -181,6 +194,9 @@ So on the TFT the OSD is shown 1:1. The GUI's 896-wide buffer is cropped to a 72
 
 ## Display controller (VSC)
 
+The display controller (VSC) mixes the image planes and the GUI layers, applies the display's own effects and drives
+the panels. Its blocks act on the picture as shown, not on the recorded image.
+
 - **Channel 0 serves the TFT and the EVF**, one at a time. Channel 1 serves HDMI. A selector maps device mask bits 0
   and 1 to channel 0 and bits `0xff000004` to channel 1.[^fw1]
 - There are six planes per channel. IMG1 to IMG3 are YC images, and IMG1 is live view. OSD1 to OSD3 are the GUI
@@ -193,9 +209,12 @@ So on the TFT the OSD is shown 1:1. The GUI's 896-wide buffer is cropped to a 72
 - The background BG1 is `0x80800b`, black in YCbCr.[^emu1]
 - The plane level OSD7-9 is 2 × floor(p × 128 / 100) for a level of p percent.[^emu1]
 
-See also: [VSC register map](vsc-display-controller-technical.md), with writers and fields.[^fw4]
+See also: [VSC register map](vsc-display-controller.md), with writers and fields.[^fw4]
 
 ## When the screen updates
+
+A finished drawing does not reach the screen at once. The display task commits it, and the commit waits for the next
+frame.
 
 - `gpiUpdateDisplay` asks the display task to commit the dirty OSD buffers, meaning new plane addresses and the
   palette bank.[^emu3]
@@ -214,7 +233,7 @@ word.[^fw1] The frame's geometry and stride are still to be measured (see [Open 
 
 Besides the 2D OSD engine, the camera has a vector-graphics GPU. The `c3d` task uses it for the colour wheels: Color
 Creator, and the Color and Mono Profile editors we added. How the GUI starts it and how its layer reaches the screen is
-on [profile editor](../features/pen-f-profiles-technical.md#on-camera-editor).
+on [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 
 - Block0 carries an **OpenVG 1.x** library with **EGL**, from Digital Media Professionals (DMP). It has 95 `vg*`
   names (vgCreatePath, vgDrawPath, vgCreateImage, vgCreatePaint, vgClear and others) and EGL calls (eglCreateContext,
@@ -241,6 +260,9 @@ The PEN-F has an older library, which still has `vgCreateImageDataDMP`. Names mi
 (`COLOR_CREATER`, `gpiUpdateDisplay`) may sit in their compressed parts.[^fw2]
 
 ## om-emu and the display
+
+Much of this page was checked in om-emu, a third-party emulator. This section says what it models, what it leaves out
+and how we made the c3d layer visible in it.
 
 - om-emu models VSC kind 2 (registers, latches, OSD planes, palettes, scaling and stacking) and the OSD engine.[^emu1]
 - It runs the GUI, `osddraw` and the display task natively. Its output is the composed frame, which our `emurun.mjs`
@@ -302,7 +324,6 @@ registers. Plane p is 0 for IMG1 up to 2 for IMG3.[^emu4][^cam1]
 
 *IMG plane registers as written when Color Creator opens in om-emu.*
 
-- Also written then: DMA2 `+0x1c` `0x10` to 0, and DMA22 `+0x6c` `0x17` to `0x10`. Their meaning is open.[^emu4]
 - Pixels are straight (not premultiplied) alpha. 5,788 pixels of the camera's dump have a colour byte above
   alpha.[^cam1]
 - So DMA10 (`+0x3c`) is IMG2's address. This questions the older reading of DMA9 as IMG1's Y and DMA10 as its C
@@ -393,6 +414,8 @@ other bodies.[^emu4]
 
 ## Open questions
 
+Five questions are open. Most wait for the live-view probe, because om-emu has no live view on the E-M5 III.
+
 - The engine register map beyond `+0x04` to `+0x50` on the E-M5 III, and how `osddraw` turns a diagonal line into
   commands.
 - Which pool holds the live-view through-image in each mode, and its stride and format. The live-view probe answers
@@ -401,6 +424,11 @@ other bodies.[^emu4]
   the E-M5 III.
 - Whether IMG1's YC uses one address or a Y and a C address.
 - Why SCN screens get no UPDATE in om-emu.
+
+## Further reading
+
+- [Drawing to the screen](../guides/drawing-to-the-screen.md) is the gentler guide to the same pipeline.
+- [Display and OSD](display.md) has the register-level detail and the display's built-in features.
 
 ## Address reference
 

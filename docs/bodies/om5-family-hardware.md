@@ -28,7 +28,9 @@ These parts are the same on all three bodies.
 - **Stabiliser controller.** This is a separate chip with its own program. The newer programs for it use the same
   hardware registers.
 - **Power and watchdog block.** See [Power and watchdog block](../hardware/power-block.md).
-- **Keys and dials.** The key tables and the OK key path match function for function.
+- **Keys and dials.** The key tables and the OK key path match function for function. The OM-5 II program differs here. It drops the grip
+  detect line and the CEC keys from its key tables, adds a USB-C line, and keeps one key table per board variant
+  instead of two (checked 2026-11-30 in the firmware).
 - **Start-up code and update file checks.** Only the model number differs.
 
 ## Differences
@@ -75,7 +77,8 @@ Each program is built for its own body. Four things tie it there.
 The update file check also refuses another body's file by its model number.
 
 Features are developed, tuned and tested for the body they ship on. The sensor calibration, the stabiliser tuning
-and the thermal limits are measured per model. A feature being present in a newer program says nothing about
+and the thermal limits are set per model. (The E-M5 III, OM-5 and OM-5 II share the same heat and battery limits.
+The E-M1 III has its own. See [heat and battery limits](../hardware/thermal.md#other-bodies).) A feature being present in a newer program says nothing about
 whether it was validated on older hardware.
 
 ## Lessons

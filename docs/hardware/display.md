@@ -1,14 +1,14 @@
 # Display and live-view frames
 
 <!-- house style -->
-> **Technical reading.** The detailed version of [Live view](../guides/live-view.md), for readers who want the internals.
+<!-- one page -->
 
-*Last reviewed 2026-11-27.*
+*Last reviewed 2026-12-06.*
 
 This page is about the screen side of the camera. It covers how the E-M5 III draws its menus and icons over the live
 picture, where the built-in histogram, highlight and shadow warning and focus peaking come from, and where our own code
 can find the current live-view frame. For the big picture, with a diagram, start with
-[Graphics pipeline](graphics-pipeline.md). This page has the register-level detail.
+[Graphics pipeline](graphics-pipeline.md). This page has the register-level detail. A gentler introduction is the [Live view](../guides/live-view.md) guide.
 
 Terms used here:
 
@@ -25,10 +25,23 @@ The small numbers after a fact link to [Sources and dates](#sources-and-dates), 
 On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
 grey = inferred or seen in an emulator.
 
+## Summary
+
+- **One controller, two channels.** The display controller (VSC) has two channels. Channel 0 is the rear screen or the
+  EVF, and channel 1 is HDMI.[^fw1][^fix1]
+- **Histogram and highlight warning are display hardware.** Both are computed on the displayed image, after picture
+  mode and gamma, not on raw.[^fw1]
+- **RGB histograms already exist natively.** The driver runs one element per result slot, most likely Y, R, G and B.
+  The same paths are in the OM-5 1.2 and OM-1 1.9.[^fw2][^inf2]
+- **A current live-view frame pointer.** The display driver stores the live-view frame's Y address in a RAM word per
+  channel. It has not been read on the camera yet.[^fw1]
+- **No frame reads in the display-update hook.** Our first live-view probe reset the camera about 1 s after arming.
+  Reading frame pixels inside the display-update path is the prime suspect.[^cam1][^inf1]
+
 ## Display controller (VSC)
 
 The full register-level map, with every register, its writer, gamma, zebra, peaking, the colour blocks and other
-bodies, is the [VSC register map](vsc-display-controller-technical.md).[^fw3]
+bodies, is the [VSC register map](vsc-display-controller.md).[^fw3]
 
 The display driver is in section 1, which is always loaded early. It has a request switch for the `DISP_*` requests,
 `display_update` and `display_update_through_image`.[^fw1]
@@ -53,7 +66,7 @@ functions are `hist_prm_set` and `hist_get_calc_result`, with the event `DISP_HI
 - The 4 elements are probably Y + R/G/B (or Y + colour difference). So an RGB histogram = 3 calculations, one per
   element. Which element live view uses, and whether the OM-5 and OM-1 do RGB, is not checked.[^inf2]
 - `disp dl hst` only sets the histogram debug level. `disp histogram` and `disp hst` are empty stubs in this build (see
-  the [VSC register map](vsc-display-controller-technical.md#console-commands)).[^fix3]
+  the [VSC register map](vsc-display-controller.md#console-commands)).[^fix3]
 
 **RGB histograms already exist natively.** A read-only pass found these paths.[^fw2]
 
@@ -73,7 +86,7 @@ path, with three extra calculations per refresh, one per element.[^inf2]
 **The highlight and shadow warning is display hardware too.** `display_vscdrv_set_hi_sh` sets it. By the firmware's own
 register-name table, its threshold registers are **HILIGHT1-4 = `+0x250` to `+0x25c`**.[^fw1][^fix2] The thresholds are in
 HILIGHT2, the colours in HILIGHT3/4, the window in AREA28-30 and the on bits in HILIGHT1. It is a two-level zebra unit
-(see the [VSC register map](vsc-display-controller-technical.md#highlight-and-shadow-zebra)).[^fw3]
+(see the [VSC register map](vsc-display-controller.md#highlight-and-shadow-zebra)).[^fw3]
 
 Edge peaking (`[EGPK]`) is also a VSC function. The names are read in the firmware. The writer is inferred.[^fw1][^inf1]
 
@@ -120,6 +133,9 @@ The `disp` debug console command can already dump the OSD planes and VSC registe
 
 ## Other frames the CPU can read
 
+Besides the live-view frame, a few frame pools hold pictures our code could read. Which one carries what is only
+partly traced.
+
 - The face-detect input pool `0x2c00` holds 11 frames of 640 × 480 at 4:2:0 (`0x70800` bytes each). `face_dbg_*` loads
   `C:\BD_VGA.RAW` into it as a test input.[^fw1] That it carries live-view VGA frames in normal use is inferred.[^inf1]
 - The display-size pools `0x0a00` (5), `0x0e00` (2) and `0x0f00` (3) each hold frames of 1920 × 1080 × 2 bytes. Which
@@ -127,10 +143,12 @@ The `disp` debug console command can already dump the OSD planes and VSC registe
 
 ## Feature uses
 
+The display hardware and the frame pointer make some features cheap to add. These are ideas, not tested builds.
+
 - **Frame lines, trap-focus or motion markers.** Draw with `osddraw` line or rect into a GUI layer, from task context
   (never from an interrupt), after the GUI's own redraw so it doesn't wipe them.[^inf1]
 - **Cheap "JPEG zebras".** Retune the hardware highlight and shadow thresholds (HILIGHT2) and colours (HILIGHT3/4). The
-  fields are in the [VSC register map](vsc-display-controller-technical.md#highlight-and-shadow-zebra). True raw zebras
+  fields are in the [VSC register map](vsc-display-controller.md#highlight-and-shadow-zebra). True raw zebras
   or a raw histogram still need raw sampling (our raw decoder).[^inf1]
 - **Motion or lightning trigger.** Compare a sparse grid of Y values in the current LV frame, frame by frame.[^inf1]
 
@@ -152,6 +170,12 @@ We built a probe to answer stride, format, whether the CPU can read the frame, a
 > [!WARNING]
 > Reading frame pixels or making calls inside the display-update hook is the prime suspect for a camera reset. Until
 > this is disproved, the rule is no frame reads or calls in that hook.
+
+## Further reading
+
+- [Live view](../guides/live-view.md) is the gentler guide.
+- [Graphics pipeline](graphics-pipeline.md) has the big picture, with a diagram.
+- [VSC register map](vsc-display-controller.md) has every register and its writer.
 
 ## Address reference
 

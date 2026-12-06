@@ -59,7 +59,7 @@ lens show up as "keys" too (`UsbC`, `Hdmi`, `LnsC`), which is why the same modul
 
 *The group table, the bit images and the key names.*
 
-Sources: [Wi-Fi debug shell: simulated button presses](../features/wifi-debug-shell-technical.md#simulated-button-presses).
+Sources: [Wi-Fi debug shell: simulated button presses](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## 2. The interrupt
@@ -89,7 +89,7 @@ group's image and sets UI_IN's flag. Registering the power-switch callback takes
 
 *The key-line interrupt, its callbacks and UI_IN's event flag.*
 
-Sources: [Wi-Fi debug shell: from the key line to the app](../features/wifi-debug-shell-technical.md#simulated-button-presses).
+Sources: [Wi-Fi debug shell: from the key line to the app](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## 3. The UI_IN task
@@ -122,7 +122,7 @@ half-press, however quickly the button was pushed.
 
 *The UI_IN task loop and the key decoder.*
 
-Sources: [Wi-Fi debug shell](../features/wifi-debug-shell-technical.md#simulated-button-presses).
+Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## 4. Dials
@@ -140,7 +140,7 @@ jog driver after the keys.
 
 *The jog driver.*
 
-Sources: [Wi-Fi debug shell](../features/wifi-debug-shell-technical.md#simulated-button-presses).
+Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## 5. The app event queue
@@ -168,14 +168,14 @@ waits its turn among other kinds of events.
 
 | what | where | known from |
 |---|---|---|
-| post an app event | 0x60046008 → 0x602e39b9 (`OlyQeWrCpu`) | [code] |
+| post an app event | 0x60046008 → 0x602e39b9 (`OlyQeWrCpu`) (key presses, releases and dial steps all pass here) | [code][emu] |
 | app event queue | queue id u16 at 0x60040f24 | [code] |
 | reader | `appevent::Wait_Event` 0x602e2f49, `Wait_ExecuteEvent` 0x602e32f6 (HLS_EVENT task) | [code] |
 | dropped events | 0x40d00b5 / 0x40d00b6 while byte 0xa25b897e = 119 | [code]; meaning open |
 
 *Posting to the app event queue and reading from it.*
 
-Sources: [Wi-Fi debug shell](../features/wifi-debug-shell-technical.md#simulated-button-presses).
+Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## 6. After a half-press
@@ -222,7 +222,7 @@ fake those events.
 
 *The shell's key commands.*
 
-Sources: [Wi-Fi debug shell](../features/wifi-debug-shell-technical.md#simulated-button-presses), remote test rig.
+Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses), remote test rig.
 </details>
 
 ## Our features
@@ -255,6 +255,6 @@ Atlas-linked projects.
 
 ## Further reading
 
-- [Wi-Fi debug shell: technical notes](../features/wifi-debug-shell-technical.md#simulated-button-presses), the detailed reference for this guide.
+- [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses), the detailed reference for this guide.
 - [Operating system](operating-system.md), tasks, event flags, queues and interrupt context.
 - [Taking a photo](taking-a-photo.md), what the half-press starts in shooting mode.
