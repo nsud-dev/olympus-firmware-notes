@@ -20,9 +20,7 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The A/
 on [small body devices](small-devices.md). The sensor temperature comes from the
 [IS controller](is-controller.md).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -346,7 +344,7 @@ display, the sensor, the image engine or the stabiliser draws. A power profile h
   measured on our E-M5 III using test firmware. The E-M1X's own job for the same task takes 59 ms. Engine time per pass
   is a proxy for its energy, not a measurement.[^cam1][^inf3]
 
-## Other bodies
+## Other cameras
 
 The same heat monitor turns up in every body from the E-M5 II on, which makes the limits easy to compare. The bigger
 E-M1X and E-M1 III give their first notice later but shut down at about the same point. The OM-1 line runs a little
@@ -457,7 +455,9 @@ converted with each body's own table.[^fw4]
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-29.
 [^fw2]: Read in the E-M5 III 1.7 firmware, 2026-11-30.

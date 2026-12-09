@@ -24,10 +24,6 @@ Terms used here:
 - **Section** is one of the ten parts of the main program that load in the background after power-on.
   See [Boot and sections](../firmware/boot-and-sections.md).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
-
 ## Summary
 
 - **Settings kept in the camera's own store.** The values sit in the unused tail of store 50, the camera's 256 KB
@@ -204,8 +200,8 @@ over to one older body and not to the other.
 - **E-M5 II 4.1** has the same `MODE_*` key-table design, with 4,192 names in block 2, and the same `SubApp`/`OlyApi`
   layers. So the method carries over.[^fw3] The saved-values store differs. There is no "acc flash write" settings
   image, as on the PEN-F. New addresses are needed throughout.[^inf2]
-- **E-M5 (Mark I) 2.3** has no `MODE_*` key table and an older framework, with no Rhapsody OXF. It needs a re-port from
-  scratch.[^fw3]
+- **E-M5 (Mark I) 2.3** has no `MODE_*` key table and a much smaller framework (OXF core without the later component layers). It needs a
+  re-port from scratch.[^fw3]
 
 See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
@@ -272,7 +268,9 @@ Runtime addresses in block 0 (load base `0x60021020`), E-M5 III 1.7.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-25.

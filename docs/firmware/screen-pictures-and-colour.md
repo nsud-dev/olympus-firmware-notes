@@ -3,20 +3,18 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-07.*
 
 Everything the E-M5 III shows on its screens, and much of how its photos look, comes from a handful of tables in the
-firmware. Icons come from one numbered picture table. The picture mode editors are drawn by a small 3D graphics unit
-from texture sheets. Tone and colour come from lookup tables that the camera rebuilds when you change a setting.
+firmware. Icons come from one numbered picture table, the picture mode editors are drawn by a small 3D graphics unit
+from texture sheets, and tone and colour come from lookup tables that the camera rebuilds when you change a setting.
 
 These tables are where a mod would start to add a picture mode, a new editor screen or a custom tone curve. This page
 explains each of them, how they connect, and how they compare across bodies. It ends with the one place every button
 press passes, which a mod can watch to filter keys. All addresses are E-M5 III 1.7 block0 addresses. The live-view
 tone table was also watched on our E-M5 III using test firmware while the tone settings were changed.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -218,6 +216,21 @@ is written in one cache-line update. The hook would see the event code and its a
 Our Doom port filters keys this way on our E-M5 III using test firmware. A hook at the stock entry has not been run on
 the camera.[^cam2][^inf1]
 
+## How OMKit uses these
+
+OMKit, by necrostaz, is a mod framework for the OM-5 II. It reaches the screen through the same mechanisms as this page,
+and its approach is worth knowing before you design your own.[^ext1]
+
+- **Editors through Color Creator.** OMKit's own editors reuse the Color Creator path. It replaces the handler words of
+  three picture-mode items, so that opening them leads to its code.[^ext1]
+- **Drawing with the firmware's OpenVG.** A hook at the entry of the Color Creator renderer, on the second CPU, draws
+  with the firmware's own OpenVG calls. OMKit has no general drawing service for its modules.[^ext1]
+- **Icons by table entry.** New icons come from rewriting entries in the UI picture table. OMKit checks those entries
+  again on every pass, because the camera can restore them.[^ext1]
+
+The E-M5 III has the same picture table and the same Color Creator screen, so the approach carries over in principle.
+We have not tried OMKit's method on the E-M5 III.[^inf4]
+
 ## Notes for mods
 
 - Change the tone table through its pointer, not by rewriting the ROM straight line. The pointer swap is how the camera
@@ -237,7 +250,7 @@ the camera.[^cam2][^inf1]
 
 - [Drawing on the GUI layers](../hardware/osd-drawing.md)
 - [Drawing to the screen](../guides/drawing-to-the-screen.md)
-- [c3d vector GPU](../hardware/c3d-gpu.md)
+- [Vector GPU](../hardware/c3d-gpu.md)
 - [Color and Monochrome Profiles](../features/pen-f-profiles.md)
 - [Buttons](../guides/button-press.md)
 
@@ -274,23 +287,28 @@ the camera.[^cam2][^inf1]
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-25. See [Drawing on the GUI layers](../hardware/osd-drawing.md).
-[^fw2]: Read in the E-M5 III 1.7, OM-5 1.2, E-M1 III 1.6 and PEN-F 3.1 firmware, 2026-11-19 and 2026-11-21. See [c3d vector GPU](../hardware/c3d-gpu.md).
+[^fw2]: Read in the E-M5 III 1.7, OM-5 1.2, E-M1 III 1.6 and PEN-F 3.1 firmware, 2026-11-19 and 2026-11-21. See [Vector GPU](../hardware/c3d-gpu.md).
 [^fw3]: Read in the E-M5 III 1.7 firmware, 2026-11-22 to 2026-11-30.
 [^fw4]: Read in the E-M5 III 1.7 firmware and checked against four other bodies, 2026-11-19 and 2026-11-21.
 [^fw5]: Read in the E-M5 III 1.7 firmware, 2026-12-06.
 [^cam1]: Seen on our E-M5 III using test firmware, 2026-11-23. Shadow, Midtone and Highlight were set to 0 and +7 in live view while a card mod read memory. Our test firmware is based on the stock 1.7 software.
 [^cam2]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
 [^emu1]: Seen in om-emu, 2026-11-19.
+[^ext1]: From OMKit's public documentation (SDK, architecture and OM-5 II platform notes), read 2026-12-06. Credit: necrostaz.
 [^emu2]: Seen in om-emu, 2026-12-04. Key presses, releases and dial steps were traced through the post function.
 [^inf1]: Inferred from the instruction layout, 2026-12-06. Not yet run on a camera.
 [^inf2]: Inferred from the screen's construction, 2026-11-19.
 [^inf3]: Inferred from the single builder and the camera result for saturation, 2026-11-21.
+[^inf4]: Inferred from the matching picture table and Color Creator screen, 2026-12-07.
 
 ## History
 
 - First written 2026-12-06 from the looks port notes. The live-view tone path was first thought to run on another core.
   The camera run of 2026-11-23 showed the table in main-CPU memory.
+- 2026-12-07: added how OMKit uses the picture table and the Color Creator path.
 

@@ -6,19 +6,16 @@
 
 *Last reviewed 2026-12-06.*
 
-Live ND is a digital ND filter. Instead of one long exposure through a dark glass filter, the camera takes several
-shorter exposures and averages them into one photo. Moving water and clouds blur as they would behind a real neutral
-density (ND) filter, but nothing goes on the lens. The firmware's internal names for it are `DIGITAL_ND`, `DigitalNd`
-and `iseq_nd`.
+Live ND is a digital ND filter. Instead of one long exposure through dark glass, the camera takes several shorter
+exposures and averages them into one photo, so moving water and clouds blur as they would behind a real neutral density
+(ND) filter, with nothing on the lens. In the firmware it goes by `DIGITAL_ND`, `DigitalNd` and `iseq_nd`.
 
-The OM-5 has Live ND. The E-M5 III has the same image chip and sensor but doesn't. Bringing it over was this project's
-main goal. This page explains how Olympus built Live ND on the OM-5, how our port works on the E-M5 III, and what we
-learned getting it to run. The research closed with Live ND working on test firmware.[^pol1] The builds are research
-builds tested on one camera. Nothing is released to install.
+The OM-5 has Live ND, and the E-M5 III, with the same image chip and sensor, doesn't. Bringing it over was this
+project's main goal. This page covers how Olympus built it on the OM-5, how our port works on the E-M5 III and what we
+learned getting it to run. The research closed with Live ND working on test firmware.[^pol1] These were research builds
+tested on one camera, and nothing is released to install.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -490,7 +487,9 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^cam1]: Seen on our E-M5 III using test firmware. Our test firmware is based on the stock 1.7 software.

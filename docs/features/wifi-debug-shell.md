@@ -5,24 +5,21 @@
 
 *Last reviewed 2026-12-06.*
 
-The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card
-makes the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera.
-Nothing has to be flashed. It works on the stock firmware, and taking the file off the card turns it off again. The
+The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card makes
+the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. Nothing
+has to be flashed, because it works on the stock firmware, and taking the file off the card turns it off again. The
 shell runs alongside normal shooting and has become our main test tool.
 
-The stock firmware can start a debug Wi-Fi network and a command shell from a settings file on the card. No firmware
-change is needed. We learned about it from fishcu/oly_fw_analysis. A forum user reports it working on an
-E-M5 III 1.7.[^inf3] It passed on our own E-M5 III (see [First camera test](#first-camera-test)).[^cam1] With our
-[card mod loader](card-mods.md) installed there is an easier way. A Wi-Fi shell row on the "K. Mods" menu page starts
-the same network at the next power-on, with no file on the card.[^fw2]
+We learned about it from fishcu/oly_fw_analysis, and a forum user reports it working on an E-M5 III 1.7.[^inf3] It also
+passed on our own E-M5 III (see [First camera test](#first-camera-test)).[^cam1] With our
+[card mod loader](card-mods.md) installed it's even easier, since a Wi-Fi shell row on the "K. Mods" menu page starts the
+same network at the next power-on, with no file on the card.[^fw2]
 
-This page covers how the card file starts the network, the shell and its risks, how to try it, the commands we use for
-test runs, and how the shell presses buttons. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) and are
-listed in [Address reference](#address-reference).
+The page covers how the card file starts the network, the shell and its risks, how to try it, the commands we use for
+test runs and how the shell presses buttons. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in
+[Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or reported by others.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 16 other cameras. Older form on the E-P5 and E-M10. Not on the E-M5. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -360,7 +357,7 @@ The key lines raise interrupts in a block with two pairs of channels, at `+0x00`
 - The event poster drops two event codes (`0x40d00b5` and `0x40d00b6`) while a state byte is 119 and a check with the
     value 3008 is set.[^fw9] What that state means is open.
 
-## Other bodies
+## Other cameras
 
 The shell is not unique to the E-M5 III. The PEN-F has the same shell, traced in earlier community work, and older
 bodies carry the commands even where the way in differs.
@@ -395,7 +392,7 @@ See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Credits
 
-We learned about the shell from fishcu's oly_fw_analysis project. A forum user on forum reported it working on an
+We learned about the shell from fishcu's oly_fw_analysis project. A forum user reported it working on an
 E-M5 III before we tried it.[^inf3]
 
 ## Further reading
@@ -499,7 +496,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-11.
 [^fw2]: Read in the firmware, 2026-11-22.

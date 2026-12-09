@@ -1,4 +1,4 @@
-# Body comparison
+# Camera comparison
 
 <!-- house style -->
 <!-- one page -->
@@ -15,10 +15,6 @@ and carried over to another. This page compares ten bodies to show how close the
 OM-5 became our main source of features for the E-M5 III, how far our work carries to other cameras, and why simply
 putting an OM-5's whole firmware on an E-M5 III is not the answer.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
-
 ## Summary
 
 - **One format, one CPU family.** Every body uses the same container (header, obfuscation, checksum) and an MN103-family
@@ -26,7 +22,7 @@ grey = inferred.
   `0x60021020`.[^fw1]
 - **Four chip generations.** TruePic VIII and IX (E-M5 III, OM-5, OM-5 II, E-M1 III) look like the same silicon to the
   firmware. TruePic X (OM-1, OM-1 II, OM-3) adds a fourth control core and a deep-learning block. TruePic VII (PEN-F,
-  E-M5 II) has no ARM co-processor. TruePic VI (E-M5 Mark I) has an older framework and no Wi-Fi.[^fw1][^fw4][^fw6]
+  E-M5 II) has no ARM co-processor. TruePic VI, in the E-M5 (Mark I), has an older framework and no Wi-Fi.[^fw1][^fw4][^fw6]
 - **OM-5 as donor.** 82% of the OM-5's functions match the E-M5 III's, its buffer map fits the E-M5 III's 1 GB and its
   image-engine jobs run unchanged on the E-M5 III. The E-M1 III matches as closely but expects 2 GB.[^fw1][^cam2][^pol1]
 - **Reach.** Our patches and methods carry to the OM-5 family and the OM-1 family with new addresses. Only the methods
@@ -114,7 +110,7 @@ firmware, not that it was tried or behaves the same.**
 | `sdk api` command set | yes | yes | yes | yes | yes | yes | on the E-P7 its handlers were found to be a large block of code reachable only from the shell, a free-space candidate (Caduceus E-P7) |
 | card updater folder `DCOLYMP` | yes | yes | yes | yes | yes | yes | the same recovery route ([recovery](../firmware/recovery.md)) |
 | settings image saved by "acc flash write" | yes | yes | yes | yes | yes | not found | where saved mod settings can live ([saved settings](../features/saved-settings-and-menu-rows.md)) |
-| setting → property table, same first entries | yes | yes | yes | yes | yes | yes | the same menu and settings design ([Settings and menus](../guides/settings-and-menus.md)) |
+| setting → property table, same first entries | yes | yes | yes | yes | yes | yes | the same menu and settings design ([Settings and menus, a walk-through](../guides/settings-and-menus.md)) |
 | RGB histogram path (`YRGB`, `getHistogram`) | yes | yes | yes | yes | yes | yes | per-channel histograms are native code ([display](../hardware/display.md)) |
 | loader access-monitor register (`0x99700040`) | yes | yes | yes | yes | yes | yes | sections must be ready before a hook touches them ([boot and sections](../firmware/boot-and-sections.md)). On the OM-5 II the same monitor was traced by the Caduceus OM-5 project |
 | ARM loader from the card (`C:\TARGET`) | yes | yes | yes | yes | no | no | loading ARM code from the card ([ARM co-processor](../hardware/arm-coprocessor.md)). The OM-1's ARM is a different (64-bit) design |
@@ -188,20 +184,19 @@ E-M5 II is a PEN-F in a different body, and both use a different chip from the E
 the OM-5 is small. The step back to the E-M5 II is large, roughly as far as the E-M5 III is from the OM-1. The original
 E-M5 is one more generation back and shares little beyond the file format and the processor family.[^fw4]
 
-The comparison covers the E-M5 II 4.1 (`OLY_E_118_4100`, block0 names itself `E-M5MarkII`) and the E-M5 (Mark I) 2.3
-(`OLY_E_097_2300`, `E-M5`). It is a static comparison only, with no camera, no builds and no emulator.[^fw4]
+This section covers the E-M5 II 4.1 (`OLY_E_118_4100`, block0 names itself `E-M5MarkII`) and the E-M5 (Mark I) 2.3
+(`OLY_E_097_2300`, `E-M5`). It is a desk check only, with no camera, no builds and no emulator.[^fw4] The later mod loader check also booted the stock E-M5 II in om-emu.[^emu2]
 
 ### Layer by layer
 
 The table compares the three bodies one layer at a time, from the file container up to the stabiliser sub-CPU.
-
 
 | layer | E-M5 III 1.7 | E-M5 II 4.1 | E-M5 (I) 2.3 |
 |---|---|---|---|
 | container | 5 blocks, inverted + shuffled, sum-to-zero checksum | same format, 4 blocks, all checksums OK | same format, 5 blocks, all checksums OK. Different layout: main program at `0x902c0000`, a 64 KB MN103 block of type `0x107` at `0x40060000` (looks like a loader) |
 | control CPU | MN103 / AM33-2, CPU0-2 | same, CPU0-2 named | MN103 family (decodes cleanly with the am33-2 tools). CPU0 and CPU1 named, CPU2 only 3 times |
 | block0 base | `0x60021020` | `0x60021020` | **`0x7e421020`**. Working RAM constants at `0x6019xxxx`-`0x601fxxxx` |
-| OS | μITRON + Rhapsody OXF | μITRON + Rhapsody OXF (`itronos`, `rhapsody/oxf`, `omreactive`) | μITRON, **no Rhapsody OXF**: an older `ntos.cpp` layer, 76 C++ sources instead of ~740 |
+| OS | μITRON + Rhapsody OXF | μITRON + Rhapsody OXF (`itronos`, `rhapsody/oxf`, `omreactive`) | μITRON + Rhapsody OXF core (`OMReactive`, `ntos.cpp` 1.83 as on the E-M5 III; path strings stripped), 76 C++ sources instead of ~740. |
 | application layer | `OlyApi*`, `SubApp*`, `Cmp*` components | the same layers | the same naming already (`OlyApiShooting`, `SubAppState*`, `Cmp*`), fewer components |
 | SoC peripherals (register constants, Jaccard vs E-M5 III) | 1.00 (OM-5: 0.94) | **0.21**. vs PEN-F **0.98** | **0.05**. vs E-M5 II 0.11 |
 | code shape (share of E-M5 III 8-instruction shapes also found) | (OM-5: 59.5%) | 27.3%. E-M5 II vs PEN-F 63.6% | 11.5% |
@@ -218,14 +213,12 @@ The table compares the three bodies one layer at a time, from the file container
 
 *The E-M5 III, E-M5 II and E-M5 (Mark I) layer by layer. Read in the firmware unless a cell has its own note.[^fw4]*
 
-
 ### Our work on these bodies
 
 On the E-M5 III we port from the OM-5 because 82% of its functions match. On the E-M5 II the equivalent donor is the
 **PEN-F**, not the OM-5. It is the same chip, shares 98% of register constants and 971 source files.[^fw4] Our E-M5 III
 code and addresses don't carry over to the E-M5 II. The *methods* do, meaning where to look, how to hook and how to
-test.[^inf3] On the E-M5 Mark I very little carries over beyond the container tools and the CPU tools.[^inf3]
-
+test.[^inf3] On the E-M5 (Mark I) very little carries over beyond the container tools and the CPU tools.[^inf3]
 
 | our work (E-M5 III) | E-M5 II 4.1 | E-M5 (I) 2.3 |
 |---|---|---|
@@ -243,13 +236,39 @@ test.[^inf3] On the E-M5 Mark I very little carries over beyond the container to
 | image-engine job submission (`0x9d000000` window, `0x9d200010`) | **method carries**: same window and program register referenced[^fw4]. The job setter tables need finding | no programs of this format[^fw4] |
 | USB webcam (UVC) | no UVC descriptors (same as the PEN-F)[^fw4]. The tether (`camecon`) path exists[^fw4] | not checked |
 | BLE geotagging | impossible: no BLE radio code[^fw4] | impossible: no radio[^fw4] |
+| card mod loader (C kit) | **re-port, about two weeks to an emulator-tested build**: start-up hook, menu hooks and 20 of 21 firmware calls have counterparts. Mods page, mod RAM and the settings slot need new work. See [Mod loader on the E-M5 II](#mod-loader-on-the-e-m5-ii)[^fw8] | not checked |
 
 *Our E-M5 III work on the older bodies. Verdicts are inferred unless a cell has a firmware note.[^inf3]*
 
-
 These were checked with string and constant scans of block0, operand-masked instruction-shape hashes, register-constant
 sets, resource-bank chunk hashes and job-program hashes. "Present" means the code or data exists, not that it was
-tried. Nothing here has been run on an E-M5 II or E-M5 Mark I.
+tried. Nothing here has been run on an E-M5 II or E-M5 (Mark I).
+
+### Mod loader on the E-M5 II
+
+Running our C kit mod loader on the E-M5 II would be a medium port,
+about two weeks of work before a first camera test. The loader's own code carries over. The addresses, the Mods page and
+the memory it borrows do not.[^inf7]
+
+The check mapped every E-M5 III 1.7 address the kit uses onto the E-M5 II 4.1, function by function.[^fw8]
+
+| part | E-M5 II 4.1 | work |
+|---|---|---|
+| update file | same container. Unpack and repack give a byte-identical file. The card updater looks for `E118????BIN`[^fw8] | none |
+| processor | MN103, same calling convention as far as checked. Older chip (PEN-F generation)[^fw4] | none for the loader |
+| start-up hook | the late start-up callback matches, and its first 5 bytes are the same as on the E-M5 III[^fw8] | address only |
+| section loading | same scheme with 7 sections, not 10. Section ends in a switch at `0x600420cf`, section 1 ends at `0x601d7000`. Progress word `0xa1c18af0`, ready bits byte `0xa1c18af8`. No `USRSTART_LOAD` tasks[^fw8] | new boot guard addresses |
+| room for the loader | only 4 KB of `0xff` right after section 1. An 88 KB `0xff` gap sits at `0x601f6000`-`0x6020c000`, but data lies in between[^fw8] | read what that data is before raising the section end |
+| firmware calls | 20 of 21 found. File calls, find calls, sleep, tick, allocate and lock match closely. Task create, key state, unlock, cache flush and display update are other versions. The A/D read for the battery has no match[^fw8] | check each against its own callers. Drop or re-find the A/D call |
+| Wi-Fi switch | the two calls match, but the E-M5 II drives its Wi-Fi from the main processor, with no ARM[^fw4] | check what the switch does there, or leave it out |
+| Mods page | the 4 menu hook sites match with the same stock bytes. 7 of 13 page-table sites match. The letter page code (608 instructions) and the page map have no counterpart[^fw8] | rebuild the page tables from the E-M5 II's own menu. Largest part |
+| mod RAM and settings slot | the E-M5 III window `0x61500000`-`0x61a00000` overlaps E-M5 II display records near `0x618c56a4`[^fw8] | find free RAM and a free settings tail in om-emu |
+| emulator | om-emu boots the stock 4.1. Start, half-press, shutter, playback, INFO and menu pass on the screen and in the viewfinder, with a card[^emu2] | add an E-M5 II profile to our checks and to the pre-flash check |
+
+*The C kit's parts on the E-M5 II 4.1.*
+
+The main blockers are the Mods page, free RAM for mods, and a safe recovery path. We have never studied how an E-M5 II
+recovers from a bad flash. A port also needs an E-M5 II to test on.[^inf7]
 
 ## OM-3 1.1
 
@@ -367,7 +386,9 @@ Block0 bases, by body.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-20. A string and constant scan of each body's block0.
@@ -376,20 +397,25 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw5]: The absence is read in the firmware. The verdict is inferred, 2026-11-21.
 [^fw6]: Read in the firmware, 2026-11-24. A static reading only: no camera, no builds, no emulator runs.
 [^fw7]: Read in the firmware. The outcome of a whole-image flash is inferred.
+[^fw8]: Read in the firmware, 2026-12-09.
 [^cam1]: Checked on the camera, 2026-11-23.
 [^cam2]: Seen on our E-M5 III.
 [^emu1]: Run natively in om-emu.
+[^emu2]: Run natively in om-emu (upstream 88e6502, `modelcheck.mjs E118 --no-port`), 2026-12-09.
 [^inf1]: Inferred, 2026-11-20.
 [^inf2]: Inferred from the tables above.
 [^inf3]: Inferred, 2026-11-21.
 [^inf4]: Inferred.
 [^inf5]: Inferred, 2026-11-22.
 [^inf6]: Inferred from the shared constant, 2026-11-24.
+[^inf7]: Inferred, 2026-12-09.
 [^pol1]: Project policy.
 [^fix1]: Corrected on 2026-11-23. The older reading is in [History](#history).
 
 ## History
 
+- 2026-12-07: these notes once said the E-M5 (Mark I) had no Rhapsody OXF. It has the OXF core, and only the file path strings are
+  missing from its build.
 - 2026-11-23: the OM-5 was first described as E-M5 III-class hardware plus USB-C and power delivery. Its port is
   micro-USB. The power-delivery code is inherited from the E-M1 III, and the OM-5 II adds the USB-C hardware.
 

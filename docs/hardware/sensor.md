@@ -13,9 +13,7 @@ OM-5 features port well.
 A raw frame is the unprocessed sensor data, one value per pixel in a Bayer colour pattern of red, green and blue,
 before the image engine turns it into a picture.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Works differently on the E-PL7. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -231,7 +229,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-21.

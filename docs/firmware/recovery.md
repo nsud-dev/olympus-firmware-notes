@@ -5,21 +5,17 @@
 
 *Last reviewed 2026-12-06.*
 
-Flashing your own firmware always carries a risk. The camera might not start, or it might crash and restart over and
-over, which is called a bootloop. This page explains what you can recover from with just an SD card, and what you
-cannot.
+Flashing your own firmware always carries a risk. The camera might not start, or it might crash and restart on every
+start, which is called a bootloop. This page explains what you can recover from with just an SD card, and what you
+can't.
 
 It sets out what the camera checks at power-on, what a firmware update actually writes and in what order, which kinds
 of failure you can recover from, and the step-by-step recovery procedure. It ends with the checks every one of our
-builds passes before it goes near a camera. See also [Boot and section loading](boot-and-sections.md) and
+builds passes before it goes near a camera. The **watchdog**, which comes up often, is a timer that resets the camera
+if the software stops "kicking" it. See also [Boot and section loading](boot-and-sections.md) and
 [Memory map](../hardware/memory-map.md).
 
-Two terms used below. The **watchdog** is a timer that resets the camera if the software stops "kicking" it. A
-**bootloop** is a camera that crashes, resets and crashes again on every start.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-PL7. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -115,7 +111,8 @@ directly.[^fw4][^fw6]
 Stage 2 is 320 KB, a small OS of its own with ten tasks. It has a NAND driver, an SD card stack, a serial shell and
 **its own card updater**.[^fw4][^fw6]
 
-- It looks in `DCOLYMP` for eleven kinds of file. The usual update file `E137????BIN` is one of them. Another kind,
+- It looks in `DCOLYMP` for eleven kinds of file, listed in [update files](update-files.md). The usual update file
+  `E137????BIN` is one of them. Another kind,
   `S137????BIN`, is marked as a boot-area update. A `DATE????BIN` file is written raw to a fixed place in flash
   without any container check.[^fw6]
 - When several files match one pattern, the one whose four-character number is highest, read as hexadecimal,
@@ -307,9 +304,13 @@ and an output folder, with an optional manifest. It runs all the checks below in
 | F1–F4 | the container and checksums, that the components match stock, and the camera's own validator run in om-emu |
 | F5 | nested sub-block checksums, statically, because the camera's own validator (F3) only checks the outer USR, OSD, RESCOM, LUKE and PIC blocks[^pol3][^emu1] |
 | B1–B3 | the boot stub, the section table and section ends, and the functions on the recovery path and the idle boot |
-| S1–S2 | that new bytes sit inside loaded sections, and that no early-section hook jumps into a later section without a ready-bit test |
+| C1 | no new store into program code: FAIL in the always-loaded code and the body's protected range, WARN in the other loaded sections[^pf7] |
+| S1–S2 | that new bytes sit inside loaded sections, and that no hook reaches a later section without a READY test for that section. S2 also follows our stubs, `mov imm32,An` + `jmp (An)` and pointers written into stock tables, and flags the LOADED word[^pf7] |
 | R1 | that each feature stays in its own region |
-| A1–A2 | native evidence for every absolute address, and plain MN10300 instructions only |
+| A1–A3 | native evidence for every absolute address, plain MN10300 instructions only, aligned accesses |
+| H1 | hook sites: no stock branch into the replaced bytes, and a jump written at run time stays in one 16-byte line[^pf7] |
+| K1-K4 | card mods that go with a build (`--mods MODS_DIR`): files and sums, needs on the card with no loop, API words inside the version asked for or size-checked (async mods call mb_ready), hooks start with a ready test; K5 runs the om-emu start-up race script[^pf8] |
+| T1 | time with interrupts off and in the kernel critical section, counted in om-emu, plus a static loop scan[^pf7] |
 | E1–E2 | om-emu boot plus a 13-step script behaving as stock, and which changed bytes ran with nothing armed |
 | N1 | negative control. The manifest's feature probes must match the build and not the previous build (`--prev`).[^pol3] |
 | W1 | om-emu write watch over free space (`regions.csv`, `census.csv`) and the build's new bytes. On with `--emu`.[^pol3] |
@@ -384,7 +385,7 @@ These rules were proposed for every build we make.[^pol4]
 
 ## Further reading
 
-- [Boot](../guides/boot.md) follows the camera from power-on to live view.
+- [Boot, a walk-through](../guides/boot.md) follows the camera from power-on to live view.
 - [Firmware files and updates](../guides/firmware-file.md) explains what is inside an update file.
 - [Modifying the firmware](patching-techniques.md), section 13, covers recovering from a bad flash.
 
@@ -458,7 +459,9 @@ E-M5 III 1.7 addresses. Functions are block0 addresses (base `0x60021020`) unles
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-07. Read-only research, nothing flashed.
 [^fw2]: Read in the firmware and run in om-emu on the stock file, 2026-11-07.
@@ -481,6 +484,8 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^pol2]: Project decision, 2026-11-19.
 [^pol3]: Added to the suite on 2026-11-21.
 [^pol4]: Proposed 2026-11-07.
+[^pf7]: Added 2026-12-07 [code], after a review of gaps in our pre-flash checks.
+[^pf8]: Added 2026-12-07 [code], for the mod loader's start-up readiness. Checked with our own test mods.
 [^fix1]: Corrected 2026-11-23. The older reading is in [History](#history).
 
 ## History

@@ -5,24 +5,20 @@
 
 *Last reviewed 2026-12-06.*
 
-The camera records sound for movies and voice memos. It plays beeps, shutter sounds, movie sound and slideshow music.
-This page explains which parts do that and how the program drives them. The parts and the program flow are mapped.
-The codec chip is identified by its register layout, not by name. The OM-5 II program drives audio the same way, with a
-few small fixes.
+The camera records sound for movies and voice memos, and plays beeps, shutter sounds, movie sound and slideshow music.
+This page explains which parts do that and how the program drives them. The codec chip is identified by its register
+layout rather than by name, and the OM-5 II program drives audio the same way, with a few small fixes.
 
-In detail, the page covers how the E-M5 III 1.7 records and plays sound. It describes the external codec chip and its
-control bus, the serial audio port and the sample converter in the main chip, and the audio tasks. It also covers the
-codec register scripts (power, record, play, limiter, wind filter, plug-in power), beeps, the `aud` debug shell and the
-hand-off of PCM into the movie file. The OM-5 II 1.1 program is compared at the end. Everything here is desk research.
-Nothing was run on the camera.
+It covers the external codec chip and its control bus, the serial audio port and the sample converter in the main chip,
+the audio tasks, the codec register scripts (power, record, play, limiter, wind filter, plug-in power), beeps, the `aud`
+debug shell and the hand-off of PCM into the movie file, with the OM-5 II 1.1 compared at the end. Everything here is
+desk research, and nothing was run on the camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II is named. They are listed in the
 [address reference](#address-reference). Codec register names follow the public WM8962 register map and are inferred
 like the chip itself.[^inf2]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -539,7 +535,9 @@ E-M5 III 1.7 block0 addresses unless the OM-5 II is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25.
 [^fw2]: Read in the OM-5 II 1.1 firmware and compared list by list on the expanded RAM image (`audio_tables.py --diff`), 2026-11-25.

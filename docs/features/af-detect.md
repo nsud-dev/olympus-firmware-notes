@@ -5,22 +5,18 @@
 
 *Last reviewed 2026-12-06.*
 
-Newer OM System bodies can recognise subjects, such as birds, animals and vehicles, and they offer more face and eye
-options. This page compares what the E-M5 III, OM-5 and OM-5 II actually contain. It sorts the features into "already
+Newer OM System bodies can recognise subjects such as birds, animals and vehicles, and they offer more face and eye
+options. This page compares what the E-M5 III, OM-5 and OM-5 II actually contain, and sorts the features into "already
 there", "portable" and "needs newer hardware".
 
-The short version follows. Face and eye detection is already on the E-M5 III. A few face and autofocus (AF) options from
-the OM-5 are portable. Deep-learning (DL) subject detection, which uses a neural network, is not portable. It needs the
-OM-1's extra processor and AI hardware block.
-
-Two more terms appear below. MDET is the firmware's motion-detect and tracking module. C-AF is continuous autofocus.
+Face and eye detection is already on the E-M5 III, and a few face and autofocus (AF) options from the OM-5 are portable.
+Deep-learning (DL) subject detection, which uses a neural network, is not, because it needs the OM-1's extra processor
+and AI hardware block. Below, MDET is the firmware's motion-detect and tracking module and C-AF is continuous autofocus.
 
 Research is done and nothing has been built.[^pol1] Our own subject detection work is on
-[Subject detection research](subject-detection.md).
+[Subject detection](subject-detection.md).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -74,7 +70,7 @@ The E-M1X (two TruePic VIII chips) was the only open case. Its file shows the fo
   detection.[^inf2]
 
 The E-M1X has a spare image engine to itself, so it has more headroom. Our own research runs a detection network of
-our own on the E-M5 III's image engine. It is described in [Subject detection research](subject-detection.md).
+our own on the E-M5 III's image engine. It is described in [Subject detection](subject-detection.md).
 
 See also: [E-M1 II and E-M1X](../hardware/soc-overview.md#e-m1-ii-and-e-m1x-the-same-chip-one-or-two-of-them)
 and [the job bank and network](../hardware/soc-overview.md#e-m1x-subject-detection-the-second-chips-job-bank-and-network).
@@ -127,7 +123,7 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 ## Further reading
 
 - [Face and eye detection](face-detect.md) explains how the existing face detector works.
-- [Body comparison](../bodies/comparison.md) lists what each camera has.
+- [Camera comparison](../bodies/comparison.md) lists what each camera has.
 
 ## Address reference
 
@@ -144,7 +140,9 @@ Block0 addresses (base `0x60021020`) unless noted.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-05.
 [^fw2]: Read in the firmware, 2026-11-24.

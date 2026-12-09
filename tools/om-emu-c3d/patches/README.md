@@ -92,6 +92,11 @@ Copyright (c) 2026 om-emu contributors, MIT (see om-emu's `LICENSE`). Our own sc
   (patchaudit's hook rule otherwise stops the session with PatchHooked). Needed for whole-image test builds
   run under another body's model, where most of block0 differs.
   Such a run is a smoke test of the code around the hooks, not of the hooked code. Was a local edit since 2026-11-29.
+- `0013-img-stride-warning.patch` (2026-12-07, on 0001): kind 2's IMG planes warn once (stderr) when a plane's rows
+  are not a multiple of 256 bytes, and `OM_IMG_STRICT=1` leaves such a plane out (`DMA_RANGE`). Why: our mod
+  loader's start-up badge (144 px, 576-byte rows, DMA16 9) was garbled on the camera on 2026-12-06 but drawn cleanly here. Every
+  plane seen whole on the camera has rows a multiple of 256 bytes (Color Creator 1024, DOOM 1280, loader box 1536,
+  a 512-byte badge still to be checked); the exact rule is inferred.
 - `img2poke.py`: writes a session script that pokes a 256 x 256 picture into the layer and takes a shot.
 
 The patches are ordinary `git diff` output, written so they could be offered to om-emu as they are.

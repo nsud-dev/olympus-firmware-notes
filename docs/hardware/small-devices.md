@@ -10,19 +10,16 @@ that switches between monitor and EVF, the touch panel, the accelerometer behind
 a power chip, the temperature readings, and the buttons, dials and lamps. None of them is glamorous, but a mod that
 touches the screen, the power or the level gauge sooner or later meets one of them.
 
-This page covers the small devices around the system-on-chip (SoC): the serial channels, the eye sensor, the touch
-panel, the accelerometer, the battery charger, the power-sequence chip, the analogue-to-digital (A/D) converter and the
-temperatures, the buttons, dials and LEDs, and HDMI. It is desk research in the E-M5 III 1.7 firmware, compared with the
-OM-5 1.2 and OM-5 II 1.1 firmware. Nothing here was run on the camera.[^fw1]
+Besides those, the page covers the serial channels they hang off, the analogue-to-digital (A/D) converter and HDMI. It
+is desk research in the E-M5 III 1.7 firmware, compared with the OM-5 1.2 and OM-5 II 1.1, and nothing here was run on
+the camera.[^fw1]
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Related pages cover the
 [serial ports](interrupts-timers-dma.md), the [buttons](../guides/button-press.md), the
 [audio chip](audio.md), the [power block](power-block.md) and
 [touch input above the driver](osd-drawing.md#input).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -67,7 +64,7 @@ at other addresses.[^fw1]
 | 10 | 6 | `0x98300000` | I2C 400 kHz | accelerometer | `0x6b` |
 | 11 | 6 | `0x98300000` | I2C 400 kHz | power-sequence chip (PWRIC) | `0x30` |
 | 12 | 6 | `0x98300000` | I2C 400 kHz | I/O expander ([driver swap](../bodies/expander-driver-swap.md)) | |
-| 13 | 7 | `0x9a100000` | UART | hot-shoe accessory port (`stb_external.c`) | |
+| 13 | 7 | `0x9a100000` | UART | hot shoe accessory port (`stb_external.c`) | |
 
 *Logical serial channels, their ports and devices. Read in the channel map.[^fw1]*
 
@@ -478,7 +475,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-25, checked against the OM-5 1.2 and OM-5 II 1.1 firmware. Desk research only.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-26.

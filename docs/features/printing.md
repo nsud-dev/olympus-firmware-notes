@@ -5,24 +5,22 @@
 
 *Last reviewed 2026-12-06.*
 
-The camera can print photos in two ways. It can send them straight to a printer over a USB cable, or it can save a
-print order on the card for a shop or a printer to read later. Printing is not a target for mods. The map on this page
-exists so the area is known.
+The camera can print photos in two ways. It can send them straight to a printer over a USB cable, or save a print order
+on the card for a shop or a printer to read later. Printing isn't a target for mods, and this map exists so the area is
+known.
 
-This page covers how the E-M5 III 1.7 prints. It has three parts: PictBridge, which is direct printing over USB, Digital
-Print Order Format (DPOF) print orders on the card, and the print settings. The OM-5 1.2 and OM-5 II 1.1 programs are
-compared.
+The page covers how the E-M5 III 1.7 prints, in three parts: PictBridge (direct printing over USB), Digital Print Order
+Format (DPOF) print orders on the card, and the print settings. The OM-5 1.2 and OM-5 II 1.1 programs are compared
+with it.
 
-All of it is desk research. There were no camera runs. Module names come from our symbol table's module list. String
-sets come from block0 of each of the three programs. No function was disassembled for this page.[^fw1] No mod use is
+All of it is desk research with no camera runs. Module names come from our symbol table's module list and string sets
+from block0 of each of the three programs, and no function was disassembled for this page.[^fw1] No mod use is
 proposed.[^inf1]
 
 Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II is named. They are collected in
 [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. Older form on the E-M10. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -206,7 +204,9 @@ start of a run of names.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Module names from the symbol table and string sets from block0 of the
     E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 programs. No function was disassembled.

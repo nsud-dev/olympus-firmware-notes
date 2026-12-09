@@ -10,13 +10,11 @@ straight away and the rest arrives in ten "sections" that load in the background
 up. This page explains that process, because it is the main reason a patch can work most of the time and still fail to
 boot now and then. It also covers how firmware is flashed from the SD card.
 
-The rule that comes out of it is simple. A hook that jumps into code in a later section must first check that the
-section has loaded. We call that check a "boot guard". The [Boot](../guides/boot.md) guide tells the same story with fewer
-details.
+The rule that comes out of it is simple: a hook that jumps into code in a later section must first check that the
+section has loaded. We call that check a "boot guard". The [Boot, a walk-through](../guides/boot.md) guide tells the same
+story with less detail.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -336,7 +334,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-19. Static reading of the stock disassembly.

@@ -1,21 +1,18 @@
-# Settings map E-M5 III ↔ OM-5
+# OM-5 settings map
 
 <!-- house style -->
 <!-- one page -->
 
 *Last reviewed 2026-12-06.*
 
-The OM-5 is the E-M5 III's successor and runs almost the same firmware. This page compares the two cameras' settings
-one by one. It also explains how saved settings could move from one camera to the other, in both directions. It is
-meant for anyone who owns both cameras or moves between them.
+The OM-5 is the E-M5 III's successor and runs almost the same firmware. This page maps the menu settings and saved
+properties of the E-M5 III 1.7 and the OM-5 1.2 id by id, and gives the rules for converting a saved user-settings
+image between them in both directions. It is meant for anyone who owns both cameras or moves between them.
 
-This page maps the menu settings and the saved properties of the E-M5 III 1.7 and the OM-5 1.2, id by id. It also gives
-the rules for converting a saved user-settings image between them, both ways. Background on setting ids, properties and
-store 50 is in [settings and menus](../firmware/settings-and-menus.md). Nothing here was tried on a camera.
+Background on setting ids, properties and store 50 is in [settings and menus](../firmware/settings-and-menus.md).
+Nothing here was tried on a camera.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, not traced or
-tested.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. [All cameras](cameras.md).*
 
 ## Summary
 
@@ -249,7 +246,9 @@ E-M5 III 1.7 and OM-5 1.2 block0 addresses.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-23.
 [^fw2]: Read in the firmware and tested with our converter on a PC, 2026-11-23.

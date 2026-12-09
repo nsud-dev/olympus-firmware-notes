@@ -5,17 +5,15 @@
 
 *Last reviewed 2026-12-06.*
 
-Newer OM System bodies can write the photographer's position into each photo as it is taken, using the phone's GPS
-over Bluetooth. The E-M5 III cannot do that out of the box. This page asks whether the hot shoe can carry a link to
-peripherals such as a GPS receiver, so photos get geotagged. On the way it looks at the GPS handling already in the
-E-M5 III firmware and at how newer bodies get their location from the phone. It is read-only research, from the
-firmware. Nothing was built or flashed for the question.
+Newer OM System bodies can write your position into each photo as it is taken, using the phone's GPS over Bluetooth.
+The E-M5 III can't do that out of the box, so this page asks whether the hot shoe could carry a link to something like a
+GPS receiver instead. Along the way it looks at the GPS handling already in the E-M5 III firmware and at how newer
+bodies get their location from the phone. It is read-only research from the firmware, and nothing was built or flashed.
 
-Addresses are file offsets in the E-M5 III 1.7 block0 unless stated. For the code part, the address is the offset plus
-`0x60021020`. They are collected in the [address reference](#address-reference).
+Addresses here are file offsets in the E-M5 III 1.7 block0 unless stated. For code, add `0x60021020`. They are
+collected in the [address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and TG-7. Older form on 17 cameras. Not on the E-M5. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -32,7 +30,7 @@ On the notes site the number's colour shows the evidence: blue = read in the fir
 - **The hot shoe does have a data link**, but it is the Olympus flash serial bus, not an accessory port.[^fw1] A shoe
   GPS would need custom hardware that speaks an undocumented protocol, plus a new device type in the firmware. It is
   **possible, but the hardest and riskiest route**, and it takes the shoe away from a flash.[^inf1]
-- **Older bodies can't follow.** The E-M5 II has no Bluetooth LE and no ARM, and the E-M5 Mark I has no radio
+- **Older bodies can't follow.** The E-M5 II has no Bluetooth LE and no ARM, and the E-M5 (Mark I) has no radio
   code.[^fw3]
 
 ## Hot shoe
@@ -148,7 +146,8 @@ into each photo when the photo is taken. The table shows which bodies carry this
 - It differs from the E-M5 III one only by the bonding, pairing and advertise timer.[^fw1]
 - So the location is an opaque GATT payload, forwarded on ISC channel 28 and parsed on the MN103.[^inf1]
 
-See also: [ARM coprocessor](../hardware/arm-coprocessor.md#bluetooth-le).
+See also: [ARM co-processor](../hardware/arm-coprocessor.md#bluetooth-le). The OM-5 II bridge already maps
+command `0x6b` to code 19.
 
 ## Routes
 
@@ -200,10 +199,10 @@ Only latitude, longitude and status are written. There is no altitude and no GPS
 
 ## Older bodies
 
-BLE geotagging can't come to the E-M5 II or the E-M5 Mark I.[^fw3]
+BLE geotagging can't come to the E-M5 II or the E-M5 (Mark I).[^fw3]
 
 - The E-M5 II has no BLE, only old OBEX-style Bluetooth strings, and no ARM.
-- The E-M5 Mark I has no radio code.
+- The E-M5 (Mark I) has no radio code.
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i), the full comparison.
 
@@ -220,9 +219,9 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 ## Further reading
 
 - [Flash and hot shoe](../hardware/flash.md) describes the shoe's serial link.
-- [ARM coprocessor](../hardware/arm-coprocessor.md) covers the Bluetooth chip.
+- [ARM co-processor](../hardware/arm-coprocessor.md) covers the Bluetooth chip.
 - [Wi-Fi debug shell](wifi-debug-shell.md) lists the read-only shoe commands.
-- [Body comparison](../bodies/comparison.md) covers the older bodies.
+- [Camera comparison](../bodies/comparison.md) covers the older bodies.
 
 ## Address reference
 
@@ -272,11 +271,13 @@ E-M5 III 1.7 block0 file offsets unless an address is named, or the OM-5 is name
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of the E-M5 III 1.7 and newer bodies (OM-5 1.2 as an expanded RAM image and its ARM rootfs), 2026-11-17.
 [^fw2]: Read in the firmware, 2026-11-25.
-[^fw3]: Read in the E-M5 II and E-M5 Mark I firmware, 2026-11-21.
+[^fw3]: Read in the E-M5 II and E-M5 (Mark I) firmware, 2026-11-21.
 [^inf1]: Inferred, 2026-11-17.
 [^inf2]: Inferred, 2026-11-25.
 [^pol1]: Decision, 2026-11-17.

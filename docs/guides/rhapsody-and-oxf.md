@@ -88,7 +88,7 @@ mechanisms ("take this exposure", "write this file"). That picture is inferred f
 - **Most of a generated class is boilerplate.** Constructors, `getInstance` singletons, factories and observers are
   noise. The behaviour lives in the event handlers and state-entry methods.
 - **Control flow goes through queues.** A method that "takes a picture" often only posts an event. The work happens
-  later, on another task, when that event is dispatched. Following a call graph alone will lose our notes. You have to
+  later, on another task, when that event is dispatched. Following a call graph alone loses track of it. You have to
   follow the event.
 - **State machines have a recognisable shape.** You'll see a current-state field, a switch or table on it, and
   entry/exit actions. Once you spot one, the rest of the class reads quickly.

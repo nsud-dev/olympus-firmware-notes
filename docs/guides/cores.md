@@ -2,9 +2,9 @@
 
 <!-- house style -->
 
-*Guide 5 · E-M5 III firmware 1.7 · draft 1. New to these guides? Read
-[Before you start](before-you-start.md) and [Operating system](operating-system.md) first. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) and [Operating system](operating-system.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -56,7 +56,7 @@ The ARM runs Linux, for Wi-Fi, Bluetooth and the helper that does the maths for 
 
 *The task tables of CPU1 and CPU2, and where each core's roles are recorded.*
 
-Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
+Sources: [Chip overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 2. Shared memory
@@ -123,7 +123,7 @@ these loops have no timeout. If the holder never lets go, the waiting core spins
 
 *The lock area and the routines that take and release locks.*
 
-Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
+Sources: [Chip overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 4. Doorbells
@@ -163,7 +163,7 @@ An interrupt arriving from another core that nobody expected prints `!!Dummy IRQ
 
 *The doorbell register blocks, their offsets and the handlers.*
 
-Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores), [memory map](../hardware/memory-map.md).
+Sources: [Chip overview](../hardware/soc-overview.md#communication-between-cores), [memory map](../hardware/memory-map.md).
 </details>
 
 ## 5. Kernel calls across cores
@@ -228,7 +228,7 @@ mechanisms to watch on a live camera.
 
 *The remote-call service, its rings and its doorbells.*
 
-Sources: [SoC overview](../hardware/soc-overview.md#communication-between-cores).
+Sources: [Chip overview](../hardware/soc-overview.md#communication-between-cores).
 </details>
 
 ## 7. ARM mailbox
@@ -290,12 +290,12 @@ Each step checked against the firmware of other bodies. Nothing is assumed. "Not
 *The core-communication facts of this guide checked against other bodies' firmware.*
 
 "Confirmed (strings)" means the names are there. The code behind them wasn't compared.
-[SoC overview](../hardware/soc-overview.md#communication-between-cores),
+[Chip overview](../hardware/soc-overview.md#communication-between-cores),
 [ARM co-processor](../hardware/arm-coprocessor.md).
 
 ## Further reading
 
-- [SoC overview](../hardware/soc-overview.md#communication-between-cores), the reference
+- [Chip overview](../hardware/soc-overview.md#communication-between-cores), the reference
   notes on communication between cores.
 - [CPU1 and CPU2](../hardware/cpu1-cpu2.md), what the other two cores run.
 - [ARM co-processor](../hardware/arm-coprocessor.md), the ARM side and its programs.

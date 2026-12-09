@@ -5,16 +5,14 @@
 
 *Last reviewed 2026-12-06.*
 
-This page covers two movie questions. The E-M5 III stops recording after 29 minutes 59 seconds, while the OM-5 records
-for longer. Where is that limit, and could it be lifted as on the OM-5? The OM-5 also has a flat "OM-Log400" picture
-profile for colour grading, which the E-M5 III lacks. How much of it already exists on the E-M5 III?
+This page covers two movie questions. The E-M5 III stops recording after 29 minutes 59 seconds while the OM-5 records
+for longer, so where is that limit, and could it be lifted as on the OM-5? The OM-5 also has a flat "OM-Log400" picture
+profile for colour grading, which the E-M5 III lacks. How much of that already exists on the E-M5 III?
 
-The short answers follow. The time limit is a single constant. Much of the log-profile plumbing is already present,
-but the part that picks the log curve is missing. Status: read-only research, nothing built.[^fw2]
+In short, the time limit is a single constant. Much of the log-profile plumbing is already there, but the part that
+picks the log curve is missing. This is read-only research, and nothing is built.[^fw2]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -166,12 +164,12 @@ builder, not renumber.[^fw2][^inf2]
 The two older E-M5 bodies carry the same time limit but a different movie system. So the cheap routes on this page do
 not carry over to them.
 
-- **Recording limit.** The 1800000 ms (30-minute) constant is present on both the E-M5 II 4.1 and the E-M5 Mark I 2.3,
+- **Recording limit.** The 1800000 ms (30-minute) constant is present on both the E-M5 II 4.1 and the E-M5 (Mark I) 2.3,
   next to 7200000. Where it is used was not traced.[^fw1]
 - **OM-Log400.** Neither has the `expanded_contrast` plumbing the E-M5 III kept. So the cheap route on this page
   doesn't exist there.[^fw1]
 - **Movie code.** Their movie code is a different, older stack. The E-M5 II shares the PEN-F's `movp_*` files. The
-  E-M5 Mark I has QuickTime/MJPEG writers. So nothing here carries over directly.[^fw1][^inf1]
+  E-M5 (Mark I) has QuickTime/MJPEG writers. So nothing here carries over directly.[^fw1][^inf1]
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
@@ -228,7 +226,9 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-21.
 [^inf1]: Inferred, not traced or tested, 2026-11-21.

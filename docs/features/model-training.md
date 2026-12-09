@@ -9,14 +9,8 @@ We train our own detection models for our network engine program, the code that 
 E-M5 III's image engine. This page covers the network design, training for integer arithmetic, the picture database
 and how we measure the models against the E-M1X's own network.
 
-This page covers the training of our own detection models for the
-[network engine program](nn-engine-program.md). We use PyTorch, our own code and public data. No vendor
-weights, tables or pictures are used for training. The E-M1X network appears only as a benchmark, scored through our
-own reference model of its arithmetic.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = measured on our E-M5 III using test firmware,
-blue = read in our own code and training runs, grey = inferred or planned.
+We use PyTorch, our own code and public data, with no vendor weights, tables or pictures in training. The E-M1X network
+appears only as a benchmark, scored through our own reference model of its arithmetic.
 
 ## Summary
 
@@ -214,12 +208,14 @@ row.[^fw1]
 
 ## Further reading
 
-- [Subject detection research](subject-detection.md)
-- [Network engine program](nn-engine-program.md)
+- [Subject detection](subject-detection.md)
+- [Neural network player](nn-engine-program.md)
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in our own code and training runs, 2026-11-24 to 2026-11-27.
 [^cam1]: Measured on our E-M5 III using test firmware, 2026-11-25. Our test firmware is based on the OM-5 II software.

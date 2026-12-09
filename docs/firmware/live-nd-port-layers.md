@@ -5,10 +5,10 @@
 
 *Last reviewed 2026-12-06.*
 
-Live ND is a newer-body feature that blends many short exposures into one, like a neutral-density filter. See
-[Live ND](../features/live-nd.md) for the feature and its results. This page covers one specific problem in that port.
-It lists the places where code we brought over from the OM-5 meets the E-M5 III's own code, and what is known at each
-of those seams. It is the page to read when a Live ND build resets and you want to know which call to suspect. The
+Live ND is a newer-body feature that blends many short exposures into one, like a neutral-density filter, and
+[Live ND](../features/live-nd.md) covers the feature and its results. This page covers one specific problem in that
+port. It lists the places where code we brought over from the OM-5 meets the E-M5 III's own code, and what is known at
+each of those seams. It is the page to read when a Live ND build resets and you want to know which call to suspect. The
 guide [Feature ports](../guides/port-anatomy.md) explains the same idea for ports in general.
 
 Terms used here:
@@ -18,9 +18,7 @@ Terms used here:
 - **State 35-37**: the sequencer states we added for Live ND (see [shooting sequencer](shooting-sequencer.md)).
 - **F1-F5**: findings from an audit of the ported end-of-capture states, numbered in the order found.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -143,7 +141,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`). The join point tables above c
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-06, in an audit of the ported end-of-capture states.
 [^fw2]: Read in the firmware, 2026-11-12.

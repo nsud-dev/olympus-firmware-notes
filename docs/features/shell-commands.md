@@ -9,17 +9,14 @@ The E-M5 III has a hidden debug console, the user shell, with the prompt `USR>`.
 information, which makes it a safe window into a running camera. A few write to the camera's flash memory and must never
 be used, so knowing which is which matters before typing anything.
 
-This page is the reference for every command of the user shell, the console with the prompt `USR>`. The
-[Wi-Fi debug shell](wifi-debug-shell.md) reaches it on port 23, and that page says how to start it. This page
-covers what each of the 58 commands of the E-M5 III 1.7 does and which of them write the card or the flash. It also
-covers the 5 commands the OM-5 II 1.1 firmware adds.
+This page is the reference for all 58 commands of the E-M5 III 1.7 user shell, saying what each does and which ones
+write the card or the flash, plus the 5 commands the OM-5 II 1.1 firmware adds. The
+[Wi-Fi debug shell](wifi-debug-shell.md) reaches the shell on port 23, and that page says how to start it.
 
 This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses (base
 `0x60021020`) unless the OM-5 II is named. OM-5 II addresses are in the expanded OM-5 II 1.1 block0.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -426,7 +423,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Desk research only, nothing was run on the camera.
 [^fw2]: Read in the firmware, 2026-11-25, by comparing the stock and OM-5 II 1.1 command tables with our lister.

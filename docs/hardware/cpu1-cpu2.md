@@ -7,12 +7,11 @@
 
 The E-M5 III's main chip has three control cores of the same kind, called CPU0, CPU1 and CPU2. CPU0 runs the menus,
 the shooting sequence and most of what we patch. This page explains what the other two do, where their memory is, how
-they start and how they hand work to each other. There is no separate firmware for CPU1 and CPU2. Each core runs its
-own copy of the operating system with its own fixed list of tasks.
+they start and how they hand work to each other. There is no separate firmware for CPU1 and CPU2, because each core runs
+its own copy of the operating system with its own fixed list of tasks.
 
-This page covers what the second and third MN103 cores of the main chip run, where their tasks and memory are, how they
-start and how they talk to CPU0. It was read from E-M5 III 1.7 block0 and compared with the OM-5 II 1.1.[^fw1] Nothing
-here was watched on a camera yet.
+All of it was read from E-M5 III 1.7 block0 and compared with the OM-5 II 1.1, and nothing here has been watched on a
+camera yet.[^fw1]
 
 The mechanisms the cores share, such as lock bits, doorbells, call rings and the Inter System Communication (ISC) mailbox to the ARM, are
 explained in [Core communication](../guides/cores.md). The kernel is μITRON.
@@ -20,9 +19,7 @@ explained in [Core communication](../guides/cores.md). The kernel is μITRON.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function addresses are in the
 [address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -118,7 +115,7 @@ id.[^fw1]
 | CPU1 | **`0x6003c460`** | 73 | `0x6143ccee` | DBG_MESSAGE_CPU1 |
 | CPU2 | **`0x6003d544`** | 29 | `0x6143d4e6` | BOOT_CPU2 |
 
-*Task and name tables in the E-M5 III 1.7.[^fw1] The OM-5 II 1.1 is in [Other bodies](#other-bodies).*
+*Task and name tables in the E-M5 III 1.7.[^fw1] The OM-5 II 1.1 is in [Other bodies](#other-cameras).*
 
 The tables were cross-checked against om-emu's native CPU1 and CPU2 runs. The ids `0x100f`, `0x1027`, `0x1028` and
 `0x2004`, `0x2019`, `0x201a` start the entries om-emu recorded.[^emu1] They were also checked against the ids stage 1
@@ -396,7 +393,7 @@ releases CPU1 and CPU2.[^fw1]
 Bells from the ARM use a second set of bits in the same blocks. The ARM sets them at +`0x400`, each core clears them at
 +`0x404` and takes them on **interrupt 171**. Bit 14 is an ISC message on every core. CPU0 also takes bit 13 (ARM
 started) and bit 15 (ARM stopped). An MN103 core rings the ARM at its own block +`0x480`. Details are in
-[Main-to-ARM link](isc-link.md).[^fw1]
+[ARM link](isc-link.md).[^fw1]
 
 ### Remote kernel calls (CPUCONN)
 
@@ -491,7 +488,7 @@ and the patching rules that follow.
 - Hooks inside DSP0 or DSP1, the movie or the Wi-Fi paths run on CPU1 or CPU2. They must use their core's objects or
   the call services.
 
-## Other bodies
+## Other cameras
 
 The OM-5 II has the same split. No task moved from one core to another. The memory areas are the same size but sit at
 different addresses.
@@ -585,7 +582,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, checked against the OM-5 II 1.1.
 [^inf1]: Inferred, 2026-11-25.

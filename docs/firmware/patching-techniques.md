@@ -29,13 +29,11 @@ Terms used here:
   straight through to stock behaviour.
 - The **donor** is the newer body we port code from (the OM-5).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on a camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
-
 In the checked-on tables, the status column says how far a technique has been shown. "Camera" means seen on a real
 camera, "firmware" means read in the firmware, and "emulator" means seen in an emulator. Rows from other projects are
 their reports, credited and linked. We have not repeated them.
+
+*Other cameras: Also on the OM-3, OM-1 II, OM-1 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -615,7 +613,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware or in our tools.
 [^cam2]: Seen on our E-M5 III, 2026-10-19.

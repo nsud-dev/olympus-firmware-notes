@@ -6,15 +6,14 @@
 
 *Last reviewed 2026-12-06.*
 
-A graduated ND (GND) filter darkens the sky while leaving the foreground alone. "Live GND" does that in the camera. It
-shoots several frames and blends them with a gain that changes across the picture. The OM-1 II has a working version,
-and the OM-5 and E-M5 III do not. This page describes how it works there and a proposed design for the E-M5 III built on
-our Live ND work.
+A graduated ND (GND) filter darkens the sky and leaves the foreground alone. "Live GND" does the same in the camera, by
+shooting several frames and blending them with a gain that changes across the picture. The OM-1 II has a working
+version, while the OM-5 and E-M5 III don't. This page describes how the OM-1 II does it and a proposed design for the
+E-M5 III built on our Live ND work.
 
-A specification has been written from the OM-1 II. Nothing is built.[^pol1]
+So far there is a specification written from the OM-1 II, and nothing is built.[^pol1]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -237,7 +236,7 @@ This design is proposed, not built.[^inf1]
 ## Older bodies
 
 The verdict is the same as for [Live ND](live-nd.md#on-the-e-m5-ii-and-e-m5-mark-i). It would be
-a new port on the E-M5 II, which has no ND or GND code. It is very likely impossible on the E-M5 Mark I.[^inf3]
+a new port on the E-M5 II, which has no ND or GND code. It is very likely impossible on the E-M5 (Mark I).[^inf3]
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
@@ -293,7 +292,9 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the OM-1 II firmware.
 [^fw2]: Read in the firmware, 2026-11-05.

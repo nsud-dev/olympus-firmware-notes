@@ -1,0 +1,140 @@
+# Sidebar of the notes site. build_site.py reads this file. Each group holds pages or subgroups.
+# Page titles come from each page's first heading. A listed page that isn't published is skipped. A published page
+# that isn't listed goes to "More" and the build prints its name, so add it here.
+- Start here:
+  - README.md
+  - overview.md
+  - bodies/cameras.md
+  - reference/glossary.md
+- Guides:
+  - guides/README.md
+  - Basics:
+    - guides/before-you-start.md
+    - guides/rhapsody-and-oxf.md
+    - guides/mn103-primer.md
+    - guides/operating-system.md
+    - guides/cores.md
+    - guides/frame-pools-and-memory.md
+  - The camera at work:
+    - guides/taking-a-photo.md
+    - guides/boot.md
+    - guides/button-press.md
+    - guides/live-view.md
+    - guides/settings-and-menus.md
+    - guides/firmware-file.md
+    - guides/port-anatomy.md
+  - Drawing:
+    - guides/drawing-to-the-screen.md
+    - guides/drawing-your-own.md
+    - guides/vector-gpu.md
+- Cameras:
+  - bodies/comparison.md
+  - bodies/firmware-history.md
+  - bodies/lineage.md
+  - bodies/om5-family-hardware.md
+  - bodies/em5iii-and-om5ii.md
+  - bodies/settings-map-om5.md
+  - bodies/settings-map-om5ii.md
+  - bodies/expander-driver-swap.md
+  - bodies/partner-compacts.md
+- Hardware:
+  - Chips and memory:
+    - hardware/soc-overview.md
+    - hardware/mn103-cpu.md
+    - hardware/cpu1-cpu2.md
+    - hardware/arm-coprocessor.md
+    - hardware/isc-link.md
+    - hardware/caches.md
+    - hardware/interrupts-timers-dma.md
+    - hardware/power-block.md
+    - hardware/memory-map.md
+    - hardware/memory-and-storage.md
+  - Imaging:
+    - hardware/sensor.md
+    - hardware/sensor-link.md
+    - hardware/image-engine.md
+    - hardware/motion-unit.md
+    - hardware/stabiliser.md
+    - hardware/is-controller.md
+  - Screen and graphics:
+    - hardware/display.md
+    - hardware/vsc-display-controller.md
+    - hardware/graphics-pipeline.md
+    - hardware/osd-drawing.md
+    - hardware/c3d-gpu.md
+  - Body parts:
+    - hardware/lens-communication.md
+    - hardware/shutter.md
+    - hardware/flash.md
+    - hardware/audio.md
+    - hardware/usb.md
+    - hardware/small-devices.md
+    - hardware/thermal.md
+- Firmware:
+  - Files and start-up:
+    - firmware/container-format.md
+    - firmware/update-files.md
+    - firmware/accessory-updates.md
+    - firmware/boot-and-sections.md
+    - firmware/recovery.md
+    - firmware/sleep-and-power-off.md
+  - System:
+    - firmware/os-and-framework.md
+    - firmware/rhapsody-statecharts.md
+    - firmware/cpp-shooting-layer.md
+    - firmware/shooting-sequencer.md
+    - firmware/settings-and-menus.md
+    - firmware/maintenance.md
+  - Pictures and video:
+    - firmware/exposure.md
+    - firmware/still-backend.md
+    - firmware/movie-stack.md
+    - firmware/playback.md
+    - firmware/screen-pictures-and-colour.md
+- Features:
+  - Exposure tools:
+    - features/live-nd.md
+    - firmware/live-nd-port-layers.md
+    - features/live-gnd.md
+    - features/hhhr.md
+    - features/focus-stacking.md
+    - patches/focus-stacking-any-lens.md
+  - Picture:
+    - features/pen-f-profiles.md
+    - features/histogram.md
+    - features/panorama.md
+    - features/panasonic-aperture-ring.md
+  - Video:
+    - features/movie.md
+    - features/open-gate.md
+    - features/webcam.md
+  - Connections:
+    - features/geotagging-and-hotshoe.md
+    - features/printing.md
+    - features/sync-is-panasonic.md
+    - features/wifi-debug-shell.md
+    - features/shell-commands.md
+- Autofocus:
+  - features/autofocus.md
+  - features/face-detect.md
+  - features/af-detect.md
+  - features/subject-tracking.md
+  - features/subject-detection.md
+  - features/nn-engine-program.md
+  - features/model-training.md
+  - features/starry-sky-af.md
+- Mods:
+  - features/card-mods.md
+  - features/mods-catalogue.md
+  - guides/writing-a-card-mod.md
+  - features/c-kit.md
+  - features/doom.md
+  - features/saved-settings-and-menu-rows.md
+  - firmware/patching-techniques.md
+  - features/ideas.md
+- Reference:
+  - reference/gotchas.md
+  - reference/failure-patterns.md
+  - reference/testing.md
+  - tools/om-emu-additions.md
+  - LICENSE.md

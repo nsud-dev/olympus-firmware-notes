@@ -6,15 +6,11 @@
 *Last reviewed 2026-12-06.*
 
 Focus stacking takes a series of shots at different focus distances and merges them in the camera into one picture
-that is sharp from front to back. The stock E-M5 III only allows it with a short list of Olympus lenses. This was the
-project's first patch. It removes the lens check so stacking works with any lens. This page also covers a follow-up
-study on letting you choose how many shots go into a stack.
+that is sharp from front to back. The stock E-M5 III only allows it with a short list of Olympus lenses. This project's
+first patch removed that lens check, so stacking works with any lens. The page also covers a follow-up study on choosing
+how many shots go into a stack.
 
 **Status: done, working on the camera.**
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, amber = a correction.
 
 ## Summary
 
@@ -167,7 +163,9 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^cam1]: Seen on our E-M5 III, 2026-10-19, with the recreated patch flashed.
@@ -178,7 +176,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^inf1]: Inferred, not traced or tested, 2026-11-05.
 [^fw4]: Read in the firmware, 2026-11-06.
 [^inf2]: Inferred, not traced or tested, 2026-11-06.
-[^fw5]: Read in the firmware of the E-M5 II 4.1 and E-M5 Mark I 2.3, 2026-11-21.
+[^fw5]: Read in the firmware of the E-M5 II 4.1 and E-M5 (Mark I) 2.3, 2026-11-21.
 
 ## History
 

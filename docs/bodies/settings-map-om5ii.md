@@ -1,23 +1,19 @@
-# Settings map OM-5 II
+# OM-5 II settings map
 
 <!-- house style -->
 <!-- one page -->
 
 *Last reviewed 2026-12-06.*
 
-The OM-5 II runs a newer version of the OM-5 firmware with a new menu system. This page compares its settings with
-the OM-5's and the E-M5 III's, one by one. It is meant for anyone who changes or studies settings on the OM-5 II, and
-for anyone who moves settings between these cameras. It builds on the
-[E-M5 III ↔ OM-5 settings map](settings-map-om5.md), which explains setting numbers and saved values.
+The OM-5 II runs a newer version of the OM-5 firmware with a new menu system. This page maps every setting id and saved
+value of the OM-5 II 1.1 against the OM-5 1.2 and the E-M5 III 1.7, for anyone who changes or studies settings on the
+OM-5 II or moves settings between these cameras. It follows the method of the
+[OM-5 settings map](settings-map-om5.md), which explains setting ids, properties and the option records.
 
-In detail, the page maps every setting id and every saved value of the OM-5 II 1.1 against the OM-5 1.2 and the E-M5 III 1.7.
-It follows the same method as the [E-M5 III ↔ OM-5 map](settings-map-om5.md), which explains setting ids,
-properties and the option records. Here the focus is what the OM-5 II changed, how its saved settings reach flash, and
-the traps we found on the way. Nothing here was tried on a camera.
+Here the focus is what the OM-5 II changed, how its saved settings reach flash, and the traps we found on the way.
+Nothing here was tried on a camera.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, amber = a
-correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](cameras.md).*
 
 ## Summary
 
@@ -240,7 +236,7 @@ unchanged. Each body's strides, layout id and registry come from its own extract
 
 ## Further reading
 
-- [Settings map E-M5 III ↔ OM-5](settings-map-om5.md) explains setting numbers and how a settings image converts.
+- [OM-5 settings map](settings-map-om5.md) explains setting numbers and how a settings image converts.
 - [Settings and menus](../firmware/settings-and-menus.md) covers setting numbers and stored values in general.
 
 ## Address reference
@@ -287,7 +283,9 @@ OM-5 II 1.1 block0 addresses (base `0x60021020`) unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-30. OM-5 II 1.1, OM-5 1.2 and E-M5 III 1.7 block0, disassembled. OM-5 II
     function twins from the function match of 2026-11-05.

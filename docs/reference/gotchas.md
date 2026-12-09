@@ -13,9 +13,7 @@ Each section covers one area. A bullet starts with the rule we follow now, then 
 the end are the beliefs we held and later corrected, and the dead ends not worth retrying. Addresses are in the
 [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware or
-our code, grey = inferred, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -218,6 +216,9 @@ shooting code suggests.
   task and event 9 in the OM-5 II program. Map an event number again for each body before hooking it.
 - **Live view runs on the third core.** The live-view task is the movie-recorder task on CPU2, not on the main core.
   Code called from its per-frame routine runs there.
+- **The live-view detection job needs Face Priority On.** In the OM-5 II program the deep-learning detection job runs
+  on live-view frames only while Face Priority is on. With it off, a mod that reads that job's picture gets nothing.
+  Face Priority On also limits the AF mode to plain C-AF, because C-AF with tracking is not offered then.[^cam-fp]
 
 ## ARM co-processor
 
@@ -302,6 +303,12 @@ a pass does not cover matters as much as the pass.
   share encodings with AM33 instructions, so `-m am33-2` shows `fadd`, `mcst48` and similar instructions it never
   uses. The same pass showed that LUKE has no handler for the target-position drive (`bc` id 11), which earlier notes
   listed as a route to star tracking.[^fw9]
+- **Don't read image-engine registers from mod code.** The slot status word `E+0x200000` is read by the driver only
+  inside its worker. Read from our loop it raised an address error that froze live view at half-press and at a
+  screen switch. Learn completion from your own job callback instead.[^cam-addec2]
+- **`.word` is 16 bits in the MN10300 assembler.** GNU as for mn10300 emits two bytes for `.word`, so a table of
+  32-bit values written with it is silently cut and shifted. Use `.long` (or `.4byte`) for words and `.hword` for
+  halves. A Python replay of the decode code caught this before any flash.[^tool-word]
 - **One photo is not a result.** We once mistook motion blur for a successful merge and had to retract it.[^fix1]
 
 ## Donor bodies
@@ -440,7 +447,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless noted.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^cam1]: Seen on our E-M5 III in the webcam tests, 2026-10-20.
 [^cam2]: Seen on our E-M5 III using test firmware, 2026-10-24. Our test firmware is based on the stock 1.7 software.
@@ -473,7 +482,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw12]: Read in the firmware, 2026-11-12.
 [^fw13]: Read in our build tools and the MN10300 toolchain, 2026-11-05.
 [^fw15]: Read in the firmware, 2026-11-06.
-[^fw20]: Read in the firmware, 2026-11-30 ([Main-to-ARM link](../hardware/isc-link.md)). E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1.
+[^fw20]: Read in the firmware, 2026-11-30 ([ARM link](../hardware/isc-link.md)). E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1.
 [^fw21]: Read in the firmware, 2026-11-30 (still develop). The name High Res Shot is inferred.
 [^inf1]: Inferred for the E-M5 III, 2026-11-11, from a camera restart in fishcu/oly_fw_analysis.
 [^inf2]: Reported by caduceus-om5 (`firmware/om5ii/nd64.py`), 2026-11-18. Not checked by us.
@@ -482,7 +491,10 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^pol2]: The OM-5 1.2 has been the donor since 2026-10-22.
 [^fix1]: A retracted reading. See [History](#history).
 [^cam-lad]: Camera runs LAD0-LAD4, 2026-12-04,.
+[^cam-addec2]: Seen on our E-M5 III using test firmware, 2026-12-09. Our test firmware is based on the OM-5 II software.
+[^tool-word]: Found in our MOD15 decode tables, 2026-12-09,.
 [^cam16]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
+[^cam-fp]: Seen on our E-M5 III using test firmware, 2026-12-09, camera runs TRS4b and TRS4d,. Our test firmware is based on the OM-5 II software.
 
 ## History
 

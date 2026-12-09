@@ -8,9 +8,9 @@
 The image engine is the part of the camera's system-on-chip (SoC) that does the heavy pixel work, beside the control
 CPUs. It develops raw frames, resizes pictures and merges several frames into one. It doesn't run the camera's main
 program. Instead, the control CPU loads a small program for it, called a job, fills in a parameter record, submits it
-and waits for it to finish. Our older notes call the engine "the DSP" and its programs "jobs". The programs are wide
-microcode words. Most of what follows is common to every Olympus and OM System body from the E-M5 II onwards. The
-differences between cameras are collected under [Jobs by camera](#jobs-by-camera).
+and waits for it to finish. The programs are wide microcode words, and our older notes call the engine "the DSP". Most
+of what follows is common to every Olympus and OM System body from the E-M5 II onwards, and the differences between
+cameras are collected under [Jobs by camera](#jobs-by-camera).
 
 This page covers where the job programs are stored, which jobs each camera has, the E-M5 III's own jobs 0 to 10, what
 our camera tests showed about job 11, and how to submit a job without hanging the camera. Two of our feature ports
@@ -22,9 +22,7 @@ same instruction format as the E-M5 III. Read the model there. This page keeps o
 reading of our own turned out wrong under that model, the page gives the corrected reading, and the
 [History](#history) section lists what changed.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -133,7 +131,7 @@ and OM-5, so anything that draws on it is already in the E-M5 III.
 - **OM-1 and OM-1 II** have a new engine. **None** of their job programs match any of the above (compared by sha256 per
   entry), so OM-1 jobs can't be used.[^fw3]
 
-See also: [Body comparison](../bodies/comparison.md).
+See also: [Camera comparison](../bodies/comparison.md).
 
 ## The E-M5 III's own jobs 0 to 10
 
@@ -468,7 +466,7 @@ Read in the E-M5 III's engine worker. Per engine slot s (0 or 1, the low nibble 
     4. Call the job's setter. It fills the window and sets `E+0x200010` to the program address.
     5. `E+0x200004 = 0`, `E+0x200000 |= 0x400 | 8 | 2`, `E+0x80000c = 1`.
     6. **`E+0x800004 = 1` starts the program.**
-- **Status** is `E+0x200000` bit 5.[^fw5] The driver reads it with `mov (0x200000,a0),d2` then `btst 32,d2` at `0x6032dcf1` (OM-5 II 1.1), which is the native evidence for our slot-1 busy test.[^fw8]
+- **Status** is `E+0x200000` bit 5.[^fw5] The driver reads it with `mov (0x200000,a0),d2` then `btst 32,d2` at `0x6032dcf1` (OM-5 II 1.1), which was the native evidence for our slot-1 busy test.[^fw8] Reading it from our own code is not safe: on 2026-12-09 a raw read of `0x9e200000` raised an address error (ADDEC) at half-press and at the EVF / rear-screen switch, when the window is not decoded. The driver reads it only inside its worker. Our runner now learns completion from its own callback only.[^cam-addec]
 - **Stop:** `E+0x800040 = 0`, `E+0x800000 = 1`, interrupt clear `0x988001c4 = 1 << (21 + s)`.[^fw5]
 - **Reset:** `E+0x800004 = 0`, `E+0x800000 = 2`, then wait for `E+0x800008` bit 2.[^fw5]
 - **Completion.** The worker waits on the slot's event flag, which the slot's interrupt (bit 21+s) sets. A wait result
@@ -589,7 +587,9 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^cam1]: Seen on our E-M5 III.
@@ -607,6 +607,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^cam2]: Seen on our E-M5 III, 2026-11-19.
 [^cam3]: Seen on our E-M5 III. The meaning is inferred, 2026-11-19.
 [^cam5]: Seen on our E-M5 III using test firmware, 2026-11-12 (Live ND camera runs). Source [Live ND](../features/live-nd.md). Reconciled with the small-run timing on 2026-12-06. Our test firmware is based on the stock 1.7 software.
+[^cam-addec]: Seen on our E-M5 III using test firmware, 2026-12-09, from a crash log read over the Wi-Fi shell. Our test firmware is based on the OM-5 II software.
 [^cam6]: Seen on our E-M5 III using test firmware, 2026-12-04. Slot 0 alone 13.90 ms, slot 1 alone 13.91 ms, both at once 14.54 and 14.45 ms. Source compute budget. Corrects the earlier open question (see [History](#history)). Our test firmware is based on the OM-5 II software.
 [^inf5]: Inferred, not tested directly, 2026-11-19.
 [^fw7]: Read in the firmware, E-M5 III and OM-5 II 1.1, 2026-11-30.

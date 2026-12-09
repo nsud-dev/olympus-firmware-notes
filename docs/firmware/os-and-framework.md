@@ -5,9 +5,9 @@
 
 *Last reviewed 2026-12-06.*
 
-This page describes the software layers the main program is built on. They are the real-time operating system, the
-framework that generates most of the camera's state machines, the tasks that run, how parts of the program send each
-other events, and the built-in debug consoles. Knowing these makes the disassembly much easier to read, because a lot
+This page describes the software layers the main program is built on: the real-time operating system, the framework
+that generates most of the camera's state machines, the tasks that run, how parts of the program send each other
+events, and the built-in debug consoles. Knowing these makes the disassembly much easier to read, because a lot
 of the code follows these patterns. It also tells anyone who adds code where that code runs, what it may wait for and
 how to watch it on a running camera.
 
@@ -23,9 +23,7 @@ firmware. Terms used here:
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are listed in the
 [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -81,8 +79,15 @@ These names recur through the code.[^fw1]
 ### Older bodies
 
 The PEN-F 3.1 and E-M5 II 4.1 have the same μITRON and OXF stack (`itronos`, `rhapsody/oxf`, `omreactive`).[^fw3]
-The E-M5 (Mark I) 2.3 has μITRON but no OXF.[^fw3] It has an older `ntos.cpp` layer and only 76 C++ source names,
-against about 820 on the E-M5 III. The `OlyApi*`, `SubApp*` and `Cmp*` naming already exists there.[^fw3]
+The E-M5 (Mark I) 2.3 has μITRON and the same OXF core.[^fw5] Its build keeps the statechart engine's error texts
+(`OMReactive`), the OS adapter `ntos.cpp` at the same revision as the E-M5 III, and the same adapter call ids, but none
+of the `rhapsody/oxf` file paths. It has only 76 C++ source names, against about 820 on the E-M5 III. The `OlyApi*`,
+`SubApp*` and `Cmp*` naming already exists there.[^fw3]
+
+The E-300, E-500 and E-330 (2004 to 2006) have neither, and neither do the E-System and PEN bodies up to the E-P1.[^fw5]
+μITRON first appears in the E-P2 (2009), and the OXF core in the XZ-1 and then the E-P3 generation (2011).[^fw5] Their kernel is called through `trap` stubs with
+positive call numbers and speaks of processes, queues and events, not μITRON tasks, mailboxes and flags. Their code is
+plain C with a hand-written state machine per driver or application module.[^inf3]
 
 See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
@@ -317,7 +322,7 @@ The OM-5 1.2 stub does the same writes with the same values.[^fw9]
 
 The system shell can move the port to other pins.[^fw9]
 
-- `am shell sd3` sets two pads to `0x01030101`, sets a route register to 1 and prints "siodbg setting sd3".
+- `am shell sd3` sets two pads to `0x01030001`, sets a route register to 1 and prints "siodbg setting sd3".[^fix3]
 - `am shell siodbg` sets the two `siodbg` pads to `0x01000001`, as at boot.
 
 The `sd3` pads are SD channel 3 of the SD pad routine. Channel 0 is the card slot[^inf2] and channel 2 is Wi-Fi.[^fw9]
@@ -503,7 +508,7 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 | command | pads written | value | route register |
 |---|---|---|---|
-| `am shell sd3` | `0x9b801c10`, `0x9b801c30` (channel 3) | `0x01030101` | `0x9b802030` = 1 |
+| `am shell sd3` | `0x9b801c10`, `0x9b801c30` (channel 3) | `0x01030001` | `0x9b802030` = 1 |
 | `am shell siodbg` | `0x9b801990`, `0x9b8019b0` | `0x01000001` | |
 
 *Main console pad routes.[^fw9]*
@@ -522,11 +527,14 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-05.
 [^fw3]: Read in the firmware, 2026-11-21.
+[^fw5]: Read in the last firmware of 31 MN103 bodies from the E-300 (Wayback copies of the E-300, E-500 and E-330) to the E-M10, and the E-M5 III 1.7, 2026-12-07.
 [^fw4]: Read in the firmware, 2026-11-19. Strings and disassembly of the E-M5 III 1.7 block0.
 [^fw5]: Read in the firmware, 2026-11-25.
 [^fw6]: Read in the firmware, 2026-11-19, by scanning block0 of each body for the record pattern.
@@ -542,9 +550,13 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^inf3]: Reported in fishcu's oly_fw_analysis project and in a forum post by enduity, on an E-M5 III 1.7, 2026-11-01.
 [^fix1]: Corrected 2026-11-25. See [History](#history).
 [^fix2]: Corrected 2026-11-25. The older reading is in [History](#history).
+[^fix3]: Corrected 2026-12-07 from the code of the E-M5 III and the OM-5 II. The older value is in [History](#history).
 
 ## History
 
+- 2026-12-07: these notes once said the E-M5 (Mark I) had no Rhapsody OXF. It has the OXF core, and only the file path strings are
+  missing from its build.
+- Until 2026-12-07 this page gave the `am shell sd3` pad value as `0x01030101`. The code writes `0x01030001`.
 - 2026-11-23: whether the boot-area loader listens on the debug port was open. Answered 2026-11-30: its second stage runs a shell there.
 - STB_SEQ was first read as the standby sequencer. It is the strobe and flash sequencer. Corrected 2026-11-25.
 - 2026-11-19: the CPU0 task table was read as starting at the entry field, with the u16 field at +16 "mostly N+1 but

@@ -2,9 +2,9 @@
 
 <!-- house style -->
 
-*Guide 11 · E-M5 III firmware 1.7 · draft 1. New to these guides? Read
-[Before you start](before-you-start.md) first. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 1 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -252,4 +252,4 @@ Atlas-linked projects.
 
 - [Firmware file format](../firmware/container-format.md), the detailed reference for the file layout.
 - [Recovery](../firmware/recovery.md), what can go wrong and how to get back.
-- [Boot](boot.md), how much of the boot the updater needs.
+- [Boot, a walk-through](boot.md), how much of the boot the updater needs.

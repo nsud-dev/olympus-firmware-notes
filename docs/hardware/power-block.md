@@ -16,9 +16,7 @@ and standby, and how the same block looks in other bodies.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The 6 KB fast-memory library at
 `0x47000800` is copied there from flash by the boot stub.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -196,7 +194,7 @@ to `+0x00`.[^emu1]
 **Operating time** is kept in seconds in RAM, and the difference is added to a record in flash. Errors log
 `0x19001001` to `0x19001003`.[^fw1]
 
-## Other bodies
+## Other cameras
 
 The same block, with the same keys, turns up in every body we checked. What differs is whether a real power
 microcontroller sits beside it.
@@ -240,7 +238,7 @@ The emulator starts after the stage-0 init, so the watchdog and wake set-up neve
 
 ## Further reading
 
-- [Boot](../guides/boot.md) shows where the block is set up.
+- [Boot, a walk-through](../guides/boot.md) shows where the block is set up.
 - [Recovery](../firmware/recovery.md) covers what happens after a fault.
 
 ## Address reference
@@ -293,7 +291,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-23, with byte scans of the E-M5 III, OM-5, E-M1 III and OM-1 images.
 [^inf1]: Inferred, 2026-11-23.
@@ -303,5 +303,5 @@ The small numbers in the text point here. Each note says how a fact is known and
 
 Other sources: the OM Firmware Atlas power-on factor record for the E-M10 II, from atx's fenykl SDK.
 
-See also: [Boot and section loading](../firmware/boot-and-sections.md), [SoC overview](soc-overview.md).
+See also: [Boot and section loading](../firmware/boot-and-sections.md), [Chip overview](soc-overview.md).
 

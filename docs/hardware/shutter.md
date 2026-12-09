@@ -6,17 +6,16 @@
 *Last reviewed 2026-12-06.*
 
 The E-M5 III has a mechanical focal-plane shutter. A small motor winds it, magnets hold the curtains, and sensors
-report where the parts are. The main processor drives all of this through one driver, which the firmware calls "mec".
-The shutter has its own hardware block in the main processor, with its own clock, and only the mec driver touches it.
-This page describes that driver, how a photo uses it, and where the camera keeps its shutter count.
+report where the parts are. The main processor drives all of this through one driver, which the firmware calls "mec",
+and only that driver touches the shutter's own hardware block and clock. This page describes the driver, how a photo
+uses it and where the camera keeps its shutter count.
 
 It also covers the still-sequence states that use the driver, the shutter types, the anti-shock flags, the factory
-timing data and the shutter damage state. It is desk research. Nothing here was run on the camera. Addresses are
+timing data and the shutter damage state. It is desk research, and nothing here was run on the camera. Addresses are
 E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 1.2 or OM-5 II 1.1 is named. OM-5 II addresses are in
 its expanded block0.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -474,7 +473,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Desk research, no camera runs.
 [^inf1]: Inferred, 2026-11-25.

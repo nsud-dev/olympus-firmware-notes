@@ -5,22 +5,21 @@
 
 *Last reviewed 2026-12-06.*
 
-The OM-5 can act as a USB webcam on its own. Plug it into a computer and it shows up like any other webcam. The older
-E-M5 II could be used as a webcam. The E-M5 III can't. A webcam mode was the first feature this project tried to bring
-over.
+Plug an OM-5 into a computer and it turns up as an ordinary webcam, with no driver to install. The older E-M5 II could
+be used as a webcam too, but the E-M5 III can't, which is why a webcam mode was the first feature this project tried to
+bring over.
 
-The work is parked.[^pol1] Webcam test 1 passed, so the camera enumerates as a webcam. Test 2c passed too, so it
-streams its own picture and survives a replug. Streaming the real live view failed, because the camera turns its
-shooting pipeline off while USB is connected.[^cam3] Fixing that would be a large change. The lower
-part of section 9 stays reserved for it (see [Address reference](#address-reference)).[^pol1]
+It got further than you might expect. Our E-M5 III now introduces itself to a computer as a webcam, streams a small
+picture of its own and copes with being unplugged and plugged back in. What it won't do is stream the real live view,
+because the camera switches its shooting pipeline off whenever USB is connected.[^cam3] Changing that would be a large
+job, so the work is parked, with the lower part of section 9 kept free for it (see
+[Address reference](#address-reference)).[^pol1]
 
-A webcam speaks the USB Video Class (UVC), the standard webcam protocol. Sound uses the USB Audio Class (UAC). USB has
-several transfer types. Webcams normally stream with isochronous (iso) transfers, and files use bulk transfers. The
-movie recorder module (MVR) records movies. The product ID (PID) tells the computer which kind of USB device it sees.
+A webcam speaks the USB Video Class (UVC), and its sound uses the USB Audio Class (UAC). Webcams normally stream with
+isochronous ("iso") transfers, while files go over bulk transfers. MVR is the camera's movie recorder module, and the
+product ID (PID) is how the computer tells what kind of USB device it is looking at.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or a decision.
+*Other cameras: Also on the OM-5, OM-5 II, OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -103,7 +102,7 @@ and its states. The best states flashed so far are test 2d and test 2c.[^cam3]
 
 Without a firmware change, the Wi-Fi live view (OI.Share `remocon`) could feed a virtual webcam on the Mac.[^inf1]
 
-## Other bodies
+## Other cameras
 
 The OM-5, OM-5 II and OM-1 II have a webcam mode. The E-M1 III, OM-1, PEN-F, E-M5 II and E-M5 III do not. UVC
 interface descriptors (video control and streaming) are in block0 of the OM-5 1.2, the OM-5 II 1.1 and the
@@ -113,7 +112,7 @@ on those goes another way, which has not been checked.[^fw2]
 The E-M5 II 4.1 has no UVC descriptors, the same as the PEN-F. Its PC tether code (`camecon`) is present.[^fw3] See
 [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
-See also: [Body comparison](../bodies/comparison.md#our-features-on-the-other-bodies).
+See also: [Camera comparison](../bodies/comparison.md#our-features-on-the-other-bodies).
 
 ## Further reading
 
@@ -143,7 +142,9 @@ E-M5 III 1.7 addresses unless the OM-5 is named. Functions are block0 addresses 
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^pol1]: Project decision, 2026-10-20.
 [^cam1]: Seen on our E-M5 III in USB tests 1 to 4.

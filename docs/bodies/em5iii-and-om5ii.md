@@ -1,25 +1,21 @@
-# E-M5 III and OM-5 II: how close they are
+# E-M5 III and OM-5 II compared
 
 <!-- house style -->
 <!-- one page -->
 
 *Last reviewed 2026-12-06.*
 
-The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, but inside they are
-one platform. The same processor, the same image engine, the same sensor and nearly the same board run through all
-three. The software grew newer menus and features with each body. The hardware changed in only a few places.
+The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, but inside they are one platform. The same
+processor, image engine and sensor and nearly the same board run through all three. The software grew newer menus and
+features with each body, while the hardware changed in only a few places.
 
-We know this in more detail than a desk comparison can give. Our test firmware is based on the OM-5 II software, and it
-has run on our E-M5 III since late November 2026. Every place where the two bodies really differ showed up as
-something that did not work at first. This page collects those differences and what each one taught us. It is
-research notes. It doesn't describe how to build or install such firmware.
+We know this in more detail than a desk comparison can give, because our test firmware is based on the OM-5 II software
+and has run on our E-M5 III since late November 2026. Every place where the two bodies really differ showed up as
+something that didn't work at first. This page collects those differences and what each one taught us. It is research
+notes, and it doesn't describe how to build or install such firmware.
 
 Much of this applies to the rest of the range too. If you have looked inside another body and seen the same parts, or
 different ones, additions are welcome.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
 
 ## Summary
 
@@ -119,15 +115,17 @@ Most of the camera needs nothing. On our E-M5 III with the test firmware, these 
 
 ## Further reading
 
-- [Body comparison](comparison.md): the whole range side by side.
+- [Camera comparison](comparison.md): the whole range side by side.
 - [Firmware history](firmware-history.md): how the code was carried from body to body.
 - [Settings map E-M5 III ↔ OM-5 II](settings-map-om5ii.md): how the settings line up.
 - [Small devices](../hardware/small-devices.md): the motion sensor and other small chips.
-- [Mods we have built](../features/mods-catalogue.md): the card mods that run on our test firmware.
+- [Mod catalogue](../features/mods-catalogue.md): the card mods that run on our test firmware.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-23 to 2026-11-30.
 [^fw2]: From our board comparison of the three firmware versions, 2026-11-29.

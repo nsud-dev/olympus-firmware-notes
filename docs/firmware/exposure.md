@@ -5,18 +5,14 @@
 
 *Last reviewed 2026-12-06.*
 
-The camera measures how bright the scene is. It then picks a shutter speed, an ISO and an aperture. It also decides
-how warm or cool the colours should be. This page explains where the E-M5 III does each of these steps.
-
-It covers how the E-M5 III 1.7 main program meters, picks shutter, ISO and aperture, applies exposure compensation
-and sets white balance. It is desk research, with no camera runs.[^fw1]
+The camera measures how bright the scene is, picks a shutter speed, an ISO and an aperture, and decides how warm or cool
+the colours should be. This page explains where the E-M5 III 1.7 main program meters, picks those settings, applies
+exposure compensation and sets white balance. It is desk research, with no camera runs.[^fw1]
 
 Values are APEX × 256. Tv 8 is 1/256 s and Sv 5 is ISO 100, so the base ISO 200 is Sv 6 = `0x600`. Addresses are
 E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, amber = a
-correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -395,7 +391,7 @@ Which light source each reference point stands for is still open.
 AF and face areas and `stb_ae_ratio`, and they set the flash WB gain (`stb_expose_get_wb_gain`).[^fw1]
 
 They run in task STB_SEQ, next to STB_CHARGE and STB_EXTERNAL. So **STB_SEQ is the strobe (flash) sequencer, not a
-standby sequencer**.[^fix1] This corrects [OS and framework](os-and-framework.md) and [Boot](../guides/boot.md).
+standby sequencer**.[^fix1] This corrects [OS and framework](os-and-framework.md) and [Boot, a walk-through](../guides/boot.md).
 
 See also: [Flash and hot shoe](../hardware/flash.md#a-flash-shot).
 
@@ -410,6 +406,19 @@ Read-only printers are safe over the [Wi-Fi debug shell](../features/wifi-debug-
 
 ## OM-5 II comparison
 
+The OM-5 II adds two low ISO settings, L64 and L100. This section explains where they come from and why the sensor
+needs no change for them.
+
+- **Low ISO, L64 and L100.** The OM-5 II ISO list (setting 6 `MODE_ISO`, also 1701 `MODE_ISO_STILL`) starts
+  Auto, `0x455`, `0x500`, then `0x600` (ISO 200) up to `0xd00`. `0x455` is ISO 64 and `0x500` is ISO 100. Movie ISO
+  (1702) starts at 200.[^l64a] The E-M5 III already had `0x455` as its "LOW" setting. The ISO bracket clamp keeps
+  `0x455` as the floor on both bodies (OM-5 II 0x60418eb4, E-M5 III twin 0x603fdb1e). So L64 is the old LOW renamed,
+  and L100 is the only new step.[^l64a]
+- The sensor's analog Sv is clamped to `0x600`..`0xb00` (ISO 200 to 6400) in the AE code (OM-5 II 0x6043a7c8, E-M5 III
+  twin 0x6041bebc). So the sensor never runs below ISO 200. L64 and L100 expose for the lower ISO at base gain and pull
+  the image down in processing. That matches the manual's "L64 and L100 reduce dynamic range".[^l64a][^l64b] Nothing new
+  in the sensor or engine is needed, so it should be correct on our test firmware. A camera A/B (same scene at L64, L100 and 200 in A
+  mode: shutter about 1.6 EV and 1 EV slower, same brightness) would confirm it.[^l64b]
 The OM-5 II uses the same tasks and the same live-view tables. About half of the exposure code was changed, which the
 strings and code shapes show. What the new parts do is our reading of their names.
 
@@ -539,7 +548,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25.
 [^fw2]: Read from function names in the firmware, 2026-11-25.
@@ -551,6 +562,8 @@ The small numbers in the text point here. Each note says how a fact is known and
 
 ## History
 
-- 2026-11-25: older notes, including [OS and framework](os-and-framework.md) and [Boot](../guides/boot.md), called
+- 2026-11-25: older notes, including [OS and framework](os-and-framework.md) and [Boot, a walk-through](../guides/boot.md), called
   STB_SEQ a standby sequencer. It is the strobe (flash) sequencer.
 
+[^l64a]: [code] 2026-12-07, OM-5 II descriptor table 0x6050e7b8 and E148 block0, lineage twins from.
+[^l64b]: [inferred] 2026-12-07, from the clamp above and private notes (ISO table). Not camera-tested.

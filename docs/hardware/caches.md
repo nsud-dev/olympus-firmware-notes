@@ -5,21 +5,19 @@
 
 *Last reviewed 2026-12-06.*
 
-A cache is a small, fast copy of recently used memory, kept next to a processor so it does not have to wait for main
-memory every time. Caches make the camera fast. They also cause some of the hardest bugs in firmware patching, because
-what one part of the camera sees in memory is not always what another part sees.
+A cache is a small, fast copy of recently used memory, kept next to a processor so it doesn't have to wait for main
+memory every time. Caches make the camera fast, and they also cause some of the hardest bugs in firmware patching,
+because what one part of the camera sees in memory isn't always what another part sees.
 
-This page covers how the E-M5 Mark III's MN103 control cores cache memory, and how the firmware writes caches back and
+This page covers how the E-M5 III's MN103 control cores cache memory, and how the firmware writes caches back and
 invalidates them. It also covers how the firmware keeps the three cores and the ARM helper in step, and the hardware
 access monitor the boot uses to guard memory.
 
-Everything here was read from the firmware's own code, in E-M5 III firmware 1.7, block 0. Some details of what the
-hardware does are our interpretation, and one camera result backs the design up. Addresses are where the code
-runs. Function addresses are in the [address reference](#address-reference).
+Everything here was read from the firmware's own code in E-M5 III firmware 1.7, block 0. Some details of what the
+hardware does are our interpretation, and one camera result backs the design up. Addresses are where the code runs,
+and function addresses are in the [address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, our reading of what the hardware does.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -192,7 +190,7 @@ show three things.[^fw1]
 - `0x8000`–`0x9fff` (system registers) is real.
 - Where the cache arrays end.
 
-The fourth entry of the second set (`0x60000200`, `0x0037c1ff`) does not read as an address range yet.
+The fourth entry of the second set (`0x60000200`, `0x0037c1ff`) does not read as an address range yet. The OM-5 II 1.1 program's table (`0x6007c33c`) holds a real program-code range there, `0x60000200`–`0x60cbe7ff`, and a cached store into it resets that program. On stock 1.7 we treat the program sections as unguarded after start-up, so the pre-flash code-write check (C1) only warns about a store into them.[^pf7c]
 
 **During start-up** the loader programs channel 3 after each block-0 section n < 10 is finished. The channel then
 covers **the start of section n+1 to the end of section 10**, for reads and writes, so nothing touches code that is
@@ -236,7 +234,7 @@ One question is answered. Five are still open, and most need a camera check or a
 
 ## Further reading
 
-- [Boot](../guides/boot.md) follows the ten sections as they load.
+- [Boot, a walk-through](../guides/boot.md) follows the ten sections as they load.
 - [Core communication](../guides/cores.md) covers the uncached shared data between cores.
 - [Memory map](memory-map.md) shows the two views of memory.
 
@@ -281,7 +279,9 @@ E-M5 III 1.7 block 0 addresses.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, survey of 2026-11-22. The instructions show it directly.
 [^inf1]: Inferred, 2026-11-22. Our reading of what the hardware does.
@@ -290,3 +290,5 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^cam4]: Seen on our E-M5 III, 2026-12-04, STKC probe. Readout.
 [^cam3]: Seen on our E-M5 III. A card log written from an uncached buffer came out empty for another reason, see [gotchas](../reference/gotchas.md).
 
+
+[^pf7c]: [code]/[inferred] 2026-12-07, read for the pre-flash code-write check; private notes (BODIES, `protect`).

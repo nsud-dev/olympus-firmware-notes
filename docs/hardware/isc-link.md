@@ -1,4 +1,4 @@
-# Main-to-ARM link
+# ARM link
 
 <!-- house style -->
 <!-- one page -->
@@ -13,8 +13,7 @@ every channel and the two protocols that matter most, Wi-Fi control and the phon
 Anyone who adds a Wi-Fi feature or logs from the ARM goes through this link. Its small inboxes, its one-reader rule and
 its unbounded stop wait are the traps to know before writing code on either side.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 10 other cameras. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -258,8 +257,8 @@ for each reply with no time-out.[^fw1]
 Each ARM program can log through ISC. A shared debug word selects the target. One bit sends lines over ISC on channel
 14 and waits for an empty answer on 15. Another bit sends them to syslog. By default nothing goes over ISC.[^fw1]
 
-`sccore`'s our notes waits on channel 15 for the whole session. So a program that logs over ISC gets "busy" when it
-waits for its answer, and the main program's empty answer reaches our notes instead. The our notes does not
+The `sccore` shell task waits on channel 15 for the whole session. So a program that logs over ISC gets "busy" when it
+waits for its answer, and the main program's empty answer reaches that shell task instead. The task does not
 clear its buffer, so it would likely run its previous command again.[^inf1] Use syslog, not the ISC bit, when logging
 is needed.
 
@@ -341,7 +340,9 @@ addresses as the E-M5 III's.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how the fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-30. E-M5 III 1.7, checked against OM-5 1.2, OM-5 II 1.1 and OM-1 1.9.
 [^inf1]: Inferred, 2026-11-30. Not traced or tested on the camera.

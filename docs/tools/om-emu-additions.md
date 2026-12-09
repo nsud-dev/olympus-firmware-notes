@@ -6,19 +6,14 @@
 *Last reviewed 2026-12-06.*
 
 [om-emu](https://github.com/flatpanda/om-emu) is an emulator for Olympus and OM System cameras, written by the om-emu
-contributors. It is MIT-licensed. It boots the E-M5 III firmware 1.7 through its menus, half-press, shutter and
-playback. om-emu is built to show the camera's screens. We also use it as a safety net before a test build goes on the
-camera, and for that it needed more of the camera's hardware and checks that fail a build the real camera would crash
-on.
+contributors and MIT-licensed. It boots the E-M5 III firmware 1.7 through its menus, half-press, shutter and playback.
+om-emu is built to show the camera's screens, and we also use it as a safety net before a test build goes on the
+camera.
 
-We added eleven small patches to it. They draw more of the E-M5 III's screens and add checks that fail a test build the
-real camera would crash on. This page lists each patch with its switch, what it adds and what it found, then how to run
-another body or a sleeping task, and the limits. The patches are our own changes to om-emu. They ship as plain
-`git diff` files with om-emu's MIT notice and credit, not as a fork.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the code,
-grey = seen in the emulator or inferred.
+For that we added eleven small patches. They draw more of the E-M5 III's screens and add checks that fail a test build
+the real camera would crash on. This page lists each patch with its switch, what it adds and what it found, then how to
+run another body or a sleeping task, and the limits. The patches are our own changes to om-emu, shipped as plain
+`git diff` files with om-emu's MIT notice and credit rather than as a fork.
 
 ## Summary
 
@@ -153,7 +148,9 @@ are in their own code space.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when. This page was first written on
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction. This page was first written on
 2026-11-23.
 
 [^fw1]: Checked by running upstream's `bin/test-pure.mjs` with all eleven patches applied.

@@ -9,12 +9,9 @@
 - Several changes already work on the camera, among them focus stacking with any lens, a card mod loader and colour and mono profiles.
 - This page is a tour of every area we've looked at, with a one-line result and a link to the page with the detail.
 
-This project started with one small patch and grew into a close study of how the E-M5 III's firmware works. The aim is
-right to repair and keeping an older camera useful. The E-M5 III shares its chip and sensor with newer bodies such as
-the OM-5, so features those bodies have could, in principle, run on it too.
-
-This page is a tour of everything we've investigated, grouped by area, with a one-line result and a link to the page
-with the detail. "On the camera" means tested on a real E-M5 III. "In the firmware" means read in the firmware's code.
+It started with one small patch and grew into a close study of how the camera's firmware works. Below, each area we've
+looked at gets a one-line result and a link to the page with the detail. "On the camera" means tested on a real
+E-M5 III, and "in the firmware" means read in the firmware's code.
 
 ## Pace
 
@@ -45,7 +42,7 @@ the reference.
 
 | area | what we found | page |
 |---|---|---|
-| The chip | TruePic is the whole SoC: MN103 control cores, an ARM core running Linux, and an image engine that runs small "job" programs. The E-M5 III and OM-5 look like the same silicon | [SoC overview](hardware/soc-overview.md) |
+| The chip | TruePic is the whole SoC: MN103 control cores, an ARM core running Linux, and an image engine that runs small "job" programs. The E-M5 III and OM-5 look like the same silicon | [Chip overview](hardware/soc-overview.md) |
 | Control CPU | Panasonic MN103/AM33-2. Its unusual call frames, the vendor compiler, instruction traps, a table of useful routines | [MN103 CPU](hardware/mn103-cpu.md) |
 | Image engine | where the job programs live, which bodies have which jobs, what the E-M5 III's own jobs 0–10 do, how to submit a job without hanging the camera | [image engine](hardware/image-engine.md) |
 | ARM co-processor | Linux 4.4 for Wi-Fi, Bluetooth and an HHHR maths helper. The mailbox between the two sides, booting it from the SD card, a root shell | [ARM co-processor](hardware/arm-coprocessor.md) |
@@ -112,7 +109,7 @@ the reference.
 ## Further reading
 
 - [Guides](guides/README.md) follow one process at a time through the firmware.
-- [Body comparison](bodies/comparison.md) compares the firmware of the bodies we studied.
+- [Camera comparison](bodies/comparison.md) compares the firmware of the bodies we studied.
 - [Firmware source lineage](bodies/lineage.md) traces which bodies share code, with a timeline.
 - [Gotchas](reference/gotchas.md) collects the mistakes that cost a flash.
 

@@ -1,10 +1,10 @@
-# Settings and menus
+# Settings and menus, a walk-through
 
 <!-- house style -->
 
-*Guide 13 · E-M5 III firmware 1.7. New to these guides? Read
-[Before you start](before-you-start.md) and [Boot](boot.md) first. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) and [Boot, a walk-through](boot.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -292,7 +292,7 @@ Sources: [saved settings and menu rows](../features/saved-settings-and-menu-rows
 The menu getter and setter run **during boot**, long before anyone opens a menu. So the code they jump to must be in
 memory by then.
 
-The main program loads in ten sections in the background ([Boot](boot.md)). They are read in one order but become
+The main program loads in ten sections in the background ([Boot, a walk-through](boot.md)). They are read in one order but become
 **ready** in number order, and until a section is ready, any access to it stops the boot. Our first attempt put the
 code after section 7, which is read early but ready late. The getter hook reached it too soon, and the camera
 boot-looped until it was reflashed from the card. The emulator didn't model this and ran it fine.

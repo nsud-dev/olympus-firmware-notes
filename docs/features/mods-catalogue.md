@@ -1,4 +1,4 @@
-# Mods we have built
+# Mod catalogue
 
 <!-- house style -->
 <!-- one page -->
@@ -14,17 +14,13 @@ Most of these mods run on our E-M5 III using test firmware. Our test firmware is
 also ran on the stock E-M5 III 1.7 firmware, and the table says which. Some mods are finished features. Others are
 probes that log what the camera does, so that a later feature can be built on facts.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
-
 ## Summary
 
 - **About a dozen features.** Focus stacking extras, three viewing aids, a release helper, a status lamp, a movie
   limit change, a lightning trap, two menu changes and Doom.[^code1]
 - **Live switches.** Most mods follow their Mods row at once, with no restart. Turning a row Off puts back every byte
   the mod changed.[^cam1][^code1]
-- **Probes too.** Heat, stabiliser, motion, hot-shoe, raw-frame and autofocus loggers answer research questions and
+- **Probes too.** Heat, stabiliser, motion, hot shoe, raw-frame and autofocus loggers answer research questions and
   write their findings to the card.[^code1]
 - **Proven on the camera.** Focus stacking, any-lens stacking, the red night view, the zebra view and Doom have all
   worked on our camera.[^cam1][^cam2]
@@ -129,7 +125,7 @@ would not tick.[^cam1]
 ## Doom
 
 Doom runs from playback with the camera's own buttons, in a doubled window over the playback screen. It is the
-largest program we have run on the camera and is described on [Doom on the camera](doom.md).[^cam1]
+largest program we have run on the camera and is described on [Doom](doom.md).[^cam1]
 
 ## Probes
 
@@ -141,7 +137,7 @@ Each one feeds a research page.
 | heat and battery log | sensor and body temperatures and battery state every 10 s | ran, test firmware and stock 1.7[^cam1][^cam3] |
 | stabiliser state | the stabiliser's mode and replies, for star tracking | ran, test firmware[^cam3] |
 | motion unit | the motion sensor's readings | om-emu only[^emu1] |
-| hot-shoe | the flash shoe's messages | ran, test firmware[^cam1] |
+| hot shoe | the flash shoe's messages | ran, test firmware[^cam1] |
 | raw frame | one live-view raw frame, for a raw-based histogram | om-emu only[^emu1] |
 | autofocus log | the camera's own per-frame focus log | om-emu only[^emu1] |
 | hello | a test mod that writes a file and checks memory | ran, stock 1.7[^cam3] |
@@ -152,13 +148,15 @@ Each one feeds a research page.
 
 - [Card mods](card-mods.md): how the loader finds, loads and switches mods.
 - [Writing a card mod](../guides/writing-a-card-mod.md): a mod from first line to card file.
-- [C programs on the camera](c-kit.md): writing mods in C.
+- [C mod kit](c-kit.md): writing mods in C.
 - [Focus stacking](focus-stacking.md): the shot count and lens check in detail.
 - [Histogram](histogram.md): how the live histogram is drawn.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-22. See [Card mods](card-mods.md).
 [^code1]: Read in our mod sources and their notes, 2026-11-22 to 2026-12-06.

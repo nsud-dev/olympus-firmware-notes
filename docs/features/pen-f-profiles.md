@@ -5,22 +5,16 @@
 
 *Last reviewed 2026-12-06.*
 
-The PEN-F and E-P7 have a front dial for Color Profile and Monochrome Profile Control. These are picture modes where
-you set the saturation of 12 hue sectors (colour) or the filter, grain and shading (mono). Each keeps three saved
-slots, so you can build your own looks and switch between them. The PEN-F and E-P7 call them Color Profile Control and
-Monochrome Profile Control.
+The PEN-F and E-P7 have a front dial for Color Profile Control and Monochrome Profile Control. These are picture modes
+where you set the saturation of 12 hue sectors (colour) or the filter, grain and shading (mono), and each keeps three
+saved slots, so you can build your own looks and switch between them.
 
-The E-M5 III doesn't offer them. Its firmware already contains the processing and saved settings for both. Only the way
-to select and edit them was missing, and our test builds now add it. Both modes can be picked, and an on-camera editor
-changes them (see [On-camera editor](#on-camera-editor)).
+The E-M5 III doesn't offer them, yet its firmware already contains the processing and saved settings for both. Only the
+way to select and edit them was missing, and our test builds add it.[^pol1] Both modes can be picked in Picture Mode and
+edited on the camera with a colour wheel (see [On-camera editor](#on-camera-editor)), and the edits show in live view
+and in photos. Nothing is released. We found the back end first.[^fw2]
 
-Color Profile and Monochrome Profile work on our camera in test builds.[^pol1] They can be picked in Picture Mode and
-edited on the camera with a colour wheel. The edits show in live view and in photos. Nothing is released. The back end
-was found first.[^fw2]
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-3, E-P7 and PEN-F. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -254,12 +248,14 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, traced 2026-11-07.
 [^fw3]: Read in the firmware, 2026-11-20.
-[^fw4]: Read in the E-M5 II 4.1 and E-M5 Mark I 2.3 firmware, 2026-11-21.
+[^fw4]: Read in the E-M5 II 4.1 and E-M5 (Mark I) 2.3 firmware, 2026-11-21.
 [^cam1]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^cam2]: Seen on our E-M5 III using test firmware, 2026-11-20. Our test firmware is based on the stock 1.7 software.
 [^cam3]: Seen on our E-M5 III using test firmware, 2026-11-21 to 2026-11-22. Our test firmware is based on the stock 1.7 software.

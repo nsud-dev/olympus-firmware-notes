@@ -1,6 +1,8 @@
-# Vector GPU
+# Using the vector GPU
 
 <!-- house style -->
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -249,7 +251,7 @@ in these notes' `tools/om-emu-c3d/` folder, and the header, example renderer and
 
 *Each step checked on other bodies' firmware.*
 
-## Credit
+## Credits
 
 The emulator is om-emu, by the om-emu contributors (MIT licence). Its c3d support and the list captures were built by
 our emulator work on top of it. The profile editors' camera runs (our looks work) proved the driver route and its GUI

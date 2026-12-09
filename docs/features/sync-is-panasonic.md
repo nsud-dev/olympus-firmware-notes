@@ -5,15 +5,13 @@
 
 *Last reviewed 2026-12-06.*
 
-Olympus bodies can combine their in-body stabiliser with the lens's own stabiliser on Olympus lenses. This is called
-Sync IS. Panasonic lenses use Panasonic's own scheme instead, called Dual IS. So on an E-M5 III you get one or the
-other. This page records why a simple patch can't switch Sync IS on for Panasonic lenses, and what routes might work.
+With Olympus lenses, Olympus bodies can combine their in-body stabiliser with the lens's own, which is called Sync IS.
+Panasonic lenses use Panasonic's own scheme, Dual IS, so on an E-M5 III you get one or the other. This page records why
+a simple patch can't switch Sync IS on for Panasonic lenses, and which routes might work.
 
-The study of the idea is done. Nothing has been built.[^pol1]
+The study is done, and nothing has been built.[^pol1]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -36,12 +34,12 @@ Dual IS.
 Sync IS is called "copt" internally, short for cooperative. It is reported by the lens, so a body-only flag patch
 won't work.[^fw1]
 
-1. The body checks that the lens sets function flag page 2 bit 3.[^fw1]
-2. Only then does it ask the lens with Olympus private function 41.[^fw1]
-3. It stores the reply in the copt flag.[^fw1]
+1. The body reads the Olympus function flags with `c1 02 00 00`.[^fw6]
+2. It checks page 2 bit 3 and passes the result to local private function 41.[^fw6]
+3. It stores the local result in the copt flag.[^fw6]
 
-Function 41 is a private function number, not a wire command.[^fix1] See
-[lens communication](../hardware/lens-communication.md#focus-aperture-zoom-and-is-drive) for the difference.
+The [lens communication trace](../hardware/lens-communication.md#focus-aperture-zoom-and-is-drive)
+shows the reply layout and the local callback.
 
 Panasonic lenses speak Panasonic Dual IS, not copt. So there's nothing in the body to flip.[^fw1] Forcing the answer to
 "yes" would make the body try to cooperate with a lens that does not know how.
@@ -62,15 +60,15 @@ The stabiliser side of the body and lens split is on [stabiliser](../hardware/st
 
 ## How the body sets the split
 
-The body decides how much of the up-down and left-right correction the lens takes. This share runs from 0 to 128,
-where 128 means the lens does all of it.[^fw4]
+The body computes two correction gains for the lens, on a scale from 0 to 128, where 128 is full gain.[^fix2]
 
-1. The copt answer from the lens is passed to the stabiliser host, where `bc dbginfo` shows it as `copt_enable`.[^fw4]
-2. A share helper needs copt and a 16-bit lens value of at least `0x1040`. That value is probably a protocol or
-   algorithm version.[^fw4][^inf2] Without both, the body keeps the whole correction and the lens share is 0.[^fw4]
-3. With both, each axis gets a share from the ratio of the body and lens stroke figures.[^fw4]
-4. The lens share goes to the stabiliser chip in its start command, command 13.[^fw4] One mode forces the lens share
-   to 128 on both axes.[^fw4]
+1. The body passes the copt value to the stabiliser host, where `bc dbginfo` shows it as `copt_enable`.[^fw4]
+2. The helper can calculate two shares from the stroke figures or use fixed values. The fixed-value branch checks
+   copt and a 16-bit lens value of at least `0x1040`. That value may be a protocol or algorithm version.[^fix2][^inf2]
+3. The E-M5 III sends the lens-bound pair in a lens command. The calculated complement goes to the body's stabiliser
+   in local command 13. Each byte in the complement is 128 minus the corresponding lens share.[^fix2]
+4. An older path can send 128 for both local ratios. The stabiliser applies the ratios to two translation increments
+   when its ratio option is set. The roll calculation bypasses that multiply.[^fix2][^fw5]
 
 The OM-5 II program has the same share helper, byte for byte.[^fw4]
 
@@ -82,9 +80,9 @@ It reads them only for a Panasonic lens. No code was found that sends a Panasoni
 Three routes are open. They differ a lot in effort and in their odds.
 
 - **A.** Force the flag. Very low odds.[^inf1]
-- **B.** Split the work. The lens's optical stabiliser (OIS) does yaw and pitch, and the body does roll. The best
-  bet.[^inf1] The knob exists, because the body can already send a lens share of 128 on both axes.[^fw4] Open
-  questions are whether the stabiliser chip still corrects roll then, and how to keep the Panasonic stabiliser on.[^inf2]
+- **B.** Split the work so the lens's optical stabiliser (OIS) corrects yaw and pitch and the body corrects roll.
+  The translation ratios and roll calculation follow separate paths in the controller.[^fw5] Which camera modes
+  enable the ratio option, whether roll stays active on hardware and how to keep Panasonic OIS on remain open.[^inf2]
 - **C.** Implement Panasonic Dual IS. A long project.[^inf1] It needs Panasonic's lens command for the share, which
   the body doesn't have.[^fw4]
 
@@ -94,13 +92,13 @@ We have no Sync IS lens to test with. If you own an E-M5 Mark III or OM-5 II and
 
 ## Related work
 
-A separate aperture-ring hack exists in azqeurio/om-c-firmware (dbv0.3.0). We read it to learn only and never copy it.
+A separate aperture-ring hack exists in azqeurio/om-c-firmware (dbv0.3.0). We read it to learn only and never copy it. Our own study of it is [Panasonic aperture rings](panasonic-aperture-ring.md).
 We credit it and point users there.[^pol2] It is worth reading for ideas.
 
 ## Older bodies
 
 The lens-communication strings this analysis used (`copt`, `L_STAT_PANA`) are absent from the E-M5 II 4.1 and the
-E-M5 Mark I 2.3 firmware.[^fw3] So the E-M5 III findings here don't carry over. Any route would need its own study.
+E-M5 (Mark I) 2.3 firmware.[^fw3] So the E-M5 III findings here don't carry over. Any route would need its own study.
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
@@ -114,8 +112,8 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 | item | address |
 |---|---|
-| private function 41 request | `0x600fd973` |
-| send path | `0x602072f5` |
+| local private function 41 caller | `0x600fd973` |
+| private function dispatcher, stock function 41 handler | `0x602072f5`, `0x6010616c` |
 | function flag page 2 bit 3 check | `0x6020d42e` |
 | copt flag | `0x620a688e` |
 | copt flag get / set | `0x602075ce` / `0x602075d7` |
@@ -125,9 +123,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 | copt into the stabiliser host, setter | `0x601064ec` |
 | share helper (lens share 0-128) | `0x6010658b` |
 | share helper on the OM-5 II 1.1 | `0x60115224` |
-| lens share getter | `0x60105c45` |
-| lens share globals, yaw and pitch | `0x620a8a36`, `0x620a8a37` |
-| send IS command 13 with the share | `0x60118870` |
+| older local ratio getter | `0x60105c45` |
+| local ratio globals read by the getter | `0x620a8a36`, `0x620a8a37` |
+| local command 13 sender | `0x60118870` |
 
 *Sync IS query, flags and Panasonic detection.*
 
@@ -142,19 +140,25 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, decoded 2026-11-25.
-[^fw3]: Read in the E-M5 II and E-M5 Mark I firmware, 2026-11-21.
+[^fw3]: Read in the E-M5 II and E-M5 (Mark I) firmware, 2026-11-21.
 [^fw4]: Read in the E-M5 III 1.7 and OM-5 II 1.1 firmware, 2026-12-06.
+[^fw5]: Read in the stock E-M5 III 1.7 controller program, 2026-12-06. [Stabiliser trace](../hardware/stabiliser.md#body-and-lens-split)
 [^inf1]: Inferred. Not traced or tested.
 [^inf2]: Inferred, 2026-12-06. Not tested on the camera.
 [^pol1]: Study done 2026-11-01.
 [^pol2]: Project decision, 2026-11-01.
-[^fix1]: Corrected 2026-11-25.
+[^fw6]: Read in stock E-M5 III 1.7 block0, 2026-12-06.
+[^fix2]: Corrected 2026-12-06 from the stock E-M5 III 1.7 share helper, lens request and local IS start paths.
 
 ## History
 
-- 2026-11-25: function 41 was first read as a wire command. It is a private function number.
+- 2026-12-06: the lens share and local command 13 ratios were first treated as the same pair. The traced calculation sends complementary pairs.
+- 2026-12-06. The stock body reads the function flags over the lens link and derives copt in a local callback.
+- 2026-11-25. Function 41 was identified as a private function number.
 

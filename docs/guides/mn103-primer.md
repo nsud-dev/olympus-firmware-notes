@@ -2,8 +2,9 @@
 
 <!-- house style -->
 
-*Guide 4 · E-M5 III firmware 1.7 · draft 1. New to these guides? Read
-[Before you start](before-you-start.md) first. Open questions: research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 11 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -44,7 +45,7 @@ on the E-M5 III.
 
 *How the CPU was identified, and where the shared load base is recorded.*
 
-Sources: [MN103 CPU](../hardware/mn103-cpu.md), [SoC overview](../hardware/soc-overview.md).
+Sources: [MN103 CPU](../hardware/mn103-cpu.md), [Chip overview](../hardware/soc-overview.md).
 </details>
 
 ## 2. Registers
@@ -301,4 +302,4 @@ oly_fw_analysis notes.
   compiler.
 - [Patching techniques](../firmware/patching-techniques.md), the full list of rules for patches.
 - [Memory map](../hardware/memory-map.md), the address space in detail.
-- [Boot](boot.md), the guide to what runs from power-on.
+- [Boot, a walk-through](boot.md), the guide to what runs from power-on.

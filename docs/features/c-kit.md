@@ -1,4 +1,4 @@
-# C programs on the camera
+# C mod kit
 
 <!-- house style -->
 <!-- one page -->
@@ -14,10 +14,6 @@ The kit uses a stock GNU compiler for the camera's MN10300-family processor, not
 built to run Doom and was then split into a camera-independent core and a part for each target. The sections below
 cover the toolchain, the core, the image format, how C calls the firmware, hooks and the tests. This page is research
 notes, not a download. The kit's camera-independent core may be published separately later.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
 
 ## Summary
 
@@ -216,7 +212,9 @@ standard C programs such as Doom, and it targets the E-M5 III, which no other pu
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware. See the [MN103 primer](../guides/mn103-primer.md) and [CPU notes](../hardware/mn103-cpu.md).
 [^fw2]: Generated from our function map of the firmware, 2026-12-05.

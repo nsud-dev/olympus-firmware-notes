@@ -1,8 +1,7 @@
 # Writing a card mod
 
-*Guide 21 · E-M5 III firmware 1.7 · draft 2, 2026-12-06. New to these
-guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first. The dense reference
-is [Card mods](../features/card-mods.md).*
+*New to these guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first. The
+dense reference is [Card mods](../features/card-mods.md).*
 
 A card mod is a small file on the SD card that adds or changes something in the camera. The camera has to be flashed
 once with our loader. After that, every mod is just a file you copy to the card. This guide explains what goes into
@@ -83,7 +82,7 @@ switch never lands in the middle of a shot.
 ## A mod with its own code
 
 Anything beyond byte changes needs code. Mods are written in MN103 assembly or in C. This guide uses assembly, and
-[C programs on the camera](../features/c-kit.md) covers the C kit. The loader
+[C mod kit](../features/c-kit.md) covers the C kit. The loader
 calls the entry point with the `calls` instruction and passes two things.
 
 - `a0` points at the loader's **API table**. That table has the API version, the address of the on/off table and the
@@ -184,5 +183,5 @@ off in K. Mods or delete its file.
 - [Card mods](../features/card-mods.md) has the header layout, the API table, the on/off table
   and the tick record.
 - [Modifying the firmware](../firmware/patching-techniques.md), section 21, has the loader method and its pitfalls.
-- [Settings and menus](settings-and-menus.md) explains how the K. Mods rows are made.
+- [Settings and menus, a walk-through](settings-and-menus.md) explains how the K. Mods rows are made.
 

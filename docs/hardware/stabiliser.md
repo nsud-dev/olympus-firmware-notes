@@ -19,9 +19,7 @@ Terms used here:
 - A **sub-CPU** is a separate microcontroller next to the main system-on-chip (SoC).
 - A **voice-coil motor (VCM)** is one of the actuators that move the sensor. **Hall sensors** measure where it is.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -140,9 +138,28 @@ uses 12, and handheld High Res uses 16.[^fw1]
 
 ### Body and lens split
 
-Command 13 sends the **lens share** for Sync IS, where 128 = 100%. The yaw and pitch shares come from two globals. A
-helper computes them, with the body share at +24/+25 and the lens share = 128 − body at +26/+27. With a lens that
-doesn't cooperate, body = 128 and lens = 0.[^fw1]
+The E-M5 III sends one ratio pair to the lens and another to its own stabiliser. In the calculated-share path,
+the share helper writes the lens-bound pair at offsets +24 and +25, and 128 minus each value at +26 and +27. The
+caller copies the +24/+25 pair into the lens IS context and the +26/+27 pair into the two globals that local command
+13 sends, in fields the host labels yaw and pitch. In the helper's fixed-value branches the +26/+27 pair is 0. An
+older path can send 128 for both fields.[^fix3]
+
+On the E-M5 III, command 13 sends wire command `0x24`. LUKE core 0 copies the payload to its detection task.
+The task stores the ratios as unsigned halfwords in lanes 0 and 1. The start handler can skip this update when
+its guard is set. A separate option controls whether those ratios enter the correction calculation. The body
+can set it with IS parameter commands 24 and 26.[^fw8]
+
+- **Translation.** With the ratio option set, the detection loop multiplies the current correction increment
+  in each of the first two lanes by its ratio and applies a seven-bit fixed-point shift. This stage gives zero
+  increment at 0 and unity gain at 128 within the numeric range. The scaled increment goes into the position
+  accumulator before limiting. A separate path divides by positive ratios to rescale a position quantity and
+  skips the division at zero.[^fw8][^inf5]
+- **Roll.** The third lane skips the ratio multiply and feeds the angle-to-target converter used by the rotation
+  command. LUKE adds lane 0's translation to two actuator targets and lane 1's translation to the remaining
+  target before passing the target words to core 1. At 0/0, the roll calculation follows the same path.
+  Other correction terms, previous position and operating-mode checks still affect the targets.[^fw8]
+- **Lens axes.** The body-side yaw and pitch labels describe the wire fields. Physical yaw, pitch and sign on the
+  lens side remain open.[^fw8]
 
 ### Ids across bodies
 
@@ -271,7 +288,7 @@ The level −1 test has a design. A wrapper calls the E-M5 III level function wi
 +12 and +14 = 76 when +2 != 0, +4 != 0 and +5 == 0. It needs about 80 to 100 bytes, more than the gate slot the +1
 build uses.[^fw5]
 
-## Other bodies
+## Other cameras
 
 The bc host is nearly the same on the OM-5. The OM-5 drops command 23, the level gauge and horizontal correction state,
 which is E-M5 III only. Its packet table keeps 22, the ICT log.[^fix1] It adds body/lens ratio, per-axis maximum and
@@ -309,8 +326,11 @@ E-M5 III 1.7 block0 addresses unless the OM-5 is named.
 | packet table (`bc` id to wire byte) | `0x601b6598` |
 | `bc com` parser, jump table | `0x6010ee39`, `0x601b5d58` |
 | transport formatter | `0x60117000`–`0x60118648` |
-| lens share globals, yaw and pitch | `0x620a8ffa`, `0x620a8ffb` |
-| share helper | `0x6010658b` |
+| calculated local ratios, yaw and pitch | `0x620a8ffa`, `0x620a8ffb` |
+| share helper, its two callers | `0x6010658b`, `0x60105bed`, `0x6010ae65` |
+| older local ratio getter | `0x60105c45` |
+| local command 13 sender | `0x60118870` |
+| wire `0x24` packet encoder | `0x60117071` |
 | user shell table, `bc` handler | `0x601fbe38`, `0x6010d41b` |
 
 *Host module, commands and shell.*
@@ -340,13 +360,24 @@ E-M5 III 1.7 block0 addresses unless the OM-5 is named.
 | item | address |
 |---|---|
 | LUKE code start, file offset | `0x400` |
+| wire `0x24` handler, detection message 5 dispatcher table | core 0 `0x4001362a`, `0x4001f5bc` |
+| ratio byte stores, blocked when bit 9 of the guard word is set | core 0 `0x40014c27`, `0x40014c2f`, guard `0x0000489e` |
+| local ratio halfwords, lanes 0 and 1 | core 0 `0x00004b0e`, `0x00004d7a` |
+| option setter, ratio arithmetic gated by bit 0 of the option byte | core 0 `0x400156c9`, `0x000048a8` |
+| three-lane update, ratio multiply, accumulator add | core 0 `0x400193c5`, `0x400195c6`–`0x400195f9`, `0x400196a3`–`0x400196a8` |
+| fixed-point multiply helper, inverse rescaling with zero guard | core 0 `0x4000aba2`, `0x40019af0`–`0x40019b1e` |
+| translation target smoothing and publication | core 0 `0x40019b6c`, `0x40019e56` |
+| roll term, angle-to-target converter | core 0 `0x00005588`, `0x40009000` |
+| target writer, shared target halfwords, core 1 reader | core 0 `0x4000c0fe`, shared `0x9900014a`–`0x9900014e`, core 1 `0x4000406c` |
 | LUKE peripherals | `0x98000000`, `0x99000000`, `0x9c000000`–`0x9c110000` |
 
 *LUKE firmware, in its own address space.*
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-06.
 [^inf1]: Inferred, 2026-11-06.
@@ -363,9 +394,14 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^fw7]: Read in the firmware and the controller program, 2026-11-23. The 57 and 58 counts were reconciled on 2026-12-06.
 [^fix1]: Corrected on 2026-11-23 from the packet tables. The older reading is in [History](#history).
 [^fix2]: Corrected on 2026-11-07. The older reading is in [History](#history).
+[^fix3]: Corrected 2026-12-06 from the stock E-M5 III 1.7 share helper, lens request and local IS start paths. The helper outputs and the caller at `0x6010ae65` were re-checked in block0 on 2026-12-07.
+[^fw8]: Read 2026-12-06 in stock E-M5 III 1.7 block 0 and LUKE block 3. The wire command and core mapping were rebuilt using the LUKE scripts. The move and bit-test operands were checked against the stock instructions.
+[^inf5]: The LUKE multiply helper issues a signed multiply followed by the controller-specific shift instruction with argument 7. The inverse path explicitly shifts left by 7 before division. Together they indicate a scale of 128. The custom instruction's exact rounding and overflow behaviour remain open.
 
 ## History
 
+- 2026-11-06: command 13 was first read as carrying the lens share. The share helper sends the lens-bound pair to
+  the lens and its complement to the body's stabiliser in command 13. Corrected 2026-12-06.
 - 2026-11-06: command ids were thought to differ between bodies above 18, from the `bc com` parser. The packet tables
   show they match up to 22. Corrected 2026-11-23.
 - 2026-11-06: the OM-5's missing command was corrected on 2026-11-23. It drops command 23 only, and its packet table

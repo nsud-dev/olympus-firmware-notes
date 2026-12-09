@@ -6,21 +6,19 @@
 *Last reviewed 2026-12-06.*
 
 A Micro Four Thirds lens has its own small processor. The camera body talks to it through the contacts on the lens
-mount. The body asks the lens what it is and how it behaves. It then tells the lens where to focus, how far to close
-the aperture and, on power zoom lenses, where to zoom. Any feature that drives focus, such as focus stacking or Starry
-Sky AF, ends up in this code.
+mount. The body asks the lens what it is and how it behaves, then tells it where to focus, how far to close the
+aperture and, on power zoom lenses, where to zoom. Any feature that drives focus, such as focus stacking or Starry Sky
+AF, ends up in this code.
 
-This page covers how the E-M5 III 1.7 main program talks to a Micro Four Thirds lens. It describes the serial block,
-the request queue and tasks, the two-byte wire command set, the focus, aperture and zoom drive calls, and the
-`lens_info` record the body keeps for the attached lens. It is static reading only, with no camera runs. Much of it
-comes from the strings of the `lens` debug shell in block0.
+This page describes how the E-M5 III 1.7 does that: the serial block, the request queue and tasks, the two-byte wire
+command set, the focus, aperture and zoom drive calls, and the `lens_info` record the body keeps for the attached lens.
+It is static reading only, with no camera runs, and much of it comes from the strings of the `lens` debug shell in
+block0.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and variable
 addresses are in the [address reference](#address-reference). Offsets into `lens_info` are written `+0x...`.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -259,9 +257,15 @@ TELE/WIDE, LENGTH and STOP, each sync or async.[^fw1]
 `ContIS_Private` and `SetIsAsync_Private`. `lens ois` shows `g_ois_sw_info`, `g_lens_is_mode`,
 `g_lens_is_change_exec_cnt` and `g_lens_is_pending_ctrl`.[^fw1] See also: [stabiliser](stabiliser.md).
 
-**Sync IS query.** The query runs only if the Sync IS flag check returns 1. That check is the lens function flag page 2
-bit 3, the word at `+0x1bca4` + 4 × page. The query then sends private function **41 (`0x29`)** and stores the reply
-byte as the copt flag.[^fix1] So "command 41" is a private function number, not a wire command.
+**Sync IS capability.** An Olympus-private lens with protocol version at least `0x110a` gets the
+`c1 02 00 00` capability read (internal request type 6, selector `0x50`). The reply payload starts with a
+one-byte page count followed by that many little-endian 32-bit function-flag words, starting at page 1.
+The body saves the count at `+0x1bca0` and page 2 at `+0x1bcac`.[^fw4]
+
+The body tests page 2 bit 3 and passes the resulting Boolean at record offset `+0x0e` to local private
+function **41 (`0x29`)**. The stock callback writes 0 or 1 at record offset `+0x22` and also stores it
+in the stabiliser host. The caller sets the copt flag to that byte when the test passes and clears it
+otherwise. This callback issues no wire request.[^fw4]
 
 ## `lens_info`: what the body knows about the lens
 
@@ -300,7 +304,7 @@ in their strings are Olympus's own names.[^fw1] The table below has the offsets.
 | `0x1bc78` | IS_ERROR (32) | `L_IS_ERR` |
 | `0x1bc7c` | ENABLE (30) | bytes: `+0` laf, `+1` th_pls, `+2` is, `+3` is_macro, `+4` wob_mag, `+5` three_d, `+6` ez. Int `+8` zaf, `+0xc` zaf_macro. Bytes `+0x10` ca, ca_macro, mtf, mtf_macro, dis. Int `+0x18` blc_is, `+0x1c` blc_is_macro. Bytes `+0x20` is_error, current_consumption, wob_possible, mag_cng. |
 | `0x1bc94` | BLC-IS (31) | `+0x1bc94`, `+0x1bc98` |
-| `0x1bca0` | OLY_PRIVATE (23) | `+0x1bca0` function-flag page count, **`+0x1bca4` `L_FuncFlag[page]`** (u32 per page), `L_SetDataFuncFlag[]`, `+0x1bce8` `L_FUNC_FLAG_PANA`, private state from `+0x1bcea`, `L_PRIVATE_ID_DATA` / `L_PRIVATE_ADJ_VERSION` (`+0x104`/`+0x108` into a block at `+0x1bd78`) |
+| `0x1bca0` | OLY_PRIVATE (23) | `+0x1bca0` function-flag page count, **`+0x1bca4` `L_FuncFlag[page]`** (u32 per page), `+0x1bce8` `L_FUNC_FLAG_PANA`, `+0x1bcea` set-data flag count, `+0x1bcec` `L_SetDataFuncFlag[]` (u32 per entry), `L_PRIVATE_ID_DATA` / `L_PRIVATE_ADJ_VERSION` (`+0x104`/`+0x108` into a block at `+0x1bd78`) |
 | `0x1be78` | IS_ALGO (34) | `L_IS_ALGO_INFO` |
 | `0x1be84` | TRC_CURVE (36) | `L_FC_TRC_CURVE_*` (focus-vs-zoom tracking), `+0x1bf88` |
 
@@ -317,9 +321,12 @@ outside `lens_info`.[^fw1]
 
 That byte 0 is the maker code is inferred.[^inf1] The focus-stacking lens-type check reads the same bytes.[^fw1]
 
-**Function flags.** The flag check takes a page and a mask. It returns 1 when the lens is Olympus-private, the page is
-≤ the count at `+0x1bca0` and `L_FuncFlag[page] & mask` is set. Its users test page 1 bit 26 and page 2 bit 3 (Sync
-IS).[^fw1]
+**Function flags.** The check requires a nonzero count at `+0x1bca0`, a page at or below that count and a
+matching mask in `L_FuncFlag[page]`. Its callers include page 1 bit 26 and page 2 bit 3. The console's
+Olympus-private printer uses the same lens object base as the check and prints pages starting at 1.
+It also prints a separate zero-based array, `L_SetDataFuncFlag[]`. The `c1 02 00 01` reply populates
+that array and its own count. The set-data getter checks this count for nonzero, and its stock
+wrappers test entry 0 with masks 1, 2 and 4.[^fw4]
 
 **Adapter record** (`lens data adapter`). Its fields are `A_STATUS`, `A_ENC`, `A_SBJdst`, `A_DAMAGE`, `A_ID[]`,
 `A_NAME[]`, `A_MAG`, `A_APmin`, `A_FLmin/max`, `A_ENCdiv`, `A_SERIAL[]`, `A_VERSION`, `A_FT_VERSION` and `A_DIS_TD[]`.
@@ -354,7 +361,7 @@ still disable, manual sink, electric sink, step out and actuator trouble. `lens 
 The shell is reached from the [Wi-Fi debug shell](../features/wifi-debug-shell.md). Nothing here was run on
 the camera.
 
-## Other bodies
+## Other cameras
 
 The OM-5 II 1.1 lens code matches the E-M5 III's.[^fw2]
 
@@ -461,8 +468,13 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | aperture builders 2/1, 2/`0x2000`, 2/`0x2004` | `0x6021b807`, `0x6021b8bb`, `0x6021ba3d` |
 | shell `lens aperture`, aperture code | `0x600f138d`, `0x60202c2f` |
 | shell `lens zoom` | `0x600f8c81` |
+| Capability request builder, wire encoding | `0x600fcb05`, `0x60217418` |
+| Capability reply parser | `0x6020ecf0` |
 | Sync IS flag check, flag function | `0x6020d42e`, `0x6020d2cd`(2, 8) |
-| private function send, copt flag store | `0x602072f5`, `0x602075d7` |
+| Sync IS caller, private function dispatch | `0x600fd973`, `0x602072f5` |
+| Callback registration, dispatch and function 41 | `0x60105160`, `0x60105e4c`, `0x6010616c` |
+| Stabiliser host flag store | `0x601133e0` → `0x620b0508` |
+| copt flag store and byte | `0x602075d7` → `0x620a688e` |
 
 *AF, aperture, zoom and IS callers.*
 
@@ -473,6 +485,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | Panasonic lens-IS status check | `0x6020d094` |
 | Olympus, Panasonic private-set selection | `0x6020d73a`, `0x6020d782` |
 | focus-stacking lens-type check | `0x60206a03` |
+| Lens getter, section 23 printer, set-data flag getter | `0x60209e5b`, `0x600f3c19`, `0x602103cc` |
 | function flag users (page 1 bit 26, page 2 bit 3) | `0x6020d394`, `0x6020d42e` |
 | OM-5 II wire table, `lens_info` pointer | `0x601bf998`, `0xa26cf7b8` |
 | OM-5 II serial block write sites | `0x6022e000` to `0x6022ffff` |
@@ -502,16 +515,21 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Offsets in the `lens_info` table added in a second pass from the asm of the section printers, 2026-11-25.
 [^fw2]: Compared with the OM-5 II 1.1 firmware by function shape, 2026-11-25.
 [^fw3]: Applied in our Ghidra project, 2026-11-25.
 [^inf1]: Inferred, 2026-11-25.
-[^fix1]: Read in the firmware, 2026-11-25. Corrects the earlier reading of "command 41" as a wire command.
+[^fw4]: Read in stock E-M5 III 1.7 block0, 2026-12-06. The request encoder, reply parser, lens object
+    getters and registered function-41 callback were checked in the stock instructions.
 
 ## History
 
+- 2026-12-06: the wire read supplies the lens flags. Stock private function 41 copies the result of the
+  page 2 bit 3 check locally. The two console flag arrays now have separate names and offsets.
 - 2026-11-25: the Sync IS "command 41" was read as a wire command at first. It is private function number 41.
 - 2026-11-25: the meaning of the `L_ID` bytes at `+0x444` was a guess in earlier notes. They are the start of the lens
   ID, and bytes 0-1 select the private set.

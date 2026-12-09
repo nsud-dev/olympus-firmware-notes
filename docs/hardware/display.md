@@ -21,9 +21,7 @@ Terms used here:
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`). VSC register offsets (`+0x...`) are per channel.
 Functions, buffers and pools are in the [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -227,7 +225,9 @@ E-M5 III 1.7 block0 addresses.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-05.
 [^fw2]: Read in the firmware, 2026-11-20. Stock block0 disassembly, with the OM-5 1.2 and OM-1 1.9 images for the shared code.

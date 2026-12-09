@@ -6,17 +6,15 @@
 *Last reviewed 2026-12-06.*
 
 The camera's shooting code has two halves. The lower half is hand-written C that drives the shutter, sensor and image
-pipeline. The upper half is C++ that was generated from UML models (see [Rhapsody and OXF](../guides/rhapsody-and-oxf.md)).
-It decides what the camera should do when you press a button. This page describes that upper half for the E-M5 III 1.7
+pipeline. The upper half is C++ generated from UML models (see [Rhapsody and OXF](../guides/rhapsody-and-oxf.md)), and
+it decides what the camera should do when you press a button. This page describes that upper half for the E-M5 III 1.7
 firmware and compares it with the OM-5 II 1.1.
 
-It describes the class tree and its vtables, the shooting component and its "sequence parts", and the capability
-objects (`CapTak_Take` and friends). It also traces how a take-picture call reaches the C
-[sequencer](shooting-sequencer.md). All of it is desk research, with no camera runs.[^fw1] Addresses are E-M5 III 1.7
+It covers the class tree and its vtables, the shooting component and its "sequence parts" and the capability objects
+(`CapTak_Take` and friends), and traces how a take-picture call reaches the C [sequencer](shooting-sequencer.md). All of it is desk research, with no camera runs.[^fw1] Addresses are E-M5 III 1.7
 block0 addresses unless the OM-5 II 1.1 is named. The OM-5 II addresses refer to its expanded block0.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 9 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -125,7 +123,7 @@ and reads the app event queue (id 6).[^fw1] See also: [Button press](../guides/b
 
 The C++ components react to those app events through `Com_HlsMainEventDispatcher` and the per-state handler matrices
 of `CmpSqp_SequencePartsBase` ([shooting sequencer](shooting-sequencer.md#component-level-sequence-state-cmpsqpcmpshc)).
-That they all run on the HLS_EVENT task is inferred, because no second our notes with shooting objects was
+That they all run on the HLS_EVENT task is inferred, because no second OXF event loop with shooting objects was
 found.[^inf1]
 
 ## The shooting component and its sequence parts
@@ -341,7 +339,9 @@ E-M5 III 1.7 block0 addresses. OM-5 II 1.1 addresses are in their own column.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of the E-M5 III 1.7 and the OM-5 II 1.1, 2026-11-25. Desk research, no camera runs.
 [^fw2]: Read in the firmware, 2026-11-30, from the OM-5 II key-name list and setting tables.

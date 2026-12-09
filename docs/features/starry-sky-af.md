@@ -5,21 +5,18 @@
 
 *Last reviewed 2026-12-06.*
 
-Normal autofocus cannot focus on stars. They are too small and too faint for it to find any contrast. Starry Sky AF is
-an autofocus mode on newer bodies that can, which makes night-sky photography much easier. The E-M5 III doesn't have
-it. This page records what the feature is made of on the E-M1 III and OM-5, how it would
-fit into the E-M5 III, and the first test build. The firmware's internal names are Astro AF and `fcs_astro_*`.
+Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Starry Sky AF
+is an autofocus mode on newer bodies that can, which makes night-sky photography much easier, but the E-M5 III doesn't
+have it. This page records what the feature is made of on the E-M1 III and OM-5, how it would fit into the E-M5 III,
+and the first test build. In the firmware it is called Astro AF (`fcs_astro_*`).
 
-Research is done. A first test build has been built but not run. It sits on an old base, so it needs a rebuild before
-it can be tested alongside current builds.[^pol1]
+The research is done. A first test build exists but hasn't been run, and it sits on an old base, so it needs a rebuild
+before it can be tested alongside current builds.[^pol1]
 
-Three terms recur. Single autofocus is S-AF. Phase-detect AF (PDAF) uses the on-sensor AF pixels, and star mode switches
-it off in favour of contrast AF. Infinity pre-drive means moving the lens to its stored infinity position before
-focusing.
+Single autofocus is S-AF. Phase-detect AF (PDAF) uses the on-sensor AF pixels, and star mode switches it off in favour
+of contrast AF. Infinity pre-drive means moving the lens to its stored infinity position before focusing.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -162,7 +159,7 @@ on the camera with a fixed infinity position. Settings, a menu choice and flash 
 
 ## Older bodies
 
-Neither the E-M5 II nor the E-M5 Mark I has astro AF strings.[^fw3] Any port would be new AF code on a different chip.
+Neither the E-M5 II nor the E-M5 (Mark I) has astro AF strings.[^fw3] Any port would be new AF code on a different chip.
 It was not checked further.[^inf1]
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
@@ -227,7 +224,9 @@ Block0 addresses (base `0x60021020`) unless noted.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-05.
 [^fw2]: Read in the firmware for the test build, 2026-11-05. The build has not been run.

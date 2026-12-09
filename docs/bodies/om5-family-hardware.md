@@ -78,7 +78,7 @@ The update file check also refuses another body's file by its model number.
 
 Features are developed, tuned and tested for the body they ship on. The sensor calibration, the stabiliser tuning
 and the thermal limits are set per model. (The E-M5 III, OM-5 and OM-5 II share the same heat and battery limits.
-The E-M1 III has its own. See [heat and battery limits](../hardware/thermal.md#other-bodies).) A feature being present in a newer program says nothing about
+The E-M1 III has its own. See [heat and battery limits](../hardware/thermal.md#other-cameras).) A feature being present in a newer program says nothing about
 whether it was validated on older hardware.
 
 ## Lessons
@@ -98,7 +98,7 @@ The emulator runs used [om-emu](https://github.com/flatpanda/om-emu) by the om-e
 
 ## Further reading
 
-- [Body comparison](comparison.md) puts these bodies beside the other cameras we have looked at.
+- [Camera comparison](comparison.md) puts these bodies beside the other cameras we have looked at.
 - [Settings map](settings-map-om5.md) compares the E-M5 III's and the OM-5's saved settings.
 - [Recovery](../firmware/recovery.md) covers the card updater.
 

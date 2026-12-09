@@ -2,9 +2,7 @@
 
 <!-- house style -->
 
-*Guide 9 · E-M5 III firmware 1.7. New to these guides? Read
-[Before you start](before-you-start.md) first. This guide leans on most of the others. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) first. This guide leans on most of the others.*
 
 ## Key points
 
@@ -290,7 +288,7 @@ With the shot working, the rest is making it a feature:
   ([Live view](live-view.md)). It needed the job, its setter, a frame window and restarts when the scene changes
   (shutter dial, camera movement).
 - **Menus and settings.** Native rows where the OM-5 has them, values kept across power-off
-  ([Settings and menus](settings-and-menus.md)).
+  ([Settings and menus, a walk-through](settings-and-menus.md)).
 - **Tuning.** Values such as the movement thresholds stay adjustable on a hidden settings page while they are tuned.
 - **What's still open.** The dark-frame pass for noise reduction, and a restart at power-on in the test builds.
 
@@ -342,5 +340,5 @@ Sources: [Live ND](../features/live-nd.md), [image engine](../hardware/image-eng
 - [Modifying the firmware](../firmware/patching-techniques.md) has every technique this guide uses.
 - [Live ND](../features/live-nd.md) describes the finished feature.
 - [Live ND port layers](../firmware/live-nd-port-layers.md) lists every join point.
-- [Frame pools and memory](frame-pools-and-memory.md) and [Settings and menus](settings-and-menus.md) cover the memory and menu steps.
+- [Frame pools and memory](frame-pools-and-memory.md) and [Settings and menus, a walk-through](settings-and-menus.md) cover the memory and menu steps.
 

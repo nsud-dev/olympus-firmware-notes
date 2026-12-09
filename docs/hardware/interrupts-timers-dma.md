@@ -5,20 +5,17 @@
 
 *Last reviewed 2026-12-06.*
 
-This page explains how the camera's main chip reacts to hardware events, how it keeps time, and how data moves without
-the processor copying it. It matters for anyone who hooks a driver or adds a timer, because interrupt handlers and
-copy engines follow strict rules. It covers how the main chip's three MN103 cores take interrupts, how the timer block
-keeps time, and how data moves by DMA. It is desk research only, and nothing was run on the camera. The OM-5 II 1.1
-program was checked for the same structures (see [OM-5 II 1.1 program](#om-5-ii-11-program)).
+This page explains how the main chip's three MN103 cores take interrupts, how the timer block keeps time, and how data
+moves by DMA without the processor copying it. It matters for anyone who hooks a driver or adds a timer, because
+interrupt handlers and copy engines follow strict rules. It is desk research only, and nothing was run on the camera.
+The OM-5 II 1.1 program was checked for the same structures (see [OM-5 II 1.1 program](#om-5-ii-11-program)).
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and table addresses
 are in the [address reference](#address-reference). Related pages are [CPU1 and CPU2](cpu1-cpu2.md)
 (per-core stacks, doorbell line 169), [shutter](shutter.md) (line 2, timer channel 5) and
 [power block](power-block.md) (watchdog).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -546,7 +543,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25, with mn10300-elf objdump of block0 and a decoded-instruction census.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-25.

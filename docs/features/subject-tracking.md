@@ -7,14 +7,10 @@
 
 Subject detection finds a bird, an animal or a vehicle in the picture. Subject tracking is what keeps the focus on it
 from one frame to the next. A tracker follows the subject between detections, using motion, colour and depth, and hands
-one position to the focus system. This page explains how the two work together in OM System cameras, what the firmware
-shows about it, and where our research on the E-M5 III stands.
-
-This page covers how subject detection feeds the subject tracker and autofocus in OM System firmware, and what our
-tests on the E-M5 III showed. It describes the OM-1 1.9 pathway, the E-M1X start, and the tracker side that the OM-5 II
-1.1 firmware still carries without a network. Detection itself, with the networks, our engine program and our models,
-is on [Subject detection research](subject-detection.md). This page starts where detection
-hands over its boxes.
+one position to the focus system. This page explains how the two work together in OM System cameras and what our tests
+on the E-M5 III showed. It describes the OM-1 1.9 pathway, the E-M1X start, and the tracker side that the OM-5 II 1.1
+firmware still carries without a network. Detection itself, with the networks, our engine program and our models, is on
+[Subject detection](subject-detection.md), and this page starts where detection hands over its boxes.
 
 The tracker is the `mdet_laf` module. Deep learning (DL) is the firmware's name for network detection. The autofocus
 modes are single AF (S-AF), continuous AF (C-AF) and C-AF with tracking (C-AF+TR). The focus task is `fcs`. Two search
@@ -22,9 +18,7 @@ blocks of the image pipeline feed the tracker, EMS1 (block motion) and EMS2 (col
 block0 addresses (base `0x60021020`) unless the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named. Frame
 coordinates are in the tracker's 640 × 480 frame.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our E-M5 III using test firmware or on an
-OM-1, blue = read in the firmware, grey = inferred, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -221,7 +215,7 @@ This difference is the likely cause of the lag our tests showed on fast circles.
 
 ## OM-1 detection pathway
 
-[Subject detection research](subject-detection.md) has the short version of the
+[Subject detection](subject-detection.md) has the short version of the
 OM-1's detection rate. The detail follows.[^fw4]
 
 - Each live-view frame steps a phase counter (frame +1360) in 1/240 s units, wrapping each second. The step is
@@ -594,7 +588,7 @@ Never write the card in small pieces from a mod loop. Buffer per line or per sec
 Our engine program is built on atx's decode of the image engine's instruction set, in the fenykl project
 (https://github.com/atx/fenykl, branch `feat-dsp`). Credit for the instruction set is theirs.
 
-See also: [Network engine program](nn-engine-program.md).
+See also: [Neural network player](nn-engine-program.md).
 
 ### Display
 
@@ -617,10 +611,10 @@ See also: [Network engine program](nn-engine-program.md).
 
 ## Further reading
 
-- [Subject detection research](subject-detection.md)
+- [Subject detection](subject-detection.md)
 - [Face and subject AF options](af-detect.md)
 - [Autofocus and tracking AF](autofocus.md)
-- [Network engine program](nn-engine-program.md)
+- [Neural network player](nn-engine-program.md)
 
 ## Address reference
 
@@ -805,7 +799,9 @@ See also: [Network engine program](nn-engine-program.md).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the OM-5 II 1.1 firmware, 2026-11-25.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-26.

@@ -5,8 +5,8 @@
 
 *Last reviewed 2026-12-06.*
 
-Every camera setting, from ISO to the hidden debug switches, lives in a numbered store. The menus are built from tables
-that point into it. This page explains how menu settings map to stored values and how saved settings are kept in flash
+Every camera setting, from ISO to the hidden debug switches, lives in a numbered store, and the menus are built from
+tables that point into it. This page explains how menu settings map to stored values and how saved settings are kept in flash
 (and how not to wipe them). It also covers how menu pages are put together, an approach for keeping our own feature
 settings on the card, and where the on-screen text comes from.
 
@@ -18,9 +18,7 @@ Two kinds of number matter, and they are easy to mix up.
 - A **property** is the stored value itself, with its own number. Properties line up much better between models. So
     when comparing bodies, always map through the property.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, a decision or seen in an emulator, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -528,7 +526,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-05.

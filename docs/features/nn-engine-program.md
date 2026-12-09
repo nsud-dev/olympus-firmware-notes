@@ -1,4 +1,4 @@
-# Network engine program
+# Neural network player
 
 <!-- house style -->
 <!-- one page -->
@@ -9,14 +9,9 @@ We wrote our own program to run neural networks on the E-M5 III's image engine. 
 engine job and keeps every part of the engine busy at once. This page covers how the program is laid out, how we
 measured the engine, and the steps that made it four times faster than the E-M1X's detection job.
 
-This page covers our own image-engine program for convolutional networks on the E-M5 III 1.7, the "NN player". We
-wrote it from scratch on atx's field model of the 320-bit instruction word (fenykl, branch `feat-dsp`,
+We call it the "NN player", and we wrote it from scratch on atx's field model of the 320-bit instruction word (fenykl, branch `feat-dsp`,
 https://github.com/atx/fenykl, and https://m.atx.name/dsp.html). No Olympus or OM System microcode or data is used. The
 only stock-derived constant is the idle word, checked against the field model's idle values.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = measured on our E-M5 III using test firmware,
-blue = read in our own code and simulator, grey = inferred.
 
 ## Summary
 
@@ -325,13 +320,15 @@ with their field model. Without that decode this work would not exist.
 
 ## Further reading
 
-- [Subject detection research](subject-detection.md)
+- [Subject detection](subject-detection.md)
 - [Model training](model-training.md)
 - [Image engine](../hardware/image-engine.md)
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^ext1]: atx's field model of the instruction word, verified on the E-M10 II (fenykl, branch `feat-dsp`).
 [^fw1]: Read in our own code and simulator, 2026-11-24 to 2026-11-27.

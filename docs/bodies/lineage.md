@@ -6,23 +6,21 @@
 *Last reviewed 2026-12-06.*
 
 This page traces where the code in each camera's main program comes from. We compared the main programs of 25 bodies
-function by function, from the E-M5 (Mark I) and E-P5 to the OM-3 and OM-5 II. It also lists the functions that some
-bodies build as empty stubs. All of it is a desk comparison of the firmware files. No program was run for it.[^fw1]
+function by function, from the E-M5 (Mark I) and E-P5 to the OM-3 and OM-5 II, and listed the functions that some
+bodies build as empty stubs. All of it is a desk comparison of the firmware files, and no program was run for it.[^fw1]
 
-It matters for our work because code that two bodies share can be studied once and carried across. It also shows which
-features a body's firmware has switched off.
+It matters because code that two bodies share can be studied once and carried across, and the stubs show which features
+a body's firmware has switched off.
 
 The bodies of the first run are the E-M5 II 4.1, PEN-F 3.1, E-M1 II 3.7, E-M1X 2.4, E-M5 III 1.7, E-M1 III 1.6,
 OM-1 1.9, OM-5 1.2, OM-1 II 1.3, OM-3 1.1 and OM-5 II 1.1. For each, we compared the main MN103 program (block0), with
 its compressed sections expanded. The E-M5 (Mark I) is left out of this set, because it uses another base and little
-carries over ([Body comparison](comparison.md)). A second run added 14 bodies with the same method, each at
+carries over ([Camera comparison](comparison.md)). A second run added 14 bodies with the same method, each at
 its own block0 base: E-M5 (Mark I), E-P5, E-M1, E-M10, E-PL7, E-PL8, TG-4, E-M10 II, TG-5, E-M10 III, E-PL9, TG-7,
 E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
 [Older and smaller bodies](#older-and-smaller-bodies).[^fw3]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](cameras.md).*
 
 ## Summary
 
@@ -130,7 +128,7 @@ map.
     - It kept the application framework.[^fw1]
     - It rewrote the layers that touch new hardware: sensor and capture drivers, AF, video codecs and the GUI.[^fw1]
     - That was likely driven by the new TruePic X platform, with 4 MN103 cores, DML, 2 GB and a stacked sensor (see
-      [Body comparison](comparison.md)).[^inf1]
+      [Camera comparison](comparison.md)).[^inf1]
 - **The earlier split.** The same pattern appears there. The E-M1 II (TruePic VIII) keeps 46% of its functions
   identical to the E-M5 II and PEN-F (TruePic VII).[^fw1] So a new chip generation starts a new line from the previous
   line's code.[^inf1]
@@ -294,7 +292,7 @@ card slot and no WPS.[^inf1]
 
 ## Further reading
 
-- [Body comparison](comparison.md) puts the bodies side by side by chip, memory and features.
+- [Camera comparison](comparison.md) puts the bodies side by side by chip, memory and features.
 
 ## Address reference
 
@@ -338,7 +336,9 @@ Block0 addresses of the body named in each column (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. A desk comparison of the main programs of 11 bodies, no camera runs.
 [^fw2]: Read in the firmware, 2026-11-27. Our E-M5 III C compiled against the other body's block0, a desk check only.

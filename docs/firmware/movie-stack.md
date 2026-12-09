@@ -10,14 +10,11 @@ what, how the H.264 settings are chosen and how the file is written. In firmware
 the record request, the H.264 and container settings, the bitrate table and the codec hardware of the E-M5 III 1.7.
 The OM-5 II 1.1 program is compared at the end.
 
-Everything here was read in the firmware. Nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0
-addresses unless the OM-5 II is named. They are listed in the [address reference](#address-reference). Earlier movie
-facts, such as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on
-[Movie recording](../features/movie.md).
+Everything here was read in the firmware, and nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0
+addresses unless the OM-5 II is named, listed in the [address reference](#address-reference). Earlier movie facts, such
+as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [Movie recording](../features/movie.md).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, amber = a
-correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -357,7 +354,9 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with OM-5 II 1.1. No camera runs.
 [^inf1]: Inferred, not traced to the end, 2026-11-25.

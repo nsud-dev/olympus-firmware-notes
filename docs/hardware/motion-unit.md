@@ -17,9 +17,7 @@ firmware. A first log on our E-M5 III using test firmware checked part of it.
 Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come from the tracker's profiling table (see
 [Autofocus and tracking AF](../features/autofocus.md#names)).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -366,7 +364,7 @@ tracker can do.
   the live-view mode and is not readable from the code. An on-camera log is needed.[^inf1]
 - The subject-detection network runs on the image engine, not on EMS1. Camera runs measured 57 to 65 ms per pass. Live
   view stayed at about 47 or 55 fps, and boxes came at about 12 per second.[^cam2] See also:
-  [SoC overview](soc-overview.md) "E-M1X subject detection".
+  [Chip overview](soc-overview.md) "E-M1X subject detection".
 - So a second network, for example a class-free tracker, would share the image engine with subject detection, not with
   EMS1. Two networks at about 60 ms each would roughly halve each one's rate.[^inf1]
 
@@ -480,7 +478,9 @@ OM-5 II 1.1 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the OM-5 II 1.1 firmware, 2026-11-25.
 [^fw2]: Traced in the OM-5 II 1.1 firmware with Ghidra, 2026-11-25.

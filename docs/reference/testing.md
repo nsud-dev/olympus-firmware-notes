@@ -5,18 +5,14 @@
 
 *Last reviewed 2026-12-06.*
 
-A camera is not a phone app. A bad change can stop it from starting, drain the battery or let it run too hot. We want
-each change to be boring by the time it reaches a camera. So every change we make to the camera's firmware goes through
-the same automated tests before it reaches a camera, and a computer does most of the checking. The tests also keep old
-features working. When one change breaks another feature, a test should say so before anyone flashes it.
+A camera is not a phone app. A bad change can stop it from starting, drain the battery or let it run too hot, and we
+want each change to be boring by the time it reaches a camera. So every change we make to the camera's firmware goes
+through the same automated tests first, and a computer does most of the checking. The tests also keep old features
+working, so when one change breaks another feature, a test should say so before anyone flashes it.
 
 This page describes the test runner, the five test tiers, the guard that keeps our changes away from the camera's heat
 protection, battery checks, power-off and watchdog, the self-tests that prove each check works, and the results of the
 first runs. [Heat and battery limits](../hardware/thermal.md) explains the heat protection that the tests guard.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
 
 ## Summary
 

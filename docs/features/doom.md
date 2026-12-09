@@ -1,4 +1,4 @@
-# Doom on the camera
+# Doom
 
 <!-- house style -->
 <!-- one page -->
@@ -14,10 +14,6 @@ The port is not the goal in itself. Doom is a demanding, well-known C program, s
 camera's processor, memory and screen, and of our [C kit](c-kit.md). Almost every problem we hit on the way was a
 problem any larger camera program would hit. The fixes now help every mod. This page is research notes, not a
 download. Doom's game data is not ours to share, and the camera side is test firmware.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
 
 ## Summary
 
@@ -99,7 +95,7 @@ columns, and a column write through the cache drags a whole cache line in for ev
 ## The picture
 
 The camera's display hardware stacks several planes on top of each other: live view or playback at the back, menus and
-icons on top, and a spare 32-bit plane with its own transparency between them. Colour Creator and the level gauge use
+icons on top, and a spare 32-bit plane with its own transparency between them. Color Creator and the level gauge use
 that spare plane for their own drawings. Doom borrows it the same way. It points the plane at its own buffer, sets the
 size and format, switches it on, and puts every setting back when it quits.[^cam1][^fw1]
 
@@ -192,7 +188,7 @@ not only the settings that look relevant.
 
 ## Further reading
 
-- [C programs on the camera](c-kit.md): the kit Doom is built with.
+- [C mod kit](c-kit.md): the kit Doom is built with.
 - [Card mods](card-mods.md): how a mod is loaded from the card and stays resident.
 - [Screen pictures and colour](../firmware/screen-pictures-and-colour.md): the button post function and its filter.
 - [Drawing your own](../guides/drawing-your-own.md): the screen planes from a mod's point of view.
@@ -214,7 +210,9 @@ own addresses are not listed.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-12-03 to 2026-12-06. See [Buttons](../guides/button-press.md) and [Card mods](card-mods.md).
 [^code1]: Read in our Doom port, loader and C kit source, 2026-12-04 and 2026-12-05.

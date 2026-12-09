@@ -5,19 +5,12 @@
 
 *Last reviewed 2026-12-06.*
 
-"Open gate" means recording video from the whole 4:3 sensor instead of a 16:9 band cut from it. The E-M5 III does not
-offer it, and this page asks whether its hardware could do it.
+"Open gate" means recording video from the whole 4:3 sensor instead of a 16:9 band cut from it. The E-M5 III doesn't
+offer it, and this page asks whether its hardware could. It is read-only research, and nothing was built or run.
 
-Could the E-M5 III record video from the whole 4:3 sensor area instead of the 16:9 band? This is read-only research.
-Nothing was built or run.
-
-General facts found here now live on the shared pages. Sensor mode ids, readout records and the crop table are in
-[sensor modes](../hardware/sensor.md#sensor-modes). The encoder, size switch and playback limits are in
+The general facts found along the way now live on the shared pages. Sensor mode ids, readout records and the crop table
+are in [sensor modes](../hardware/sensor.md#sensor-modes), and the encoder, size switch and playback limits are in
 [movie pipeline](movie.md#movie-pipeline). This page keeps the open-gate reasoning.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
 
 ## Summary
 
@@ -133,7 +126,7 @@ the camera processes anywhere today, while the half-resolution mode needs far fe
 - **Stabilisation.** Electronic IS needs a crop margin (4K works at 4288 × 2416). So open gate means sensor-shift IS
   only.[^inf1]
 
-## Other bodies
+## Other cameras
 
 The OM-5 1.2 and E-M1 III 1.6 share every table above. The OM-1 has a new engine and HEVC. None has open gate,
 anamorphic or 4:3 movie strings, so there is nothing to port. 10-bit would need a new encoder (OM-1 class), so it isn't
@@ -154,7 +147,7 @@ The limit is probably not product segmentation.[^inf1]
 ## Older bodies
 
 This was not checked in depth. Both older bodies use the same sensor-mode names. But their recording stack, encoder
-and sensor readout code are different code on a different chip (E-M5 II) or an older one (E-M5 Mark I). So none of
+and sensor readout code are different code on a different chip (E-M5 II) or an older one (the E-M5 Mark I). So none of
 this page's tables apply.[^fw1][^inf1]
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
@@ -200,7 +193,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-21.
 [^inf1]: Inferred, not traced or tested, 2026-11-21.

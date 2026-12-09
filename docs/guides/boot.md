@@ -1,9 +1,10 @@
-# Boot
+# Boot, a walk-through
 
 <!-- house style -->
 
-*Guide 2 · E-M5 III firmware 1.7 · draft 1. New to these guides? Read
-[Before you start](before-you-start.md) first. Open questions: research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 

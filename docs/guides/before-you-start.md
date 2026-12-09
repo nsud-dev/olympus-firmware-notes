@@ -22,7 +22,7 @@ Panasonic). It contains several **MN103** control cores, a 32-bit Panasonic CPU 
 program, which is what we disassemble and decompile. It also has an **ARM Cortex-A9** that runs Linux for Wi-Fi and
 Bluetooth, and a programmable **image engine**. A separate small processor drives the sensor-shift stabiliser.
 
-See also: [SoC overview](../hardware/soc-overview.md).
+See also: [Chip overview](../hardware/soc-overview.md).
 
 ## The main program
 
@@ -80,5 +80,5 @@ addresses and tags in their "Where in the firmware" boxes, so the main text can 
 
 - [Guides](README.md), the list of guides this page prepares you for.
 - [Glossary](../reference/glossary.md), short definitions of the terms.
-- [SoC overview](../hardware/soc-overview.md), the chip and its processors.
+- [Chip overview](../hardware/soc-overview.md), the chip and its processors.
 - [Rhapsody and OXF](rhapsody-and-oxf.md), why so much of the code looks generated.

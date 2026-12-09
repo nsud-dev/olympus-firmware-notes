@@ -10,14 +10,12 @@ dedicated detector built into its main chip, not with the image engine, the ARM 
 autofocus picks up the results. Knowing how it works shows what a newer subject detector, such as our own bird
 detector, has to plug into.
 
-This page explains how the stock face and eye detection autofocus (AF) works. It was traced in the stock OM-5 II 1.1
-program, read from its update file, and checked against the stock E-M5 III 1.7. The two work the same way. It is desk
-research only, with no camera builds. Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the
-E-M5 III is named. They are collected in the [address reference](#address-reference).
+We traced it in the stock OM-5 II 1.1 program, read from its update file, and checked it against the stock E-M5 III 1.7,
+which works the same way. It is desk research only, with no camera builds. Addresses are OM-5 II 1.1 block0 addresses
+(base `0x60021020`) unless the E-M5 III is named, and they are collected in the
+[address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 13 other cameras. Older form on the TG-7, TG-5 and TG-4. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -415,7 +413,9 @@ OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of the OM-5 II 1.1 and the E-M5 III 1.7, 2026-11-24.
 [^fw2]: Function matching between the E-M5 III 1.7 and OM-5 II 1.1 firmware, 2026-11-24.

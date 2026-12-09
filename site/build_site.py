@@ -2,8 +2,7 @@
 """Build the notes site (MkDocs Material) from a folder that holds docs/.
   pip install -r site/requirements.txt
   python3 -I site/build_site.py . _site      # in the notes repo: the folder with docs/, then the output folder
-Nav order: guides in guides/README.md order, then Features / Hardware / Firmware / Bodies / Reference / Tools in docs/README.md
-order, then any page the README doesn't list. The GitHub Pages workflow (.github/workflows/pages.yml) runs this."""
+Sidebar order: site/nav.yml (groups, subgroups, pages). A published page missing from it goes under More, with a warning. The GitHub Pages workflow (.github/workflows/pages.yml) runs this."""
 import os, re, shutil, subprocess, sys, tempfile, yaml
 exp, out = sys.argv[1:3]
 work = tempfile.mkdtemp(prefix='olysite-'); d = os.path.join(work, 'docs')
@@ -35,22 +34,46 @@ seen = set()
 def take(p):
     if p in seen or not os.path.exists(os.path.join(d, p)): return False
     seen.add(p); return True
-guides = [p for p in ['guides/README.md'] + links('guides/README.md', 'guides/') if take(p)]
-groups = {g: [] for g in ['Features', 'Hardware', 'Firmware', 'Bodies', 'Reference', 'Tools']}
-folder = {'features': 'Features', 'patches': 'Features', 'hardware': 'Hardware', 'firmware': 'Firmware',
-          'bodies': 'Bodies', 'reference': 'Reference', 'tools': 'Tools'}
-for p in links('README.md'):
-    if p.split('/')[0] in folder and take(p): groups[folder[p.split('/')[0]]].append(p)
-for f, g in folder.items():
-    for n in sorted(os.listdir(os.path.join(d, f))) if os.path.isdir(os.path.join(d, f)) else []:
-        if take(f'{f}/{n}'): groups[g].append(f'{f}/{n}')
-nav = [{'Home': 'README.md'}, {'Overview': 'overview.md'}, {'Guides': [{title(p): p} for p in guides]}]
-# Human pages first. Each section's technical sister pages go in one collapsed "Technical notes" group.
-def section(ps):
-    human = [{re.sub(r': technical notes$', '', title(p)): p} for p in ps if not p.endswith('-technical.md')]
-    tech = [{re.sub(r': technical notes$', '', title(p)): p} for p in ps if p.endswith('-technical.md')]
-    return human + ([{'Technical notes': tech}] if tech else [])
-nav += [{g: section(ps)} for g, ps in groups.items() if ps] + [{'Licence': 'LICENSE.md'}]
+# Sidebar: site/nav.yml lists every group, subgroup and page. Titles come from each page's heading.
+navfile = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nav.yml')
+listed = set()
+LABEL = {'README.md': 'Home', 'LICENSE.md': 'Licence'}
+def tree(items):
+    outl = []
+    for it in items:
+        if isinstance(it, str):
+            if it in listed or not os.path.exists(os.path.join(d, it)): continue
+            listed.add(it); outl.append({LABEL.get(it) or title(it): it})
+        else:
+            (name, sub), = it.items(); kids = tree(sub)
+            if kids: outl.append({name: kids})
+    return outl
+nav = tree(yaml.safe_load(open(navfile)))
+more = sorted(os.path.relpath(os.path.join(r, f), d) for r, _, fs in os.walk(d) for f in fs
+              if f.endswith('.md') and os.path.relpath(os.path.join(r, f), d) not in listed
+              and not os.path.relpath(r, d).startswith(('assets', 'includes')))
+if more:
+    print('build_site: pages not in site/nav.yml, put under More:', ', '.join(more), file=sys.stderr)
+    nav.append({'More': [{title(p): p} for p in more]})
+# The front page's docs map lists the same groups as the sidebar, so the two never disagree.
+def mapline(items):
+    return ' · '.join(f'[{t}]({p})' for it in items if not isinstance(next(iter(it.values())), list)
+                      for t, p in it.items() if p not in ('README.md', 'LICENSE.md'))
+home = os.path.join(d, 'README.md'); MARK = '<!-- docs map: build_site.py writes the groups of site/nav.yml here -->'
+if os.path.exists(home) and MARK in open(home).read():
+    parts = []
+    for g in nav:
+        (name, items), = g.items()
+        if name == 'More': continue
+        lines = []
+        top = mapline(items)
+        if top: lines.append(f'- {top}')
+        for it in items:
+            (sn, sub), = it.items()
+            if isinstance(sub, list): lines.append(f'- **{sn}.** {mapline(sub)}')
+        parts.append(f'## {name}\n\n' + '\n'.join(lines) + '\n')
+    text = open(home).read().replace(MARK, '\n'.join(parts))
+    open(home, 'w').write(text)
 cfg = yaml.safe_load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mkdocs.base.yml')))
 here = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(d, 'assets'), exist_ok=True)

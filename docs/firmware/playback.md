@@ -5,22 +5,15 @@
 
 *Last reviewed 2026-12-06.*
 
-Playback is everything the camera does after you press the play button. It shows pictures and movies, zooms in,
-shows the histogram and lets you edit. The edits include JPEG edits, RAW development, rotate, protect and share
-orders. This is the largest part of the firmware by function count. This page describes how it is built in the
-E-M5 III and what changes in the OM-5 II program.
+Playback is everything the camera does after you press the play button. It shows pictures and movies, zooms in, shows
+the histogram and lets you edit, with JPEG edits, RAW development, rotate, protect, share orders and ratings. By function
+count it is the largest part of the firmware. This page describes how it is built in the E-M5 III and what changes in
+the OM-5 II program.
 
-This page covers how the camera shows pictures and movies, and how the in-camera edits work. The edits are JPEG edit,
-RAW development, rotate, protect, share and ratings. The work is desk research with no camera runs. It reads the
-E-M5 III 1.7 block0 and compares it with the OM-5 II 1.1, OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1]
+It is desk research with no camera runs, reading the E-M5 III 1.7 block0 and comparing it with the OM-5 II 1.1,
+OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1] Printing (DPOF and PictBridge) has its own page, [Printing](../features/printing.md).
 
-Printing (DPOF and PictBridge) is on its own page.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
-
-See also: [Printing](../features/printing.md).
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -478,7 +471,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Disassembly of E-M5 III 1.7 and OM-5 II 1.1 block0, strings of OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.
 [^fw2]: Counted in the symbol table's module list, 2026-11-25. Only functions that carry a file name are counted.

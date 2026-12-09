@@ -1,4 +1,4 @@
-# SoC overview
+# Chip overview
 
 <!-- house style -->
 <!-- one page -->
@@ -17,9 +17,7 @@ cores talk to each other and the other processors on the board.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are collected in the
 [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -89,7 +87,7 @@ engine's parameter window and the USB controller, a Synopsys DWC3.[^fw2] All are
 
 The E-M5 II 4.1, PEN-F 3.1 and E-M5 (Mark I) 2.3 firmware give the comparison below.[^fw3][^inf3]
 
-| | E-M5 III (VIII) | E-M5 II, PEN-F (VII) | E-M5 Mark I (VI) |
+| | E-M5 III (VIII) | E-M5 II, PEN-F (VII) | E-M5 (Mark I) (VI) |
 |---|---|---|---|
 | control CPU | MN103 / AM33-2, CPU0-2 | same family, CPU0-2 | MN103 family, CPU0-1 named |
 | peripheral register constants shared with the E-M5 III | (OM-5: 94%) | 21-22% (E-M5 II vs PEN-F: 98%) | 5% |
@@ -100,7 +98,7 @@ The E-M5 II 4.1, PEN-F 3.1 and E-M5 (Mark I) 2.3 firmware give the comparison be
 
 *Three chip generations. Measured in each body's firmware. The chip reading is inferred.*
 
-So the E-M5 II and PEN-F are one chip, a different one from the E-M5 III's, and the E-M5 Mark I is a third.[^inf3] The
+So the E-M5 II and PEN-F are one chip, a different one from the E-M5 III's, and the E-M5 (Mark I) is a third.[^inf3] The
 same address regions hold peripherals on all of them, but which registers sit where mostly changed.[^fw3] The regions
 are in the [Address reference](#address-reference).
 
@@ -383,7 +381,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of each body, 2026-11-05.
 [^cam1]: Seen on our E-M5 III, which ran the OM-5's image jobs 11 and 12.

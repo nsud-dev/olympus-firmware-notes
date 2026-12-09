@@ -5,9 +5,9 @@
 
 *Last reviewed 2026-12-06.*
 
-After the shutter closes, the camera still has work to do. It turns the raw sensor data into a picture. It encodes a
-JPEG or packs a raw file. It writes the photo information (EXIF) into the file. Then it finds a folder and a file name
-and writes the file to the SD card. This page describes that part of the E-M5 III firmware, and how the OM-5 II differs.
+After the shutter closes, the camera still has work to do. It turns the raw sensor data into a picture, encodes a JPEG
+or packs a raw file, and writes the photo information (EXIF) into it. Then it finds a folder and a file name and writes
+the file to the SD card. This page describes that part of the E-M5 III firmware, and how the OM-5 II differs.
 
 In firmware terms this is development, JPEG and raw encoding, the Exchangeable image file format (EXIF) header with
 Olympus's MakerNote, the Design rule for Camera File system (DCF) and FAT file layers, and the SD host. Raw files are
@@ -17,9 +17,7 @@ Everything here was read in the E-M5 III 1.7 firmware and compared with the OM-5
 camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named. They are listed in the
 [address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, amber = a
-correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -539,7 +537,9 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with OM-5 II 1.1 block0. No camera runs.
 [^inf1]: Inferred, not traced to the end, 2026-11-25.

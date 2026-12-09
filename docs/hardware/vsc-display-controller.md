@@ -13,19 +13,16 @@ For the on-screen display (OSD) layers and the live-view frame pointer see [Disp
 
 Everything you see on the rear screen or in the viewfinder passes through this one block last. That makes it the place
 for "view assists" that change only what you see, never the photo. Examples are a red night view, zebra stripes on bright
-areas, an RGB clipping view and peaking colours. The [Summary](#summary) sums up the findings,
-[View assists](#view-assists) lists which assist needs which registers, and [Camera results](#camera-results) says what
-our own display mods showed on the camera. The sections from [Address space](#address-space) to
-[Console commands](#console-commands) are the register-by-register reference.
+areas, an RGB clipping view and peaking colours. [View assists](#view-assists) lists which assist needs which registers,
+[Camera results](#camera-results) says what our own display mods showed on the camera, and the sections from
+[Address space](#address-space) to [Console commands](#console-commands) are the register-by-register reference.
 
 Most of the page is read from the code. The sources are the stock block0 disassembly, with every VSC register access
 listed per function, the firmware's own register name tables, and om-emu's source. Addresses are E-M5 III 1.7 block0
 addresses (base `0x60021020`) unless a body is named. Register offsets (`+0x...`) are per channel. Function and table
 addresses are in the [Address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and TG-7. Not on the E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -551,7 +548,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the stock E-M5 III 1.7 block0, 2026-11-22.
 [^fw2]: Read in the firmware by comparing the register name tables of six block0 images, 2026-11-22.

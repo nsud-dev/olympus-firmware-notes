@@ -6,17 +6,15 @@
 *Last reviewed 2026-12-06.*
 
 Olympus ships firmware updates as one `.BIN` file per camera model. This page explains how that file is put together.
-It covers the blocks inside it, the light obfuscation over each block, the checksum the camera checks, and what each
-block holds on the E-M5 III. The obfuscation is not encryption. This is the first thing you need to understand before
-patching anything. A gentler introduction is the guide [Firmware files and updates](../guides/firmware-file.md).
+It covers the blocks inside it, the light obfuscation over each block (which is not encryption), the checksum the camera
+checks, and what each block holds on the E-M5 III. It is the first thing to understand before patching anything. The
+guide [Firmware files and updates](../guides/firmware-file.md) is a gentler introduction.
 
 Our tool `olyfw.py` lists the blocks, checks the checksums and unpacks the decoded payloads. The public copy only
 reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
 
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-amber = a correction.
+*Other cameras: Also on the E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -138,7 +136,9 @@ E-M5 III 1.7 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-21.

@@ -11,11 +11,10 @@ It looks after wireless (Wi-Fi, Bluetooth, the OI.Share phone app) and one piece
 anyone porting a wireless feature, or the HHHR helper, this is the other half of the camera.
 
 This page covers where the ARM's software lives in the firmware file, which programs run on it and which mailbox
-channels they use. It also covers how the MN103 can start the ARM, including from files on the SD card, how to reach a
-root shell on it, and what it is and isn't fast enough for.
+channels they use. It also covers how the MN103 can start the ARM, even from files on the SD card, how to reach a root
+shell on it, and what it is and isn't fast enough for.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 7 other cameras. Works differently on the OM-3, OM-1 II and OM-1. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -144,7 +143,7 @@ On the MN103 side there are three calls, all through one dispatcher.[^fw1]
 
 Nothing on the E-M5 III uses channel 30.[^fw1]
 
-[Main-to-ARM link](isc-link.md) follows a message down to the rings, locks and
+[ARM link](isc-link.md) follows a message down to the rings, locks and
 interrupts, and has the full channel map and the Wi-Fi and web protocols.
 
 ### Power
@@ -225,6 +224,7 @@ candidate set to swap in.[^fw5][^inf3]
 
 The MN103 side has a Bluetooth handler in both bodies.[^fw5]
 
+
 - E-M5 III, about 3.6 KB. It covers INIT, ADVERTISE, CONNECT and the transfer modes.
 - OM-5, about 12.8 KB. It covers ACC_PAIRING, ACC_REMOCON, ACC_RESTART, ACC_STANDBY, REMOCON and REMOCON_ONLY, a
   button status and a button response.
@@ -250,9 +250,9 @@ A few findings point at features we could build on the ARM side.
 
 ## Further reading
 
-- [Main-to-ARM link](isc-link.md) explains the mailbox in more depth.
+- [ARM link](isc-link.md) explains the mailbox in more depth.
 - [Handheld High Res Shot](../features/hhhr.md) explains where `hhhr` fits.
-- [SoC overview](soc-overview.md) places the ARM among the chip's other processors.
+- [Chip overview](soc-overview.md) places the ARM among the chip's other processors.
 - [Wi-Fi debug shell](../features/wifi-debug-shell.md) is one way into the debug console.
 
 ## Address reference
@@ -312,7 +312,9 @@ E-M5 III 1.7 block0 addresses (MN103 view) unless a body or the ARM view is name
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-24.

@@ -18,8 +18,7 @@ How the main program drives the stabiliser is on [Image stabiliser](stabiliser.m
 Addresses are core 0 addresses (LUKE file offset + `0x40002400`) unless core 1 is named. They are E-M5 III 1.7 unless
 the OM-5 1.2 or OM-5 II 1.1 is named.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the program, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II and E-M1 III. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -507,7 +506,9 @@ LUKE addresses are core 0 addresses unless core 1 is named. Main-program address
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the controller program, 2026-11-23.
 [^inf1]: Inferred, 2026-11-23.

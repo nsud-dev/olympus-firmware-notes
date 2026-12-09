@@ -5,13 +5,12 @@
 
 *Last reviewed 2026-12-06.*
 
-The main chip controls the image sensor over a slow serial link and receives the picture over a fast link. Every
-change of readout mode, exposure time or frame length goes over the slow link as a command.
+The main chip controls the image sensor over a slow serial link and receives the picture over a fast one. Every change
+of readout mode, exposure time or frame length goes over the slow link as a command.
 
-This page covers how the main chip controls the image sensor and receives its frames. It describes the serial command
-unit that writes sensor registers, the fixed and runtime packets the firmware sends, the per-mode packets and readout
-windows, the image receiver, the clocks, and how live view and stills set up the sensor. This is desk research only.
-Nothing here was run on the camera.
+This page describes the serial command unit that writes sensor registers, the fixed and runtime packets the firmware
+sends, the per-mode packets and readout windows, the image receiver, the clocks, and how live view and stills set up the
+sensor. It is desk research only, and nothing here was run on the camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The comparison bodies are the
 OM-5 1.2, the OM-5 II 1.1 and the E-M1 III 1.6.
@@ -20,8 +19,7 @@ See also: [Sensor and calibration](sensor.md) for the mode enum and geometry,
 [Interrupts, timers and DMA](interrupts-timers-dma.md) for lines 4 to 7, and the
 [shooting sequencer](../firmware/shooting-sequencer.md) for the type-7 sensor requests.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -466,7 +464,9 @@ and indexed by `0x60146a09`.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Desk research on the E-M5 III 1.7 program, compared with the OM-5 1.2,
     OM-5 II 1.1 and E-M1 III 1.6 programs.

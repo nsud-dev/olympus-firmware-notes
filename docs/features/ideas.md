@@ -12,10 +12,6 @@ tweaks. Each idea has a first verdict. The full ranked tables, with effort and b
 Most of the cheap ideas reuse what Live ND already proved. The camera can hold several raw frames and average them on
 the image engine with job 11.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
-
 ## Summary
 
 - **Not projects yet.** The ideas come from the camera's hardware, from other camera makers and Magic Lantern, and from
@@ -48,8 +44,8 @@ See also: [The E-M5 III's own jobs 0 to 10](../hardware/image-engine.md#the-e-m5
 
 Others on the list are average-mode multiple exposure, night live view via job 12, motion trails, Live Composite with
 base noise reduction, a handheld night mode (after Handheld High Res, HHHR), 4-shot RGB pixel shift, sensor-shift star tracking (desk study), a raw
-histogram with an exposure-to-the-right (ETTR) hint, sweep panorama and Dual ISO. Sweep panorama exists as names only,
-with no code in any body. Dual ISO is the least feasible.[^inf1]
+histogram with an exposure-to-the-right (ETTR) hint, sweep panorama and Dual ISO. ~~Sweep panorama exists as names only,
+with no code in any body.~~ Sweep panorama has no code in the E-M5 III, OM-5 or OM-5 II, but the E-P7 has the full feature (see [panorama](panorama.md)). Dual ISO is the least feasible.[^inf1]
 
 ## Ideas from newer bodies
 
@@ -138,7 +134,7 @@ Most ideas here reuse Live ND's raw-frame averaging on image-engine job 11.
 
 - The E-M5 II's engine runs the same program format but has no job 11 or Live ND plumbing. So those ideas would need
   the same new port as Live ND there.[^fw3]
-- The E-M5 Mark I has no programs of this format, so they don't apply.[^fw3]
+- The E-M5 (Mark I) has no programs of this format, so they don't apply.[^fw3]
 - Shooting tweaks that are plain settings patches would need their own addresses on each body.[^inf5]
 
 See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
@@ -174,7 +170,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-05.
 [^fw2]: Read in the firmware, 2026-11-06.

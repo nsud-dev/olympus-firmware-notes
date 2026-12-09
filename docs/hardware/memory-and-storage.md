@@ -5,23 +5,21 @@
 
 *Last reviewed 2026-12-06.*
 
-The E-M5 III has two kinds of memory. The flash chip keeps the firmware and the settings when the camera is off.
-The DRAM is the working memory while the camera runs. Each has its own controller inside the main chip. This page
-explains how both controllers work and what that means for safe patching.
+The E-M5 III has two kinds of memory. The flash chip keeps the firmware and the settings while the camera is off, and
+the DRAM is the working memory while it runs. Each has its own controller inside the main chip, and this page explains
+how both work and what that means for safe patching.
 
-This page covers the E-M5 III's DRAM controller and its physical interface (PHY), and the NAND flash controller and its
-driver. The driver part covers error correction (ECC), bad-block remapping, the read, write and erase paths and the
-write guard. The page also covers how the flash stores sit on top of the driver.
+It covers the DRAM controller and its physical interface (PHY), then the NAND flash controller and its driver, with
+error correction (ECC), bad-block remapping, the read, write and erase paths and the write guard, and finally how the
+flash stores sit on top of the driver.
 
-This is desk research. There were no camera runs and no flash writes.[^fw1] One existing flash backup file (`FLF.BIN`,
-made on our camera) was read for the bad-block table.[^cam1]
+This is desk research, with no camera runs and no flash writes.[^fw1] One existing flash backup file (`FLF.BIN`, made on
+our camera) was read for the bad-block table.[^cam1]
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function addresses are in the
 [address reference](#address-reference).
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -409,7 +407,7 @@ CL 11 with CWL 8 is the DDR3-1600 speed grade, run at 1536 MT/s. Two 16-bit chan
 4-Gbit x16 dies. Whether they are 1.35 V DDR3L is not visible in the code.[^inf1] It is not LPDDR4, which uses burst 16
 as on the OM-1.
 
-See also: [SoC overview](soc-overview.md#memory).
+See also: [Chip overview](soc-overview.md#memory).
 
 ## Serial NOR
 
@@ -528,7 +526,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with the OM-5 II 1.1 program.
 [^fw2]: Read in the boot area of a flash backup made on our E-M5 III, 2026-11-25.

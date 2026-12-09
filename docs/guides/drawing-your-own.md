@@ -2,6 +2,8 @@
 
 <!-- house style -->
 
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
+
 ## Key points
 
 - The firmware's own drawing calls put boxes, lines, pictures and text on the rear screen, and a touch can be answered the same way.
@@ -298,7 +300,7 @@ from your own code is safe on the camera. Both need a camera run.
 
 *Each step checked on other bodies.*
 
-## Credit
+## Credits
 
 The emulator is om-emu, by the om-emu contributors (MIT licence). Its notes on the OM-1's text, touch and display paths gave us the names and
 the shape of the text and touch calls, which we then found on the E-M5 III. The picture format and the palette
@@ -308,6 +310,6 @@ lessons come from our looks editor work.
 
 - [Drawing on the GUI layers](../hardware/osd-drawing.md) has the reference notes behind every section.
 - [Drawing to the screen](drawing-to-the-screen.md) explains the hardware these calls drive.
-- [Vector GPU](vector-gpu.md) covers smooth shapes on the c3d layer.
+- [Using the vector GPU](vector-gpu.md) covers smooth shapes on the c3d layer.
 - [Graphics pipeline](../hardware/graphics-pipeline.md) describes the whole display path.
 

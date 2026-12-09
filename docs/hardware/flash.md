@@ -7,18 +7,17 @@
 
 The E-M5 III has no built-in flash. It ships with a small clip-on flash, the FL-LM3, and takes larger flashes on the
 hot shoe. This page explains how the program talks to a flash, measures the flash light and fires it in time with the
-shutter. The flash code is called "strobe" (STB) in the firmware. It has its own tasks for the flash sequence, charging
-and the hot-shoe link, and a small timing block in the main chip that fires the flash.
+shutter. In the firmware the flash code is called "strobe" (STB), with its own tasks for the flash sequence, charging
+and the hot shoe link, and a small timing block in the main chip that fires the flash.
 
-This page covers how the E-M5 III 1.7 drives a flash. It describes the strobe (STB) modules and tasks, the flash timing
-block and its interrupt, the hot-shoe serial link, through-the-lens (TTL) pre-flash metering, the light-value
-calculation, wireless RC flash, the sync sources tied to the shutter, flash firmware update over the shoe and the
-`stbd` and `stb` debug shell. It also notes where the OM-5 II 1.1 program has the same code.
+It covers the strobe modules and tasks, the timing block and its interrupt, the hot shoe serial link, through-the-lens
+(TTL) pre-flash metering, the light-value calculation, wireless RC flash, the sync sources tied to the shutter, flash
+firmware update over the shoe and the `stbd` and `stb` debug shell, with notes on where the OM-5 II 1.1 program has the
+same code.
 
-Everything here was read in the firmware. Nothing has been run on the camera yet.[^fw1]
+Most of it was read in the firmware.[^fw1]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -40,7 +39,7 @@ The flash system has three tasks, a timing block and a serial channel. The secti
 |---|---|
 | Flash sequence task (STB_SEQ) | runs the flash part of each shot: pre-flash metering, the power calculation, the main flash, RC commands |
 | Charge task (STB_CHARGE) | starts, pauses and stops charging |
-| Hot-shoe task (STB_EXTERNAL) | detects what is on the shoe, sends commands, reads its information |
+| Hot shoe task (STB_EXTERNAL) | detects what is on the shoe, sends commands, reads its information |
 | Flash timing block | hardware that times the flash pulses and signals the end with an interrupt |
 | Serial channel 13 | the data link to the flash on the hot shoe |
 
@@ -266,7 +265,9 @@ CHR.[^fw1]
 
 ### Flash firmware update
 
-`stb_ext_firmup.c` updates a flash's firmware over the shoe.[^fw1]
+`stb_ext_firmup.c` updates a flash's firmware over the shoe.[^fw1] The full packet set (commands `d0`-`d8`, framing
+`55 cmd 55 aa`, 128-byte chunks with an echo check, retries and ABORT) is on
+[lens and flash firmware updates](../firmware/accessory-updates.md#flash-transfer).
 
 1. It sends a header with the maker, firmware, id, hardware, minor, major, extension, start address and size.
 2. It sends START, then START TRANSMIT.
@@ -399,7 +400,7 @@ write to it, so they are not safe to try.
 
 ## In the OM-5 II program
 
-The OM-5 II uses the same flash code, timing block and hot-shoe link as the E-M5 III. It adds two things. Its
+The OM-5 II uses the same flash code, timing block and hot shoe link as the E-M5 III. It adds two things. Its
 pre-flash metering can ignore areas that are already too bright, and its shoe microphone support adds recording
 commands.[^fw4]
 
@@ -407,7 +408,6 @@ We have seen the flash side of this on the camera. Our test firmware is based on
 the FL-LM3 did not fire on our E-M5 III. The shoe power code is the same in both programs. The difference is the
 boot-time pin set-up. The OM-5 II sets the shoe's two power pins and one control pin the way it sets unused pads, so the
 shoe never gets power. With those three pins set up the E-M5 III way, the FL-LM3 fires. It now works first time.[^fw5][^cam1]
-
 
 
 ## Open questions
@@ -498,7 +498,7 @@ base in its expanded block0.
 | `stbd gior` list | `0x601e3388` |
 | `stb ext` command table | `0x614519f7` |
 
-*Hot-shoe link.*
+*Hot shoe link.*
 
 | item | E-M5 III | OM-5 II |
 |---|---|---|
@@ -528,7 +528,9 @@ base in its expanded block0.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, desk research 2026-11-25. No camera runs.
 [^fw2]: Read in the firmware, 2026-11-25, in a follow-up pass.

@@ -2,9 +2,9 @@
 
 <!-- house style -->
 
-*Guide 18 · E-M5 III firmware 1.7. New to these guides? Read
-[Before you start](before-you-start.md) and [Live view](live-view.md) first. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) and [Live view](live-view.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 16 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -20,7 +20,7 @@ small vector-graphics processor (GPU). The second half follows the Color and Mon
 
 We are on firm ground with the GUI layers. We have added screens, pictures and sliders, and they work on the camera.
 For the c3d layer we know how to start it, feed it and get its picture on screen, but so far we have only run existing
-renderers through it. The [Vector GPU](vector-gpu.md) guide covers the GPU itself.
+renderers through it. The [Using the vector GPU](vector-gpu.md) guide covers the GPU itself.
 
 ## Overview
 
@@ -286,7 +286,7 @@ Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor]
 ## Further reading
 
 - [Graphics pipeline](../hardware/graphics-pipeline.md) has the reference notes behind every section.
-- [Vector GPU](vector-gpu.md) covers the c3d layer's processor in depth.
+- [Using the vector GPU](vector-gpu.md) covers the c3d layer's processor in depth.
 - [Drawing your own graphics](drawing-your-own.md) shows how to draw boxes, text and pictures on the GUI layers.
 - [Profile editor](../features/pen-f-profiles.md#on-camera-editor) describes the editors built in section 8.
 

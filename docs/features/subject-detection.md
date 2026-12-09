@@ -1,4 +1,4 @@
-# Subject detection research
+# Subject detection
 
 <!-- house style -->
 <!-- one page -->
@@ -6,17 +6,14 @@
 *Last reviewed 2026-12-06.*
 
 This page describes how Olympus and OM System cameras find birds, animals and vehicles, and our research into doing the
-same on the E-M5 III. The research is in progress. The engine program and the bird model run on our E-M5 III, using
-test firmware. Autofocus on a detected subject works in tests, but it is not finished.
+same on the E-M5 III 1.7. The research is in progress. The engine program and the bird model run on our E-M5 III using
+test firmware, and autofocus on a detected subject works in tests, but it isn't finished.
 
-This page covers our research into deep-learning subject detection on the E-M5 III 1.7. We wrote two components of our
-own. One is an image-engine network program, the "NN player". The other is a detection model with its training
-pipeline. We benchmarked both against the E-M1X 2.4 detection job. No Olympus or OM System code or weights are part of
-either component.
+We wrote two components of our own, an image-engine network program (the "NN player") and a detection model with its
+training pipeline, and benchmarked both against the E-M1X 2.4 detection job. No Olympus or OM System code or weights are
+part of either.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = measured on our E-M5 III using test firmware,
-blue = read in the firmware or our own code, grey = inferred.
+*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -46,7 +43,7 @@ arithmetic, so each camera generation found a different place to run it.
 
 *How each body generation runs detection.[^fw1]*
 
-See also: [SoC overview](../hardware/soc-overview.md) and [body comparison](../bodies/comparison.md).
+See also: [Chip overview](../hardware/soc-overview.md) and [body comparison](../bodies/comparison.md).
 
 The E-M1X gives detection a whole spare chip. The E-M5 III has one chip of the same kind, so the open question was
 whether one chip can run live view and the network on the same engine.
@@ -297,14 +294,16 @@ Four items are still open. The table gives the state of each.
 ## Further reading
 
 - [Face and subject AF options](af-detect.md)
-- [Network engine program](nn-engine-program.md)
+- [Neural network player](nn-engine-program.md)
 - [Model training](model-training.md)
 - [Image engine](../hardware/image-engine.md)
-- [SoC overview](../hardware/soc-overview.md)
+- [Chip overview](../hardware/soc-overview.md)
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of each body, 2026-11-24 to 2026-11-26.
 [^fw2]: Read in our own code and measured in our PC tests, 2026-11-24 to 2026-11-27.

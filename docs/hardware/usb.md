@@ -7,16 +7,14 @@
 
 This page covers the camera's USB hardware and the USB modes it can present to a computer, such as storage, Media
 Transfer Protocol (MTP) and remote control. It matters mainly for the webcam work. The OM-5 can act as a USB webcam
-through the USB Video Class (UVC). The E-M5 III can't, and this page records what its USB side has and lacks. The USB
-side is studied read-only. We don't build changes to it.
+through the USB Video Class (UVC). The E-M5 III can't, and this page records what its USB side has and lacks. We only
+study the USB side, and we don't build changes to it.
 
 A USB device reports a vendor ID (VID) and a product ID (PID) so the computer knows what it is. Olympus's VID is
 `0x07b4`, and each USB mode has its own PID.[^cam1] Tethering uses the Picture Transfer Protocol (PTP), which works
 through numbered operations. The firmware calls its USB personality classes TPC.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -142,7 +140,9 @@ E-M5 III 1.7 addresses. Functions are block0 addresses (base `0x60021020`).
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-05.

@@ -2,9 +2,9 @@
 
 <!-- house style -->
 
-*Guide 14 · E-M5 III firmware 1.7. New to these guides? Read
-[Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first. Open questions:
-research gaps.*
+*New to these guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first.*
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Key points
 
@@ -252,7 +252,7 @@ Sources: [memory map: frame pools](../hardware/memory-map.md#frame-pools), [disp
 
 ## 8. Free space
 
-The program is loaded into RAM in sections (see [Boot](boot.md)), and each section is followed by unused space, filled
+The program is loaded into RAM in sections (see [Boot, a walk-through](boot.md)), and each section is followed by unused space, filled
 with 0xff in the firmware file. That space is where our code goes. The loader copies each section up to an end address
 written into its code, so raising that one number makes the space after a section load with it.
 

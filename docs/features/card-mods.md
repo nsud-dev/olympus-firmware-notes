@@ -6,21 +6,17 @@
 *Last reviewed 2026-12-06.*
 
 A card mod is a small piece of our own code that lives as a file on the SD card. The camera loads it at start-up, and
-a row in the camera's own menu turns it on or off. This changed how we test features on our own camera. Before, every
-change meant flashing the whole firmware again. Now the camera is flashed once with a loader, and after that each test
-feature is a file on the card. This page is research notes, not a download.
+a row in the camera's own menu turns it on or off. It changed how we test features on our own camera. Every change used
+to mean flashing the whole firmware again, but now the camera is flashed once with a loader and each test feature after
+that is just a file on the card. This page is research notes, not a download.
 
-The page is also the reference for writing mods against our E-M5 III 1.7 card mod loader. It covers the card layout, the
-module file, the entry contract, the loader's API table, the patch helper, the on/off table, the shared tick and mods
-written in C. The guide [Writing a card mod](../guides/writing-a-card-mod.md) walks through making one. The method
+It is also the reference for writing mods against our E-M5 III 1.7 card mod loader, covering the card layout, the module
+file, the entry contract, the loader's API table, the patch helper, the on/off table, the shared tick and mods written
+in C. The guide [Writing a card mod](../guides/writing-a-card-mod.md) walks through making one. The method
 behind the loader is technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
 
 The loader is version L5, with API version 4. It is flashed once as part of a test firmware. After that each mod is a
 file on the card. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`).
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
 
 ## Summary
 
@@ -281,7 +277,7 @@ in the record.[^fw1][^emu1]
 Mods can also be written in C with our C kit. The output has the same header, fixed slot and entry contract as an
 assembly mod. A C hook goes through the patch helper. A generated trampoline saves every register, calls the C function
 with a pointer to the saved registers, and returns through the displaced instructions. The C builder so far targets
-another test firmware, and a stock E-M5 III 1.7 target is built and has run in om-emu, not yet on a camera. See [C programs on the camera](c-kit.md).[^fw2][^emu2]
+another test firmware, and a stock E-M5 III 1.7 target is built and has run in om-emu, not yet on a camera. See [C mod kit](c-kit.md).[^fw2][^emu2]
 
 ## Examples
 
@@ -298,7 +294,7 @@ show each part of the interface.
 
 *Example mods. FSTK and ALNS are verified on E-M5 III.[^cam1]*
 
-The full list, with what each mod does and its state, is on [Mods we have built](mods-catalogue.md).
+The full list, with what each mod does and its state, is on [Mod catalogue](mods-catalogue.md).
 
 ## Limits
 
@@ -316,7 +312,7 @@ reload.
 - **A mod that patches below a safe range is marked.** Those rows are listed last with a "!" so it is clear they reach
   deeper into the firmware than the rest.
 
-## Credit
+## Credits
 
 The card-loader pattern comes from OMKit by necrostaz, which has run this way on the OM-5 II since October 2026. Some
 of the safety ideas come from fenykl by atx. Keeping mod settings in the tail of the camera's own settings image
@@ -325,8 +321,8 @@ follows the Caduceus E-P7 and OM-3 projects.
 ## Further reading
 
 - [Writing a card mod](../guides/writing-a-card-mod.md) shows how to make one.
-- [Mods we have built](mods-catalogue.md) lists every mod so far and how far each has got.
-- [Doom on the camera](doom.md) is the largest program the loader has run.
+- [Mod catalogue](mods-catalogue.md) lists every mod so far and how far each has got.
+- [Doom](doom.md) is the largest program the loader has run.
 - [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card), section 21, has the loader's method and its pitfalls.
 - [Saved settings and menu rows](saved-settings-and-menu-rows.md) explains the menu letter and how the rows are added.
 - [Memory map](../hardware/memory-map.md) shows where the loader and the mods live.
@@ -349,14 +345,16 @@ follows the Caduceus E-P7 and OM-3 projects.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in our loader's source and checked against the E-M5 III 1.7 firmware, 2026-11-21 to 2026-11-22.
 [^fw2]: Read in our C kit's source, 2026-12-05.
 [^cam1]: Verified on E-M5 III, loader running on our camera since 2026-11-22.
 [^emu1]: Seen in om-emu, 2026-11-22, with a tick test module.
 [^emu2]: Seen in om-emu, 2026-12-05. A C port of a logging mod and a C hook test both ran. Neither has run on a camera yet.
-[^ext1]: OMKit by necrostaz, the card-loader pattern on the OM-5 II. Credited on [Card mods](#credit).
+[^ext1]: OMKit by necrostaz, the card-loader pattern on the OM-5 II. Credited on [Card mods](#credits).
 [^inf1]: Inferred, 2026-11-22.
 [^cam2]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06. Our test firmware is based on the OM-5 II software.
 [^emu3]: Screens from om-emu, 2026-12-06, with the loader on our test firmware.

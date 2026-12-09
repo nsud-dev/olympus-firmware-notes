@@ -1,12 +1,13 @@
-# Firmware history, 2007 to 2025
+# Firmware history
 
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-07.*
 
 This page tells the history of the cameras' firmware from the inside. We read the last firmware of 64 Olympus and OM
-System cameras, from the 2007 E-System bodies to the OM-5 II, and compared how their code is built. The E-M5 III turns
+System cameras, from the 2007 E-System bodies to the OM-5 II, and compared how their code is built. Three older bodies
+from 2004 to 2006 come from archived copies of their updates. The E-M5 III turns
 out to carry code from more than a decade of cameras, and knowing where a part came from often explains why it looks
 the way it does.
 
@@ -15,14 +16,10 @@ source framework eras, the first appearance of feature names, toolchain hints an
 [Firmware source lineage](lineage.md), whose 25-body function families it reuses. All of it
 is a desk reading of firmware files. Nothing was run on a camera.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
-
 ## Summary
 
-- **One instruction set since 2007.** Every interchangeable-lens body since the E-410 runs its main program on MN103
-  (AM33-class) code. The 2010 to 2011 waterproof compacts µTOUGH-6020, µTOUGH-8010 and TG-310 are MIPS with ThreadX,
+- **One instruction set since 2004.** Every interchangeable-lens body from the E-300 (2004) on runs its main program on
+  MN103 (AM33-class) code. The E-1 of 2003 is the only earlier one, and its firmware has not survived.[^fw2] The 2010 to 2011 waterproof compacts µTOUGH-6020, µTOUGH-8010 and TG-310 are MIPS with ThreadX,
   and the TG-1 adds an Xtensa ThreadX part to its MN103 program.[^fw1]
 - **The C++ framework began in a compact.** The component framework that the E-M5 III runs (`Cap*`, `Cmp*`, `OlyHfw*`
   source files) first appears in the XZ-1 (January 2011), then the E-P3 (June 2011). The E-M1 (2013) took the source
@@ -71,6 +68,7 @@ exceptions are a few waterproof compacts of 2010 and 2011. This table gives the 
 
 | bodies | main program | evidence |
 |---|---|---|
+| E-300, E-500, E-330 | MN103 | block 0 starts with an MN103 `jmp`, clean MN103 frame and call chain[^fw2] |
 | E-410, E-510, E-3, E-520, E-30, E-5 | MN103 | block 0 starts with an MN103 `jmp`, MN103 return density |
 | E-P1, E-P2, E-PL1, E-PL1s, E-PL2 | MN103 | same, µITRON strings from the E-P2 on |
 | XZ-1, E-P3, E-PL3, E-PM1 and every PEN, OM-D and OM System body after | MN103 | function lineage and base scan |
@@ -182,7 +180,7 @@ The earliest body, in launch order, whose last firmware carries two or more dist
 | Pro Capture names | E-PL5 (2012) | `PRO_CAPTURE` | no, dormant 2018 code |
 | High-speed movie | TG-630 (2013) | `HighSpeedMovie` | yes |
 | Peaking | E-P5 (2013) | `PEAKING_COLOR` | yes |
-| Colour Creator | E-M1 (2013) | `COLORTONE_COLOR_CREATOR` | the E-P5 had it under other names |
+| Color Creator | E-M1 (2013) | `COLORTONE_COLOR_CREATOR` | the E-P5 had it under other names |
 | Focus bracketing, focus stacking | E-M1 | `FOCUS_BKT`, `FOCUS_STACKING` | added by E-M1 firmware updates |
 | High Res Shot | E-M1 | `PixShiftSrEnd` | dormant, the feature shipped on the E-M5 II |
 | Microscope mode | TG-4 (2015) | `MODE_EXPOSE_SUPER_MACRO_MICROSCOPE` | yes |
@@ -211,8 +209,9 @@ say about the compilers behind each generation.
 - Loop instructions (`setlb` and `Lcc`) rise from about 7 per 1,000 instructions in the E-M5 (Mark I) line to 9 to 10.6
   in the E-M1 II and later bodies. Frame-saving `calls` drop from about 9 to 7 per 1,000 over the same step. Both point
   to a compiler or option change with the 2016 generation.[^inf1]
-- IBM Rational Rhapsody's framework (`rhapsody/oxf`) is in every MN103 body from the E-M1 and E-PL7 on. The MIPS compacts
-  used Rhapsody's `OMReactive` already in 2010.[^fw1]
+- IBM Rational Rhapsody's framework arrives with the XZ-1 (2011) and, among interchangeable-lens bodies, the E-P3
+  generation of 2011. μITRON arrived two years earlier, with the E-P2 (2009). The MIPS compacts used Rhapsody's `OMReactive` already in 2010.[^fw1] The 2004 to
+  2006 E-System bodies have neither μITRON nor Rhapsody. They use a smaller kernel with processes, queues and events.[^fw1]
 
 ## Third-party code
 
@@ -262,13 +261,17 @@ manufacturer's update server.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the last firmware of 64 Olympus and OM System bodies, from the manufacturer's update server, 2026-12-04 to 2026-12-06. Function families from the 25-body run of 2026-12-04.
+[^fw2]: Read in web-archive copies of the E-300, E-500 and E-330 updates, 2026-12-07. No copy of the E-1's firmware was found.
 [^ext1]: Public announcement dates, checked 2026-12-06.
 [^inf1]: Inferred, 2026-12-06.
 
 ## History
 
 - Old E-System block 0s were first thought to be packed. They are dense MN103 code with few strings.
+- 2026-12-07: archived E-300, E-500 and E-330 firmware showed MN103 back to 2004. The title changed from "2007 to 2025".
 

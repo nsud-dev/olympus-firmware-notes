@@ -1,4 +1,4 @@
-# c3d vector GPU
+# Vector GPU
 
 <!-- house style -->
 <!-- one page -->
@@ -9,19 +9,17 @@ The camera has a second drawing engine besides the 2D on-screen display (OSD) en
 Digital Media Professionals (DMP), core name **SMAPH-F**, driven through DMP's **OpenVG 1.1 and EGL** library. Only the
 colour-wheel editors use it: Color Creator, and the Color and Mono Profile editors we added.
 
-It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen. The whole driver, from the GUI's request down to the GPU's registers, is already in the firmware and can be
-reused. This page goes from the GUI's request down to the GPU's registers and back up to the screen. It ends with how to
-draw our own, in om-emu and with raw command lists. The overview of both engines is on
+It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen, because the whole driver
+is already in the firmware and can be reused. This page follows a drawing from the GUI's request down to the GPU's
+registers and back up to the screen, and ends with how to draw our own, in om-emu and with raw command lists. The overview of both engines is on
 [Graphics pipeline](graphics-pipeline.md). The how-to view is the guide
 [Drawing to the screen](../guides/drawing-to-the-screen.md), and the three ways to use the GPU are in the guide
-[Vector GPU](../guides/vector-gpu.md).
+[Using the vector GPU](../guides/vector-gpu.md).
 
 Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by what it does, and the
 [address reference](#address-reference) gives its address.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -911,7 +909,7 @@ This is the plan, not yet run.[^inf1]
 5. **Check on the camera.** Draw into the TG surface and read it back with `file memdump` before showing it. Not yet
    run.
 
-## Other bodies
+## Other cameras
 
 The same library position and table were found in each body named below, by a table scan of each block0 (expanded
 images for compressed bodies).[^fw1]
@@ -1116,7 +1114,9 @@ vgDrawPath `0x611bc4f3` is called as `0x611bc4f8` and vgClear `0x611bc2d3` as `0
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-21.
 [^fw2]: Read in the firmware.

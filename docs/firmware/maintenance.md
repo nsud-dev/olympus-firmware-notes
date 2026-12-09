@@ -10,14 +10,11 @@ a short fault history and a few counters. This is the data a service centre work
 camera's health. It is also data that a careless write could damage, so it is worth knowing where it is and what
 touches it.
 
-This page covers the service side of the firmware. That is where the camera keeps its factory data, pixel-defect
-maps, fault (damage) history and counters, and how faults are recorded. It also covers the self-adjust, pixel-mapping
-and life-test modules. The work is desk research with no camera runs and no flash writes.[^fw1] A read-only tool,
-`health.py`, reads out every store below from a flash dump.
+This page covers where the firmware keeps that data, how faults are recorded, and the self-adjust, pixel-mapping and
+life-test modules. It is desk research with no camera runs and no flash writes.[^fw1] A read-only tool, `health.py`,
+reads out every store below from a flash dump.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -428,7 +425,7 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 | item | address |
 |---|---|
 | report region (OM-5 II) | `0x60024485` |
-| damage flag (OM-5 II and OM-5 only. The E-M5 III uses the same word as a standby wake-ignore mask, see [sleep](sleep-and-power-off.md#other-bodies)) | `0x8ff001a0` |
+| damage flag (OM-5 II and OM-5 only. The E-M5 III uses the same word as a standby wake-ignore mask, see [sleep](sleep-and-power-off.md#other-cameras)) | `0x8ff001a0` |
 | code list, 343 codes (OM-5 II) | `0x601f5284` |
 | exception list, 291 codes (OM-5 II) | `0x601f5534` |
 | settings registry (OM-5 II) | `0x600a0668` |
@@ -451,7 +448,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25.
 [^fw2]: Read in the firmware, partly inferred, 2026-11-25.

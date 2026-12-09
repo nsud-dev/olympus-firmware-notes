@@ -11,19 +11,17 @@ colour with no idea what a bird or a car looks like. Anyone who wants to improve
 into it, needs to know where each of these parts decides what.
 
 This page explains how the autofocus (AF) system and continuous AF with tracking (C-AF+TR) work in the OM-5 II 1.1
-program, read from its update file, with notes on the stock E-M5 III 1.7. It then explains where C-AF with tracking is
-likely to go wrong. It is desk research only, with no camera builds. Nothing on this page has been tested on the camera
-yet. Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named. They are collected in
-the [address reference](#address-reference).
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: blue = read in the firmware, grey = inferred, amber = a
-correction.
+program, read from its update file, with notes on the stock E-M5 III 1.7, and then where C-AF with tracking is likely to
+go wrong. It is desk research only, so nothing here has been tested on a camera yet. Addresses are OM-5 II 1.1 block0
+addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in the
+[address reference](#address-reference).
 
 Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order),
-[subject detection](af-detect.md), [SoC overview](../hardware/soc-overview.md) ("Why AF ignores
+[subject detection](af-detect.md), [Chip overview](../hardware/soc-overview.md) ("Why AF ignores
 the DL target"), [shooting sequencer](../firmware/shooting-sequencer.md), [Starry Sky AF](starry-sky-af.md)
 and [lineage](../bodies/lineage.md) (OM-5 II emptied setters).
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -217,7 +215,7 @@ C-AF start and restart ask the DL branch first.[^fw1]
     - So in the OM-5 II program a tracker body or part result cannot move the AF point. Only plain tracking (kind 4)
       can.
 
-See also: [lineage](../bodies/lineage.md) and [SoC overview](../hardware/soc-overview.md).
+See also: [lineage](../bodies/lineage.md) and [Chip overview](../hardware/soc-overview.md).
 
 ## The two AF gates
 
@@ -387,7 +385,7 @@ The tracker has an input for subject-detection results. It is a lead for our sub
 *Layout of the subject list, read in the firmware. That the eleventh byte of a part is a score is inferred.[^inf1]*
 
 - The three parts match the network's three outputs (body, head, eye).[^inf1] This is inferred from the bird net. See
-  also: [SoC overview](../hardware/soc-overview.md). The coordinate scale is not traced yet.
+  also: [Chip overview](../hardware/soc-overview.md). The coordinate scale is not traced yet.
 - **State bytes.** A valid byte of 0 makes the reader return 2 (no data). A ready byte is 1 when results are ready, and
   0 makes the reader return 3. A selected-record byte holds 0 to 7, or 255 for none.[^fw1]
 - **Writer.** The MDET_DL result handler builds the list from the network decode arrays. It then calls the
@@ -587,7 +585,7 @@ Ranked, most promising first.
 ## Further reading
 
 - [Face and eye detection](face-detect.md) covers the face detector and how AF chooses a face.
-- [Subject detection research](subject-detection.md) covers the network side, and [Face and subject AF options](af-detect.md) sorts the features by body.
+- [Subject detection](subject-detection.md) covers the network side, and [Face and subject AF options](af-detect.md) sorts the features by body.
 - [Motion search unit](../hardware/motion-unit.md) describes the motion search hardware.
 - [Starry Sky AF](starry-sky-af.md) uses the same contrast code.
 
@@ -801,7 +799,9 @@ OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III or E-M1X is
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware of the OM-5 II 1.1, the stock E-M5 III 1.7 and, where named, the E-M1X, 2026-11-25.
 [^fw2]: Function matching between the OM-5 II, OM-5, E-M1 III, E-M5 III and E-M1X firmware, 2026-11-25.

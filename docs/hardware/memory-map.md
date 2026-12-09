@@ -6,11 +6,9 @@
 *Last reviewed 2026-12-06.*
 
 This page is a guide to where things are in the E-M5 III's flash and RAM. It covers how much memory each camera has,
-how the 128 MB flash chip is divided and the RAM regions that matter when patching. It also covers how the camera hands
-out frame buffers ("frame pools") and which spare regions we use for our own code. The gentler introduction is the
-guide [Frame pools and memory](../guides/frame-pools-and-memory.md).
-
-A few terms used below:
+how the 128 MB flash chip is divided, the RAM regions that matter when patching, how the camera hands out frame buffers
+("frame pools") and which spare regions we use for our own code. The guide
+[Frame pools and memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
 
 - **Flash** holds the firmware permanently. **RAM** (DRAM) is the working memory, about 1 GB on this camera.
 - **Cached and uncached.** The same RAM is visible at two addresses. `0x6xxxxxxx` is the cached view and `0xaxxxxxxx`
@@ -19,9 +17,7 @@ A few terms used below:
   [boot](../firmware/boot-and-sections.md)).
 - **Slack** is unused space (`0xff` bytes) after the end of a section. We use it for our own code.[^fw1]
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred or seen in an emulator.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -124,7 +120,7 @@ that explain each one.
 | `0x62000000` and up | RAM globals (the Ghidra RAM block, size assumed) |
 | `0x62fe0000` (+128 KB) | memory shared with the ARM (ISC) |
 | `0x8ff00c00` | ISC control blocks |
-| `0x8fe00000`-`0x8fe0003f` | 64 cross-core lock bits (`bset`/`bclr`) ([SoC overview](soc-overview.md#communication-between-cores)) |
+| `0x8fe00000`-`0x8fe0003f` | 64 cross-core lock bits (`bset`/`bclr`) ([Chip overview](soc-overview.md#communication-between-cores)) |
 | `0x99200400` / `0x99300400` / `0x99b00400` | inter-core interrupt (doorbell) registers of CPU0 / CPU1 / CPU2 |
 | `0x9ba00000`-`0x9ba004c0` | shutter (MECHA) block, used only by the mec driver `0x600e0000`-`0x600ef000`[^fw2] ([shutter](shutter.md#the-hardware-block)) |
 | `0x99000000` / `0x9a300000` | SD host port 0 (card slot, UHS-II link `+0x2200`, PHY `+0x6000`) / port 1 (Wi-Fi SDIO). DMA `+0x0`, SD core `+0x2000`[^fw2] ([still image back end](../firmware/still-backend.md#sd-host)) |
@@ -146,6 +142,7 @@ that explain each one.
 | `0xa411f540`-`0xa4277140` | the camera's own image-engine job programs 0-10 |
 | `0xa4277140`-`0xa42bf540` | 296 KB with no code references (a candidate home for donor job programs) |
 | `0xa07b4800`-`0xa07b6000` | Live ND's "M" block (uncached view of section-4 slack) |
+| `0xa3091000`-`0xa37f3328`, `0xa3801000`-`0xa3faef98` | screen resources copied from flash at start-up, bank 0 and bank 1 (bank pick `0x60166e3d`). Free between them: 55 KB only. OM-5 1.2: bank 0 ends `0xa3663898`, bank 1 from `0xa3791000`, free 1.2 MB between[^emu4] |
 
 *RAM regions and hardware blocks of the E-M5 III.*
 
@@ -261,7 +258,7 @@ slack, raise that section's end constant in the loader switch.[^cam1] The consta
 | `0x61500000`-`0x61a00000` | about 5 MB RAM | **mod RAM window**: card mods loaded by the mod loader, 256 KB or 64 KB per mod. Checked free on the camera (sampled every 4 KB, all `0xff` and unchanged after 5 minutes)[^cam6]. `0x61600000`-`0x6163ffff` left unused (GUI busy word `0x61600ba0` inside it) | see below |
 | flash gap block0 to block1 (≤ 2 MB) | | none | unverified |
 | `0x6022d800`-`0x6022e800` (after the stock section-1 end) | 4 KB | **mod loader base** (hook stub, MODLOAD task, loader, API table `0x6022d800`-`0x6022dfd8`, runtime words `0x6022e7f0`-`0x6022e800` written through `0xa022e7f0`). Section-1 end `0x60045ddd` raised `0x6022d800` to `0x6022e800`[^fw12]. Runs on the camera[^cam6] | loaded with section 1 once raised. No stock references into it (listing search) |
-| `0x6022e800`-`0x60250000` (after the section-1 end, before the data at `0x60250000`) | 134 KB | none | `0xff`, not loaded. One `fc` immediate `0x60d42cd5` to `0x60243980` to rule out first[^fw10] |
+| `0x6022e800`-`0x60250000` (after the section-1 end, before the data at `0x60250000`) | 134 KB | none | `0xff`, not loaded. One `fc` immediate `0x60d42cd5` to `0x60243980` to rule out first[^fw10]. The C kit (repo:c-modkit PR 8, 2026-12-08 [code]) uses `0x6022e800`-`0x60238000` for its Mods pages and file listing, section-1 end raised to `0x60238000`, not camera-run |
 | `0x605d4000`-`0x605da800` (after the section-3 end, end immediate at `0x60045e1d`) | 26 KB | **native menu rows** `0x605d4000`-`0x605da000`: Live ND menu code and tables (section-3 end raised to `0x605da000`, camera-proven[^cam2]). `0x605da000`-`0x605da800` free[^fw8] | `0xff`, only reference is the end constant[^fw10] |
 | `0x60bef800`-`0x60c17000` (after the section-5 end, `0x60045df5`) | 158 KB | none | `0xff`. One `fc` hit `0x6136f60b` to `0xa0bf8c9d`, probably chance[^fw10] |
 | `0x61124000`-`0x61125000` (after the section-6 end, `0x60045dfd`) | 4 KB | none | `0xff`, only the end constant refers to it[^fw10] |
@@ -376,7 +373,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-25.
@@ -399,6 +398,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 [^emu1]: Seen in om-emu, 2026-11-21.
 [^emu2]: Seen in om-emu, 2026-11-22.
 [^emu3]: Seen in om-emu.
+[^emu4]: Seen in om-emu RAM dumps of stock firmware, 2026-12-09, five languages.
 [^inf1]: Inferred. We have no teardown.
 [^inf2]: Inferred from typical SLC datasheets, not from this chip.
 [^inf3]: Inferred, 2026-11-24.

@@ -5,9 +5,9 @@
 
 *Last reviewed 2026-12-06.*
 
-When you press the shutter, a "shooting sequencer" in the main program steps through a series of states. They are
-standby, preparing, taking the exposure, developing and saving. This page describes that state machine and how it
-decides which path a shot takes. It also covers how the high-speed burst path streams frames, where the exposure
+When you press the shutter, a "shooting sequencer" in the main program steps through a series of states: standby,
+preparing, taking the exposure, developing and saving. This page describes that state machine and how it decides which
+path a shot takes. It also covers how the high-speed burst path streams frames, where the exposure
 settings for a shot are kept, and how the sequencer asks the sensor to change mode.
 
 It is the part of the firmware Live ND hooks into, so most of what is known here came from that work. For a gentler
@@ -20,9 +20,7 @@ Terms used here:
 - **StlUhs**: the firmware's name for the still "ultra-high-speed" burst state, which we use to capture Live ND frames.
 - **Tv / Sv / Av**: shutter time, sensitivity and aperture in APEX units.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -357,7 +355,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-19, from a static scan of block0.

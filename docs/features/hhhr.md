@@ -6,18 +6,16 @@
 
 *Last reviewed 2026-12-06.*
 
-High Res Shot combines several frames, taken with the sensor shifted by tiny amounts, into one 50 MP picture. The
-E-M5 III can do this on a tripod. The OM-5 can also do it handheld. It measures how the camera moved between frames and
-aligns them before combining. That handheld version, Handheld High Res (HHHR), is the second big feature this project is
-bringing over.
+High Res Shot takes several frames with the sensor shifted by tiny amounts and combines them into one 50 MP picture.
+The E-M5 III can only do this on a tripod. The OM-5 can also do it handheld, because it measures how the camera moved
+between frames and lines them up before combining. That handheld version, Handheld High Res (HHHR), was the second big
+feature this project set out to bring over.
 
-Nothing works end to end yet. This page says which pieces are proven and which are not.
+The research closed before the pieces were joined up, so nothing works end to end. This page records which pieces were
+proven and which were not. In the firmware it is called pixshift SR handheld (`iseq_pixshift_sr`), and these notes use
+HHHR.
 
-The firmware's internal names are pixshift SR handheld and `iseq_pixshift_sr`. These notes use the short form HHHR.
-
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-grey = inferred, amber = a correction.
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 
@@ -300,7 +298,9 @@ E-M5 III 1.7 addresses unless the OM-5 is named. Functions are block0 addresses 
 
 ## Sources and dates
 
-The small numbers in the text point here. Each note says how a fact is known and when.
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-05.
@@ -319,7 +319,7 @@ The small numbers in the text point here. Each note says how a fact is known and
 
 ## History
 
-- 2026-11-05: an earlier handoff note said frame 0 maps only +4. That was our error, corrected by the build tool's
+- 2026-11-05: an earlier note said frame 0 maps only +4. That was our error, corrected by the build tool's
   build and checked the same day.
-- 2026-11-05: an earlier handoff note said all pools use +64. Corrected the same day.
+- 2026-11-05: an earlier note said all pools use +64. Corrected the same day.
 
