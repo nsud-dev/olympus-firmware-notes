@@ -140,8 +140,10 @@ space, with the stock code's pointer and count moved to the copy.[^fw1] [^emu1]
   table (169 × 36 B) gets controller 86 for key 103. Without it the page opens empty.[^fw1] [^emu1]
 - **Row kinds** {id, kind}, 90 entries. Kind 1 gives the Off/On list. A row id missing here gets a +2..-2 level
   slider.[^fw1] [^emu1]
-- **Letter pictures.** The letter cell draws one picture per letter from 32 picture lists of 16 B entries (21 used,
-  padded with zero entries). It also uses 32 widget templates whose count byte goes 21 to 22. K uses two retired
+- **Letter pictures.** The letter cell draws one picture per letter from picture lists of 16 B entries (21 used).
+  There are 48 lists in three styles: selected, normal, and a dimmed style for the column beside an open page. The
+  16 bytes after each list are not padding but the cell's colour-index table, so a list can't grow in place. An added
+  entry overwrites the colour indexes, and the cell then looks for a colour table that doesn't exist. It also uses 32 widget templates whose count byte goes 21 to 22. K uses two retired
   picture ids (`0x129e`, `0x1289`). The loader fills their slots in the RAM picture table at start-up. Without the
   22nd entry the cell shows the A1 picture.[^fw1] [^emu1]
 - **Values and text** use the same getter, setter and string hooks as the Live ND rows, with setting ids 16100-16106

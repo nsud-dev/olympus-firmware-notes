@@ -26,8 +26,9 @@ setting on it is a cell, and the picture-mode cell is called a tile in the firmw
 
 ## Cells and their settings
 
-The item builder `0x60d70a0b` maps the picture mode to a per-mode setting through four tables, one per cell. Each row is
-8 bytes: a 32-bit picture mode, a 16-bit setting number and 2 bytes of padding.[^fw1]
+The function that builds each cell's entry (the item builder, `0x60d70a0b`) maps the picture mode to a per-mode
+setting through four tables, one per cell. Each row is 8 bytes: a 32-bit picture mode, a 16-bit setting number and 2
+bytes of padding.[^fw1]
 
 | cell | table | second table |
 |---|---|---|
@@ -45,9 +46,10 @@ settings.[^cam1] More rows than the empty ones would need a moved table.[^inf1]
 
 ### Drawing
 
-- Plain cells draw only for picture modes in a fixed chain, 7, 0, 1, 2, 5, 3 and 6. The name, Sharpness, Contrast and
-  Saturation drawers each check it.[^fw1]
-- Art filter layouts come from a list of 16 entries, read by the tile drawer and the layout loop. Both stop at 16.[^fw1]
+- Plain cells draw only for picture modes in a fixed chain, 7, 0, 1, 2, 5, 3 and 6. The functions that draw the name,
+  Sharpness, Contrast and Saturation cells (the drawers) each check it.[^fw1]
+- Art filter layouts come from a list of 16 entries, read by the function that draws the tile (the tile drawer) and by
+  the layout loop. Both stop at 16.[^fw1]
 - The picture-mode tile's text comes from a 70-row table through one lookup function.[^fw1]
 - The stock icons are UI pictures `0x18cf` (saturation), `0x18d0` (F, filter) and `0x18d1` (T, tone).[^fw1]
 - Cell values are drawn as text widgets.[^emu1]

@@ -5,24 +5,25 @@
 
 *Last reviewed 2026-12-11.*
 
-Subject detection is how a camera finds birds, animals and vehicles in the picture, so autofocus can stay on them.
-It runs a neural network, and each Olympus and OM System body generation runs it in a different place, or not at all. How the camera keeps focus on a
-detected subject is on [Subject tracking](subject-tracking.md). Our own research into running detection on the
-E-M5 III is on [Bringing subject detection to older bodies](subject-detection-older-bodies.md).
+Subject detection is how a camera finds birds, animals and vehicles in the picture, so autofocus can stay on them. It
+runs a neural network, and each Olympus and OM System body generation runs that network in a different place, or not
+at all. How the camera keeps focus on a detected subject is on [Subject tracking](subject-tracking.md). Our own
+research into running detection on the E-M5 III is on
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md).
 
 ## Summary
 
-- **Each generation runs the network in its own place.** The E-M1X runs it on the image engine of a second, spare
-  chip. The OM-1 family runs it on a separate DML block, driven from CPU3.[^fw1]
-- **The E-M1X network.** It has 25 layers and 143 million multiply-adds at
-  480 × 480, with 16-bit integer weights, and finds a body, head and eye for each subject.[^fw1]
-- **The OM-1 favours the body.** It offers the detector a picture 30 times a second (60 in its faster mode), and the body is the default part
-  for S-AF, C-AF and tracking alike.[^fw1]
-- **The middle generation keeps half the design.** The E-M1 III, OM-5 and OM-5 II carry the E-M1X's picture sender,
-  subject list and AF-point setters, but no network or weights.[^fw1]
-- **The E-M5 III has the hardware.** Its one dc13 chip is the kind the E-M1X uses for detection on its second
-  chip.[^fw1] Our research into using it is on [Bringing subject detection to older
-  bodies](subject-detection-older-bodies.md).
+- The E-M1X runs its network on the image engine of a second, otherwise spare chip. The OM-1 family runs it on a
+  separate AI hardware block (DML), driven from an extra processor core (CPU3).[^fw1]
+- The E-M1X network has 25 layers and does 143 million multiply-adds on a 480 × 480 picture, with 16-bit integer
+  weights. It finds a body, a head and an eye for each subject.[^fw1]
+- The OM-1 offers the detector a picture 30 times a second, or 60 in its faster mode. By default it puts the AF point
+  on the subject's body, in single AF (S-AF), continuous AF (C-AF) and tracking alike.[^fw1]
+- The E-M1 III, OM-5 and OM-5 II carry the E-M1X's picture sender, subject list and AF-point setters, but no network
+  or weights.[^fw1]
+- The E-M5 III's one chip is the same kind (dc13, the TruePic VIII generation) that the E-M1X uses for detection on
+  its second chip.[^fw1] Our research into
+  using it is on [Bringing subject detection to older bodies](subject-detection-older-bodies.md).
 
 *Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
@@ -35,7 +36,7 @@ arithmetic, so each camera generation found a different place to run it.
 |---|---|---|---|---|
 | chip | two dc13 chips (TruePic VIII class) | TruePic X | one dc13 chip | one dc13 chip |
 | where the network runs | image engine of the second chip | DML block, driven from CPU3 | nowhere (master-side code only) | nowhere in stock |
-| weights | about 6.6 MB data block on the second chip, 4 × 1.4 MB int16 networks | 5 (OM-1) or 6 (OM-1 II, OM-3) blobs of 9.3 MB | none | none |
+| weights | about 6.6 MB data block on the second chip, 4 × 1.4 MB int16 networks | 5 (OM-1) or 6 (OM-1 II, OM-3) weight sets of 9.3 MB | none | none |
 | picture to the network | sent from the first chip to the second | handed to CPU3 | (sender stub) | (none) |
 | results back | over a serial link to the first chip | from CPU3 | | |
 

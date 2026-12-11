@@ -3,38 +3,32 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Face and eye detection is the oldest kind of subject detection in these cameras. The camera finds faces with a
 dedicated detector built into its main chip, not with the image engine, the ARM chip or a neural network, and
-autofocus picks up the results. Knowing how it works shows what a newer subject detector, such as our own bird
-detector, has to plug into.
+autofocus picks up the results. Knowing how it works shows what any newer subject detector has to plug into.
 
-We traced it in the stock OM-5 II 1.1 program, read from its update file, and checked it against the stock E-M5 III 1.7,
-which works the same way. It is desk research only, with no camera builds. Addresses are OM-5 II 1.1 block0 addresses
-(base `0x60021020`) unless the E-M5 III is named, and they are collected in the
-[address reference](#address-reference).
+We traced it in the stock OM-5 II 1.1 program and checked it against the stock E-M5 III 1.7, which works the same way.
+Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in
+the [address reference](#address-reference).
 
 ## Summary
 
-- **It runs on dedicated hardware, not the image engine and not the ARM.** Two main-CPU tasks drive two fixed-function
-  detector blocks in the system-on-chip (SoC). The face detector block finds the faces. A second block runs right
-  after it and returns 38 points per face, from which the eyes come.[^fw1] That the points are facial landmarks is a
-  reading.[^inf1]
-- **The face detector uses two "dictionaries".** These are pattern tables of 107 KB and 57 KB. They are loaded at
-  boot from a block 2 resource and are byte-identical on the E-M5 III and OM-5 II.[^fw1]
-- **The E-M5 III has the same hardware and driver.** The register writers match function for function.[^fw1] The
-  E-M5 III build still has debug commands named after Omron's OKAO Vision face library (`face okao commands`,
-  `okao_pt_version`, `okao_ss_execute`). The OM-5 II build dropped them.[^fw1]
-- **Input and results.** The display path writes a small YC picture for the face detector on every live-view
-  frame.[^fw1][^inf1] The results go into nine 164-byte face-data records, two of them triple-buffered, read through
-  one getter.[^fw1]
-- **AF reads them through one export function.** It copies faces and eyes into the focus module's candidate slots. Those
-  are the same 24-byte slot type that the subject-detection (deep learning, DL) branch uses. Face, touch-face and eye
-  each have a slot. The AF target chooser tries the DL branch first and face or eye later.[^fw1]
-- **The bird-AF fallback.** Writing our box into the face or eye slot and setting the face bit is possible. But the
-  native face path rewrites those slots on every pass from the detector's results. So the DL slots, which our bird-box
-  test already uses, remain the cleaner route.[^inf1]
+- Two main-CPU tasks drive two fixed-function detector blocks in the system-on-chip (SoC). The face detector block
+  finds the faces. A second block runs right after it and returns 38 points per face, most likely facial landmarks,[^inf1]
+  from which the eyes come.[^fw1]
+- The face detector uses two "dictionaries", pattern tables of 107 KB and 57 KB. They are loaded at boot from the
+  firmware's resource area and are byte-identical on the E-M5 III and OM-5 II.[^fw1]
+- The E-M5 III has the same hardware and driver, and the functions that set the detector's registers match one for one.[^fw1] Its
+  build still has debug commands named after Omron's OKAO Vision face library (`face okao commands`,
+  `okao_pt_version`, `okao_ss_execute`), which the OM-5 II build dropped.[^fw1]
+- The display path writes a small YC picture for the face detector on every live-view frame.[^fw1][^inf1] The results
+  go into nine 164-byte face-data records, two of them triple-buffered, read through one access function.[^fw1]
+- Autofocus reads the results through one export function, which copies faces and eyes into the focus module's
+  candidate slots. Those are the same 24-byte slots that subject detection uses (the firmware calls it deep learning,
+  DL). Face, touch-face and eye each have a slot, and the AF target chooser tries the subject-detection slots first and
+  face or eye later.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 13 other cameras. Older form on the TG-7, TG-5 and TG-4. [All cameras](../bodies/cameras.md).*
 
@@ -86,8 +80,8 @@ The tasks are records 14 to 16 of the task table.[^fw1] See also:
 
 The detector searches the picture for faces at several sizes and angles. For each face it reports the position, the
 size, an angle, a confidence score and the pose. It can also be told the smallest face to look for and which way faces
-may be turned. A second unit then finds 38 points inside each face box. This section gives the registers and result
-formats of both.
+may be turned. A second unit then finds 38 points inside each face box. Both are set up through registers and write
+their results in fixed formats.
 
 ### Face detector block
 
@@ -204,8 +198,7 @@ rings of three. Their index steps through a table holding {1, 2, 0}.[^fw1]
 ## How AF uses it
 
 Each pass, the focus system copies the main face and its eye into its list of possible targets. Subject detection uses
-the same list and the same record layout. This section follows the results from the face module to the chosen AF
-point.
+the same list and the same record layout. The results reach the chosen AF point in these steps.
 
 1. **Export.** One face tracking info function is the only code outside the face module that reads the face-data
    records (types 0 and 3). It fills the tracking-info struct with `ready`, `scale`, `face_enable`, `eye_enable`,
@@ -266,6 +259,13 @@ it.[^inf1] The differences are in the AF side, where only the OM-5 II has separa
 *What the two bodies share. Found by matching functions between the two firmware files.[^fw2]*
 
 See also: [Face and subject AF options](af-detect.md).
+
+## Notes for mods
+
+A mod that wants autofocus to follow its own detections could write a box into the face or eye slot and set the face
+bit. The native face path rewrites those slots on every pass from the detector's results, though, so the DL slots are
+the cleaner route.[^inf1] Our own tests use them (see
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking)).
 
 ## Open questions
 

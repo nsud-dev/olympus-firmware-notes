@@ -3,36 +3,33 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Star autofocus,
-an autofocus mode on newer bodies, fixes this and makes night-sky photography much easier. This page records what the feature is made of on the E-M1 III and OM-5, how it would fit into the E-M5 III,
-and the first test build. The camera menus call it Starry Sky AF, and the firmware calls it Astro AF (`fcs_astro_*`).
+Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Star
+autofocus, an autofocus mode on newer bodies, fixes this and makes night-sky photography much easier. The camera menus
+call it Starry Sky AF, and the firmware calls it Astro AF (`fcs_astro_*`). The E-M1 III and OM-5 have the same version,
+and the OM-5 II adds extra start options.[^fw1]
 
-The research is done. A first test build exists but hasn't been run, and it sits on an old base, so it needs a rebuild
-before it can be tested alongside current builds.[^pol1]
-
-Single autofocus is S-AF. Phase-detect AF (PDAF) uses the on-sensor AF pixels, and star mode switches it off in favour
-of contrast AF. Infinity pre-drive means moving the lens to its stored infinity position before focusing.
+The research is done. A first test build for the E-M5 III exists but hasn't been run, and it sits on an old base, so it
+needs a rebuild before it can be tested alongside current builds.[^pol1]
 
 ## Summary
 
-- **Focus on stars.** Star autofocus lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7
-  has no part of it.[^fw1]
-- **Small code, many joins.** The new code is only about 5 to 6 KB, but it joins the existing autofocus system in about
-  25 to 40 places. The contrast-AF library is the same on all three bodies, so there is no AF algorithm to port.[^fw1]
-- **Three changes at half-press.** In star mode the camera pre-drives the lens to its stored infinity position,
-  switches off phase-detect AF and uses larger AF areas with a special AF-engine mode.[^fw1]
-- **A test build, never run.** A 321-byte test build passed the simulator. It sits on an old base, so it needs a
-  rebuild before it can be tried.[^emu1][^pol1]
-- **The infinity table is the risk.** On the OM-5 the per-lens infinity table lives in a flash area that holds lens data
-  on the E-M5 III. The plan keeps it in RAM first.[^fw1][^pol2]
+- Star autofocus lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7 has no part of
+  it.[^fw1]
+- The new code is only about 5 to 6 KB, but it joins the existing autofocus system in about 25 to 40 places. The
+  contrast-AF library is the same on the E-M1 III, OM-5 and E-M5 III, so there is no AF algorithm to port.[^fw1]
+- When the shutter button is half-pressed in single AF (S-AF) with star mode on, the camera first moves the lens to its
+  stored infinity position (the infinity pre-drive). It then switches off phase-detect AF (PDAF, the AF pixels on the
+  sensor) and focuses by contrast, with larger AF areas and a special AF-engine mode.[^fw1]
+- A 321-byte test build passed the simulator. It sits on an old base, so it needs a rebuild before it can be
+  tried.[^emu1][^pol1]
+- The main risk is the table of infinity positions for each lens. On the OM-5 it lives in a flash area that holds lens
+  data on the E-M5 III, so the plan keeps it in RAM first.[^fw1][^pol2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Bodies
-
-The short answer to "which cameras have it" is in the table. The E-M1 III and the OM-5 have the same star autofocus.
 
 | camera | Star autofocus |
 |---|---|

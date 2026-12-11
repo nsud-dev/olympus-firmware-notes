@@ -6,31 +6,33 @@
 *Last reviewed 2026-12-11.*
 
 The E-M5 III has no subject detection, but its image engine is the same kind of hardware that runs detection on the
-E-M1X. We are running detection on it with an image-engine program and detection models of our own, measured against
-the E-M1X's own detection job, and feeding the results to the camera's autofocus and tracker. The research is in
-progress, and every camera result here is from our E-M5 III using test firmware based on the OM-5 II software. How the cameras that have detection do it is on [Subject detection](subject-detection.md) and
-[Subject tracking](subject-tracking.md).
+E-M1X. We are running detection on it with an image-engine network program of our own (the "NN player") and detection
+models we trained, and feeding the results to the camera's autofocus and tracker. No Olympus or OM System code or
+trained network data (weights) is part of either. The research is in progress, and every camera result here is from our E-M5 III using test
+firmware based on the OM-5 II software.
 
-We wrote two components of our own, an image-engine network program (the "NN player") and a detection model with its
-training pipeline, and benchmarked both against the E-M1X 2.4 detection job. No Olympus or OM System code or weights are
-part of either.
+How the cameras that have detection do it is on [Subject detection](subject-detection.md) and
+[Subject tracking](subject-tracking.md).
 
 ## Summary
 
-- **The same hardware as the E-M1X.** The E-M5 III has one dc13 chip, the kind the E-M1X uses for detection on its
-  second chip.[^fw1]
-- **The E-M1X job fits beside live view.** The E-M1X detection job takes about 59 ms per pass at 480 × 480 on our
-  E-M5 III, with live view still at about 47 of 55 frames a second.[^cam1]
-- **Our engine program is about four times faster.** Our own network program takes 14.4 ms per pass at 480 and
-  matches our PC integer model byte for byte.[^cam2]
-- **Our bird model is better on heads, eyes and false birds.** It reports a false bird on 6.8% of bird-free pictures,
-  against 42.5% for the E-M1X bird network. Body AP is still 0.03 behind.[^fw2][^pol1]
-- **Autofocus follows a detected bird.** The AF point moves to the detected body in C-AF, and the camera's own tracker
-  follows our boxes in C-AF+TR. Fast subjects and re-finding a lost subject still need work.[^cam4][^tcam1][^tcam2]
+- The E-M5 III has one image-processing chip of the kind the E-M1X uses for detection (internal name dc13). The E-M1X
+  has two and runs detection on the second.[^fw1]
+- The E-M1X's own detection job takes about 59 ms per pass on a live-view frame squeezed to 480 × 480 on
+  our E-M5 III, and live view keeps
+  running at about 47 of its 55 frames a second.[^cam1]
+- Our engine program takes 14.4 ms per pass at the same size, about four times faster, and its results match our PC
+  integer model byte for byte.[^cam2]
+- Our bird model reports a false bird on 6.8% of pictures with no bird in them, against 42.5% for the E-M1X bird
+  network. Its average precision (AP, the standard detection accuracy score) on whole birds is still 0.03 below the
+  E-M1X network's. It scores higher on heads and eyes, but some of those test answers come from rules fitted to the
+  E-M1X network's own boxes, so that comparison is less certain.[^fw2][^pol1]
+- In continuous AF (C-AF) the AF point moves to the detected body, and in C-AF with tracking (C-AF+TR) the camera's own
+  tracker follows the boxes our model draws around the subject. Fast subjects and re-finding a lost subject still need work.[^cam4][^tcam1][^tcam2]
 
 ## Benchmark
 
-We ran the E-M1X detection job on our E-M5 III's image engine to measure it. We use it only as a yardstick. We don't
+We ran the E-M1X 2.4 detection job on our E-M5 III's image engine to measure it. We use it only as a yardstick. We don't
 publish it, its weights or its layer table.
 
 | measure | value |

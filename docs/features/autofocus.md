@@ -3,41 +3,40 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Autofocus is a chain of parts. The shooting sequence asks an AF sequencer to focus, the sequencer gives jobs to a focus
 task, and the focus task moves the lens. Beside that chain runs a tracker, which follows the subject by movement and
 colour with no idea what a bird or a car looks like. Anyone who wants to improve tracking, or to feed subject detection
 into it, needs to know where each of these parts decides what.
 
-This page explains how the autofocus (AF) system and continuous AF with tracking (C-AF+TR) work in the OM-5 II 1.1
-program, read from its update file, with notes on the stock E-M5 III 1.7, and then where C-AF with tracking is likely to
-go wrong. It is desk research only, so nothing here has been tested on a camera yet. Addresses are OM-5 II 1.1 block0
-addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in the
+The notes follow the autofocus (AF) system and continuous AF with tracking (C-AF+TR) in the OM-5 II 1.1 program, with
+notes on the stock E-M5 III 1.7, and end with where C-AF+TR is likely to go wrong. Addresses are OM-5 II 1.1
+block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in the
 [address reference](#address-reference).
 
 Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order),
-[subject detection](af-detect.md), [Chip overview](../hardware/soc-overview.md) ("Why AF ignores
-the DL target"), [shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md)
-and [lineage](../bodies/lineage.md) (OM-5 II emptied setters).
+[face and subject AF options](af-detect.md), [subject detection](subject-detection.md),
+[Chip overview](../hardware/soc-overview.md) ("Why AF ignores the DL target"),
+[shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md) and
+[lineage](../bodies/lineage.md) (setters the OM-5 II emptied).
 
 ## Summary
 
-- **A chain of tasks.** The shooting sequencer starts the AF sequencer (task 114), the AF sequencer drives the focus
-  task and the focus task drives the lens. Both tasks run at priority 25. The focus task is task 98 on the E-M5 III and
-  task 99 on the OM-5 II.[^fw1][^fix1]
-- **Two kinds of focus data.** On-sensor phase detection gives a defocus amount per AF block, so it says how far out of
-  focus a spot is and in which direction. Contrast AF reads three high-pass filter values per area per frame and scans
-  the lens for the peak.[^fw1]
-- **C-AF predicts.** It keeps a focus-position history and fits a curve to place the lens for the next frame. A lock-on
-  setting with five levels decides how long and how large a focus jump C-AF ignores.[^fw1]
-- **Tracking follows a patch.** The tracker has 339 named functions. It uses two search blocks in the image pipeline,
-  one for block motion and one for colour and size, helped by faces, a phase-detect depth tracker and an input for
-  subject detection. A 274-value tuning table holds its thresholds.[^fw1]
-- **The OM-5 II has the newer tracker.** The OM-5 II tracker is a newer generation than the stock E-M5 III 1.7's. Its
-  tuning table has 274 values against 157, and the first 155 are identical apart from three chase-frame values.[^fw1]
-- **Subject detection is switched off at two gates.** Two tiny functions in the focus code return 0 on the OM-5 II and
-  in every OM-5-line body. They are real code only on the E-M1X.[^fw2]
+- The shooting sequencer starts the AF sequencer (task 114), the AF sequencer drives the focus task and the focus task
+  drives the lens. Both tasks run at priority 25. The focus task is task 98 on the E-M5 III and task 99 on the
+  OM-5 II.[^fw1][^fix1]
+- On-sensor phase detection gives a defocus amount per AF block, so it says how far out of focus a spot is and in which
+  direction. Contrast AF reads three high-pass filter values per area per frame and scans the lens for the peak.[^fw1]
+- C-AF keeps a focus-position history and fits a curve to place the lens for the next frame. A lock-on setting with
+  five levels decides how long, and how large a focus jump, C-AF ignores.[^fw1]
+- The tracker follows a patch of the picture. It has 339 named functions and uses two search blocks in the image
+  pipeline, one for block motion and one for colour and size, helped by faces, a phase-detect depth tracker and an
+  input for subject detection. A 274-value tuning table holds its thresholds.[^fw1]
+- The OM-5 II's tracker is a newer generation than the stock E-M5 III 1.7's. Its tuning table has 274 values against
+  157, and the first 155 are identical apart from three chase-frame values.[^fw1]
+- Two tiny functions in the focus code decide whether subject detection can steer AF. They return 0 on the OM-5 II
+  and every OM-5-line body, and are real code only on the E-M1X.[^fw2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
 
@@ -192,8 +191,7 @@ level is not checked.
 
 Several sources can propose a target. These are the subject-detection result, a touched face, a face, the tracker and
 the normal AF area. A chooser picks one in a fixed order and writes it into one AF point record. The focus task then
-reads the focus data at that point. This section follows how the target is chosen and which record kinds the OM-5 II
-can still write.
+reads the focus data at that point. The OM-5 II can still write only some of the record kinds.
 
 The target chooser and the candidate slots are on the [face page](face-detect.md#how-af-uses-it). The AF
 target step switches on the mode through a table.[^fw1]

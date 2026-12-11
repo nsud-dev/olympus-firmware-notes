@@ -25,8 +25,9 @@ listed in the [address reference](#address-reference).
   develop structures by name, so the whole parameter block has names and offsets.[^fw1]
 - **A develop request is a list of passes.** The request engine, software on CPU0, turns it into hardware passes. One base pass turns Bayer into YC. Each art effect adds passes or rides
   on the last one. Up to 16 steps run in order.[^fw1]
-- **The image pipe has two halves and about 30 register blocks.** Software builds two shadow records, and one
-  uploader copies the changed parts into the hardware.[^fw1]
+- **The image pipe has two halves and about 30 register blocks.** Software first writes the settings into two
+  records in memory that mirror the hardware registers (shadow records), and one uploader copies the changed parts
+  in.[^fw1]
 - **The gamma and tone tables are known.** The R, G and B gamma tables and the tone curve are loaded into the image
   pipe's table memory at `0x9f00a400`, from the same record offsets the E-P7 uses for its split tone.[^fw1]
 - **The OM-5 II is the same.** It has the same develop structures (one field added), the same request engine and the
@@ -41,7 +42,7 @@ listed in the [address reference](#address-reference).
 | name | hardware | programs | used for |
 |---|---|---|---|
 | image engine | the `0x9d000000` window, jobs 0 to 18 | microcode jobs | autofocus (job 0), Live Composite (2), focus stacking (3 to 7), memory copy (8), High Res Shot (9) |
-| image pipe | `0x9f000000` (half A) and `0x9f800000` (half B), done interrupts 148 to 151 | fixed function, set by registers | every still develop, rec view, thumbnails, playback re-develop |
+| image pipe | `0x9f000000` (half A) and `0x9f800000` (half B), done interrupts 148 to 151 | fixed function, set by registers | every still develop, the review after a shot (rec view), thumbnails, playback re-develop |
 | request engine | software on CPU0 | step lists | turns one develop request into image-pipe passes, and image-engine jobs for multi-frame modes |
 
 *The two image-processing units and the software that drives them.[^fw1]*

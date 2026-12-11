@@ -3,38 +3,36 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-Newer OM System bodies can recognise subjects such as birds, animals and vehicles, and they offer more face and eye
-options. This page compares what the E-M5 III, OM-5 and OM-5 II actually contain, and sorts the features into "already
-there", "portable" and "needs newer hardware".
+The E-M5 III already finds faces and eyes, with the same detector as the OM-5 and OM-5 II. Newer OM System bodies add
+subject detection for birds, animals and vehicles, and more face and eye options. A few of those options, from the
+OM-5, are ordinary code that could be ported. Subject detection with a neural network, which the firmware calls deep
+learning (DL), is different. The OM-1 runs it on an extra processor core and an AI hardware block that the E-M5 III
+doesn't have.
 
-Face and eye detection is already on the E-M5 III, and a few face and autofocus (AF) options from the OM-5 are portable.
-Deep-learning (DL) subject detection, which uses a neural network, is not, because it needs the OM-1's extra processor
-and AI hardware block. Below, MDET is the firmware's motion-detect and tracking module and C-AF is continuous autofocus.
-
-Research is done and nothing has been built.[^pol1] Our own subject detection work is on
-[Subject detection](subject-detection.md).
+The research is done and nothing has been built.[^pol1] Our own work on subject detection for the E-M5 III takes another route, and is on
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md).
 
 ## Summary
 
-- **Face and eye detection is already there.** The E-M5 III has the same detector as the OM-5 and OM-5 II, so there is
-  nothing to port.[^fw1]
-- **A few options could be ported.** Face Selection, face priority release and the C-AF Center Start and Center
-  Priority options are ordinary OM-5 code.[^fw1]
-- **The OM-1's detection needs other hardware.** It runs on an extra processor core and an AI hardware block, with
-  five weight blobs of 9.3 MB each. The E-M5 III has neither.[^fw1]
-- **The E-M1X route is open.** The E-M1X runs its network as image-engine work on a chip of the E-M5 III's family. Our
-  own research follows that route.[^fw3][^inf2]
-- **A menu string is not a feature.** The E-M1 III, OM-5 and OM-5 II carry dead subject-detection code and shared menu
-  text, but no network or weights.[^fw1]
+- The E-M5 III has the same face and eye detector as the OM-5 and OM-5 II, so there is nothing to port.[^fw1]
+- Face Selection, face priority release and the continuous AF (C-AF) options Center Start and Center Priority are
+  ordinary OM-5 code that could be ported.[^fw1]
+- The OM-1's subject detection runs on an extra processor core and an AI hardware block, with five sets of network
+  weights of 9.3 MB each. The E-M5 III has neither the core nor the block.[^fw1]
+- The E-M1X runs its network as image-engine work on a chip of the E-M5 III's family. Our own research follows that
+  route.[^fw3][^inf2]
+- The E-M1 III, OM-5 and OM-5 II carry dead subject-detection code and shared menu text, but no network or weights. A
+  menu string on its own is not a feature.[^fw1]
 
 *Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Features by body
 
-The table sorts each face, eye and subject feature by what the three bodies contain and how big a port would be. If
-this goes ahead, the plan starts with face selection and face priority.
+The table sorts each face, eye and subject feature by what the three bodies contain and how big a port would be.
+MDET is the firmware's motion-detect and tracking module. If this goes ahead, the plan starts with face selection and
+face priority.
 
 | feature | E-M5 III | OM-5 1.2 | OM-5 II | port |
 |---|---|---|---|---|
@@ -43,7 +41,7 @@ this goes ahead, the plan starts with face selection and face priority.
 | Face priority release and custom switch | no | yes | yes | small[^fw1] |
 | C-AF Center Start and Center Priority | no | yes | yes | medium, because it touches the AF sequence[^fw1] |
 | new tracker (MDET "LAF", EMS1/EMS2, PDT) | old generation (`mdet_laf`) | new, about 270 KB | edited | big swap, own region[^fw1] |
-| DL subject detection (`MDET_DL_*`, `fcs_coordinate_set_af_point_dl_*`) | absent | dead code, no menu | dead code and full menu | **not portable** |
+| DL subject detection (`MDET_DL_*`, `fcs_coordinate_set_af_point_dl_*`) | absent | dead code, no menu | dead code and full menu | **not portable** in the OM-1's form |
 
 *Face, eye and subject features in each body's firmware. Tracker ranges are in the address reference.*
 
@@ -53,12 +51,12 @@ DL subject detection is dead inherited code in the E-M1 III, OM-5 and OM-5 II. N
 executor or weights.[^fw1] The `[TARGET_PRIORITY] SUBJECT DETECT` log line is the face target toggle, not subject
 detection.[^fw1]
 
-On the OM-1, subject detection runs on CPU3 and the DML hardware block, with five weight blobs of 9.3 MB each in
-block 2 bank 11. The E-M5 III has no CPU3 and no DML.[^fw1] The OM-3 1.1 has the same hardware path. It also carries
-the OM-1 II's six weight blobs byte for byte, where the OM-1 has the first five.[^fw2] See also:
+On the OM-1, subject detection runs on CPU3, the extra core, and the DML AI hardware block, with five sets of network
+weights of 9.3 MB each in block 2 bank 11. The E-M5 III has no CPU3 and no DML.[^fw1] The OM-3 1.1 has the same hardware path. It also carries
+the OM-1 II's six weight sets byte for byte, where the OM-1 has the first five.[^fw2] See also:
 [OM-3](../bodies/comparison.md#om-3-11).
 
-So DL subject detection needs OM-1-class hardware.[^fw1]
+So the OM-1's form of DL detection needs OM-1-class hardware.[^fw1]
 
 The E-M1X (two TruePic VIII chips) was the only open case. Its file shows the following.[^fw2]
 
@@ -66,11 +64,11 @@ The E-M1X (two TruePic VIII chips) was the only open case. Its file shows the fo
 - Its block5 holds about 6.6 MB of likely learning data.[^inf2]
 - The network is one TruePic IX-format job of 432 KB plus four weight blocks of 1.4 MB, in its block5.[^fw3]
 - The second chip's MN103 runs it with the E-M5 III's engine registers.[^fw3]
-- That chip is the E-M5 III's family. So the old "not portable" verdict needs a rethink for E-M1X-style
-  detection.[^inf2]
+- That chip is of the E-M5 III's family, so detection in the E-M1X's style is not ruled out on the E-M5 III.[^inf2]
 
 The E-M1X has a spare image engine to itself, so it has more headroom. Our own research runs a detection network of
-our own on the E-M5 III's image engine. It is described in [Subject detection](subject-detection.md).
+our own on the E-M5 III's image engine. It is described in
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md).
 
 See also: [E-M1 II and E-M1X](../hardware/soc-overview.md#e-m1-ii-and-e-m1x-the-same-chip-one-or-two-of-them)
 and [the job bank and network](../hardware/soc-overview.md#e-m1x-subject-detection-the-second-chips-job-bank-and-network).
@@ -116,7 +114,7 @@ Two scripts support the work.[^fw1]
 
 Face and eye detection code is present on the E-M5 II and the E-M5 (Mark I), with `face_*`, `eye*` and `mdet_*`
 strings, as on the E-M5 III. Neither has any deep-learning detection names.[^fw4] So nothing from the portable list has
-been checked on them. DL subject detection is impossible there for the same hardware reason as on the E-M5 III.[^inf3]
+been checked on them. OM-1-style DL detection is impossible there for the same hardware reason as on the E-M5 III.[^inf3]
 
 See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 

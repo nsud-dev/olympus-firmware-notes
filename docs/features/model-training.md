@@ -3,27 +3,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-We train our own detection models for our network engine program, the code that runs neural networks on the
-E-M5 III's image engine. This page covers the network design, training for integer arithmetic, the picture database
-and how we measure the models against the E-M1X's own network.
-
-We use PyTorch, our own code and public data, with no vendor weights, tables or pictures in training. The E-M1X network
-appears only as a benchmark, scored through our own reference model of its arithmetic.
+We train our own subject-detection networks (the code that finds a bird, its head and its eye in the frame) for the
+[NN player](nn-engine-program.md), our program that runs neural networks on the E-M5 III's image engine. Training uses
+PyTorch (a common machine-learning toolkit), our own code and public picture sets, with no vendor weights (a
+network's learned numbers), lookup tables or pictures. The E-M1X network appears only as a benchmark, scored through our own
+model of its arithmetic.
 
 ## Summary
 
-- **Own models, public pictures.** The models are trained with our own code on public picture sets only. The E-M1X
-  network appears only as a benchmark.[^fw1]
-- **An exact PC model.** A PC model repeats the camera's integer arithmetic exactly, so a model can be tested on
-  thousands of pictures without the camera.[^fw1][^cam1]
-- **Pictures without the subject matter.** Verified subject-free pictures, together with a larger picture database,
-  took false birds from 41% of bird-free pictures to 7%.[^fw1]
-- **Better on heads and eyes.** On 8,000 test pictures our bird model finds heads and eyes better than the E-M1X
-  network. It is 0.03 behind on bodies.[^fw1]
-- **Cheaper to run.** OWN-1 needs 68.2 million multiply-adds per pass at 480 × 480. The E-M1X network needs
-  143 million.[^fw1]
+- The models are trained with our own code on public picture sets only, and a PC model repeats the camera's
+  whole-number (integer) arithmetic exactly, so a model can be tested on thousands of pictures without
+  the camera.[^fw1][^cam1]
+- Adding pictures checked to contain no birds, together with a larger picture database, cut the share of bird-free pictures where the
+  model reported a bird from 41% to 7%.[^fw1]
+- On 8,000 test pictures our bird model scores 0.68 against the E-M1X network's 0.71 on whole birds (AP50, a standard
+  detection score from 0 to 1), and higher on heads and eyes. The head and eye answers for some test pictures come from
+  rules fitted to the E-M1X network's own boxes, so the whole-bird score is the fairer comparison.[^fw1]
+- Our network, OWN-1, needs 68.2 million multiply-adds (the basic step of a neural
+  network) per picture at 480 × 480 pixels. The E-M1X network needs 143 million.[^fw1]
 
 ## OWN-1 network
 

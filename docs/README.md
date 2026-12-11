@@ -33,6 +33,7 @@ A few conventions:
 - **[Can we...?](can-we.md).** Short answers to the questions people ask most, each with a link to the detail.
 - **Star autofocus.** The pages now use this plain name for the mode the camera menus call Starry Sky AF.
 - **[Live ND above ND16](features/live-nd.md#nd32-and-above).** Why changing the menu entry alone doesn't give a real ND32 or ND64, and how to check it.
+- **Autofocus pages rewritten.** [Autofocus](features/autofocus.md), [face detection](features/face-detect.md), [AF options](features/af-detect.md), [subject detection](features/subject-detection.md), the [NN player](features/nn-engine-program.md), [model training](features/model-training.md) and [star autofocus](features/starry-sky-af.md) have clearer openings and plain summaries, with terms explained where they first appear.
 - **Rewritten openings** on the [flash](hardware/flash.md), [image engine](hardware/image-engine.md) and [taking a photo](guides/taking-a-photo.md) pages, plus an up-to-date [ideas page](features/ideas.md).
 
 **9 December 2026.**

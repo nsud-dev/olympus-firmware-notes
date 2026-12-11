@@ -3,27 +3,27 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-We wrote our own program to run neural networks on the E-M5 III's image engine. It runs a whole subject detector as one
-engine job and keeps every part of the engine busy at once. This page covers how the program is laid out, how we
-measured the engine, and the steps that made it four times faster than the E-M1X's detection job.
+Our program runs a whole bird detector (the network that finds a bird, its head and its eye in the frame) on the
+E-M5 III's image engine in 14.38 ms, about a quarter of the time the E-M1X's own detection job takes. We call it the
+"NN player". It runs the network as one engine job (one request from the main processor to the engine) and keeps every
+part of the engine busy at once.
 
-We call it the "NN player", and we wrote it from scratch on atx's field model of the 320-bit instruction word (fenykl, branch `feat-dsp`,
-https://github.com/atx/fenykl, and https://m.atx.name/dsp.html). No Olympus or OM System microcode or data is used. The
-only stock-derived constant is the idle word, checked against the field model's idle values.
+The program is built from scratch on atx's description of the fields in the engine's 320-bit instruction word (fenykl,
+branch `feat-dsp`, https://github.com/atx/fenykl, and https://m.atx.name/dsp.html). No Olympus or OM System microcode
+or data is used. The only constant taken from the stock firmware is the idle word (the instruction that tells every
+unit to do nothing), checked against atx's idle values.
 
 ## Summary
 
-- **Our own code.** The program contains no Olympus or OM System code. It is written on atx's field model of the
-  engine's instruction word.[^ext1]
-- **One job per pass.** A small sequencer runs the whole network as one engine job instead of 79, so the 62 µs job
-  start is paid once.[^fw1][^cam1]
-- **Four times faster.** One pass of our bird detector at 480 × 480 pixels takes 14.38 ms, against 59 ms for the E-M1X's
-  detection job. A model trained for cheaper maths takes 12.82 ms.[^cam2][^cam5]
-- **Half the engine's peak.** The pass reaches about 51% of the multiplier's peak, where the E-M1X job reaches about
-  26%.[^inf1]
-- **Exact on the camera.** Every number the camera produces matches our PC model bit for bit, so each camera run checks
+- The program contains no Olympus or OM System code.[^ext1]
+- A small sequencer runs the whole network as one engine job instead of 79, so the 62 µs the main processor needs to start a
+  job and collect its result is paid once per pass.[^fw1][^cam1]
+- One pass of our bird detector at 480 × 480 pixels takes 14.38 ms, against 59 ms for the E-M1X's detection job. A model
+  trained for cheaper maths takes 12.82 ms.[^cam2][^cam5]
+- A pass runs at about 51% of the engine's peak multiply rate, where the E-M1X job reaches about 26%.[^inf1]
+- Every number the camera produces matches our PC model of the program bit for bit, so each camera run checks
   itself.[^cam2]
 
 ## Speed steps

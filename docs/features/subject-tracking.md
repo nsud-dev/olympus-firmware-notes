@@ -7,30 +7,27 @@
 
 Subject detection finds a bird, an animal or a vehicle in the picture. Subject tracking is what keeps the focus on it
 from one frame to the next. A tracker follows the subject between detections, using motion, colour and depth, and hands
-one position to the focus system. This page explains how the two work together in OM System cameras. It describes the OM-1 1.9 pathway, the E-M1X start, and the tracker side that the OM-5 II 1.1
-firmware still carries without a network. Detection itself is on [Subject detection](subject-detection.md), and this page
-starts where detection hands over its boxes. Our tests feeding our own detections to this tracker are on
-[Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).
+one position to the focus system. Detection feeds the two continuous AF modes, C-AF and C-AF with tracking (C-AF+TR),
+in different ways.
 
-The tracker is the `mdet_laf` module. Deep learning (DL) is the firmware's name for network detection. The autofocus
-modes are single AF (S-AF), continuous AF (C-AF) and C-AF with tracking (C-AF+TR). The focus task is `fcs`. Two search
-blocks of the image pipeline feed the tracker, EMS1 (block motion) and EMS2 (colour and size). Addresses are OM-5 II 1.1
-block0 addresses (base `0x60021020`) unless the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named. Frame
-coordinates are in the tracker's 640 × 480 frame.
+In OM System cameras the two meet in three places: the OM-1 1.9 pathway, the E-M1X start, and the tracker side that
+the OM-5 II 1.1 firmware still carries without a network. Detection itself is on [Subject detection](subject-detection.md),
+and this page starts where detection hands over its boxes. Our tests feeding our own detections to this tracker are on
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).
 
 ## Summary
 
-- **Two ways from detection to focus.** In C-AF the AF point jumps to a detected box. In C-AF+TR the boxes go into the
-  tracker's subject list, up to 8 subjects with body, head and eye boxes each, and the tracker hands one position to
+- Detection reaches focus in two ways. In C-AF the AF point jumps to a detected box. In C-AF+TR the boxes go into the
+  tracker's list of up to 8 subjects, each with a body, head and eye box, and the tracker hands one position to
   focus.[^fw1]
-- **The OM-1 guides its tracker.** It snaps onto a detection only when the chosen subject part is new. Otherwise each
-  detected box becomes a search window, and when the two disagree the detection side picks the subject nearest the
-  tracker.[^fw3]
-- **Body first, 30 a second.** The OM-1 offers the detector a picture 30 times a second by default, and only the newest
-  counts. On its built-in tuning the tracker and AF follow the body for every subject type.[^fw4]
-- **Same core in the OM-5 II.** The OM-5 II firmware pairs 214 of the OM-1's 495 named tracker functions. The low-level
-  parts are the same size, and the link from detection to the tracker is much smaller.[^fw5]
-- **Our tests.** Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
+- On the OM-1, detection guides the tracker rather than overriding it. The tracker snaps to a detection only when the
+  chosen part of the subject is new. Otherwise each detected box becomes a search window, and when the two disagree the
+  detection side picks the subject nearest the tracker.[^fw3]
+- The OM-1 offers the detector a picture 30 times a second by default, and only the newest counts. With its built-in
+  tuning, the tracker and AF follow the subject's body box, for every subject type.[^fw4]
+- The OM-5 II has the same tracker core. Its firmware pairs 214 of the OM-1's 495 named tracker functions. The
+  low-level parts are the same size, but the link from detection to the tracker is much smaller.[^fw5]
+- Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
   [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
@@ -41,6 +38,11 @@ Each detection result describes a picture that is already one to three frames ol
 ways to use it. The focus point can jump straight to the detected box, which is how C-AF uses detection. Or the boxes
 can go into the tracker's subject list, where the tracker merges them with its own motion, colour and depth readings
 and hands one position to the focus system. This is how C-AF+TR uses detection.
+
+In the firmware the tracker is the `mdet_laf` module, and the focus task is `fcs`. DL, for deep learning, is the
+firmware's name for network detection. Two search blocks of the image pipeline feed the tracker, EMS1 with block motion
+and EMS2 with colour and size. Frame coordinates are in the tracker's 640 × 480 frame. Addresses are OM-5 II 1.1 block0
+addresses (base `0x60021020`) unless the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named.
 
 ```mermaid
 flowchart LR

@@ -1,7 +1,7 @@
 # Can we…?
 
 <!-- house style -->
-<!-- one page -->
+<!-- catalogue -->
 
 *Last reviewed 2026-12-10.*
 
