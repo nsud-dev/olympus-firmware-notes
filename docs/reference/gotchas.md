@@ -216,9 +216,11 @@ shooting code suggests.
   task and event 9 in the OM-5 II program. Map an event number again for each body before hooking it.
 - **Live view runs on the third core.** The live-view task is the movie-recorder task on CPU2, not on the main core.
   Code called from its per-frame routine runs there.
-- **The live-view detection job needs Face Priority On.** In the OM-5 II program the deep-learning detection job runs
-  on live-view frames only while Face Priority is on. With it off, a mod that reads that job's picture gets nothing.
-  Face Priority On also limits the AF mode to plain C-AF, because C-AF with tracking is not offered then.[^cam-fp]
+- **The live-view detection picture doesn't need Face Priority.** With Face Priority off from power-on and plain C-AF,
+  a mod reading the detection job's 480 × 480 picture gets 41 to 47 of them a second, and turning Face Priority off
+  mid-session doesn't stop it.[^cam-fp2] An earlier run that saw no picture most likely had the AF mode on C-AF with
+  tracking, which runs live view in another frame mode chosen from other settings.[^inf-fp] Face Priority On still
+  limits the AF mode to plain C-AF.[^cam-fp]
 
 ## ARM co-processor
 
@@ -342,7 +344,7 @@ Things we thought were true, and what turned out to be the case.
 | iseq name table is {name,id} | {u32 id, char *name} |
 | Prop 36537 is the hidden Live ND switch | a develop/gradation setting. Don't use it |
 | Card update runs from an independent loader | the SD updater is in block0 (FIRMUP_CLI) |
-| OM-5 II does ND64/128 | strings only. The engine does ND2-ND16. caduceus-om5 reports ND32/64 working after extending the step selector, with the merge count unverified[^inf2] |
+| OM-5 II does ND64/128 | strings only. The merge stops at 16 frames (ND16). Extending the step selector adds ND32/64 to the menu, but the 16-frame merge limit stays, so the blur is at most ND16's ([Live ND](../features/live-nd.md#nd32-and-above))[^inf2] |
 | One test photo showed a merge | motion blur, retracted[^fix1] |
 | Bundled binutils has `ld` | as/objdump/objcopy only |
 | `0x6017f475` / `0x6019faf0` are our hooks | stock bytes decoded at the wrong offset |
@@ -483,9 +485,9 @@ work, and amber for a correction.
 [^fw13]: Read in our build tools and the MN10300 toolchain, 2026-11-05.
 [^fw15]: Read in the firmware, 2026-11-06.
 [^fw20]: Read in the firmware, 2026-11-30 ([ARM link](../hardware/isc-link.md)). E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1.
-[^fw21]: Read in the firmware, 2026-11-30 (still develop). The name High Res Shot is inferred.
+[^fw21]: Read in the firmware, 2026-11-30 ([still develop](../firmware/still-develop.md)). The name High Res Shot is inferred.
 [^inf1]: Inferred for the E-M5 III, 2026-11-11, from a camera restart in fishcu/oly_fw_analysis.
-[^inf2]: Reported by caduceus-om5 (`firmware/om5ii/nd64.py`), 2026-11-18. Not checked by us.
+[^inf2]: Reported by another project, 2026-11-18. The 16-frame limit was read in the OM-5 II firmware by this project, 2026-12-11. Not tested on a camera.
 [^inf3]: Seen by atx's fenykl project on an E-PL3, 2026-10-19. Inferred for the E-M5 III. See our fenykl notes.
 [^pol1]: Decision 2026-10-31.
 [^pol2]: The OM-5 1.2 has been the donor since 2026-10-22.
@@ -494,10 +496,14 @@ work, and amber for a correction.
 [^cam-addec2]: Seen on our E-M5 III using test firmware, 2026-12-09. Our test firmware is based on the OM-5 II software.
 [^tool-word]: Found in our MOD15 decode tables, 2026-12-09,.
 [^cam16]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
+[^cam-fp2]: Seen on our E-M5 III using test firmware, 2026-12-10. Our test firmware is based on the OM-5 II software.
+[^inf-fp]: Inferred from the firmware, 2026-12-10.
 [^cam-fp]: Seen on our E-M5 III using test firmware, 2026-12-09, camera runs TRS4b and TRS4d,. Our test firmware is based on the OM-5 II software.
 
 ## History
 
+- 2026-12-10: the live-view detection picture was thought to need Face Priority On. It doesn't, and the earlier
+  run was most likely on C-AF with tracking.
 - 2026-11-22: the MENU reset in the first mod loader versions was first put down to the cache. The picture-list edits
   caused it.
 - 2026-11-05: an earlier note called the ~5 MB zero run `0x61483b31` to `0x61858fe0` likely zero-init data, not free,

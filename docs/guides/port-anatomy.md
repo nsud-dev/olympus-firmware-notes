@@ -325,7 +325,7 @@ Where the Live ND pieces exist in each body. Nothing is assumed. "Not checked" m
 | piece | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 | other projects |
 |---|---|---|---|---|---|---|---|
 | Live ND shooting states | **ported** (ours) | yes (donor) | **confirmed** (our first port came from them) | not checked | not checked | not checked | — |
-| merge engine and levels | ported, ND2-ND16 | ND2-ND16 | **different**: 32-frame table | **confirmed** ND2-ND16 | **different**: native ND64/ND128 | not checked | OM-5 II (Caduceus OM-5 port): ND32/ND64 reported after two edits |
+| merge engine and levels | ported, ND2-ND16 | ND2-ND16 | **different**: 32-frame table | **confirmed** ND2-ND16 | **different**: native ND64/ND128 | not checked | OM-5 II: a menu edit adds ND32/ND64, but the 16-frame merge limit stays, so ND16 blur at most |
 | image buffer layout for ~1 GB | yes | **confirmed** | **different**: ~2 GB | **confirmed** | **different**: ~2 GB | not checked | — |
 | image-engine jobs reusable as-is | job 11 and 12 run (ours) | yes | **confirmed** (same generation) | **confirmed** | **different**: other generation | **confirmed** (same generation) | — |
 | plumbing compiled in, switched off | yes | has Live ND | has Live ND | has Live ND | has Live ND | not checked | — |

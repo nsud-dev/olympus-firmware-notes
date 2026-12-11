@@ -51,7 +51,7 @@ the other), so map via the property.[^fw1]
 - The trailing u32 in the E-M5's block 2 `MODE_*` records is not a reliable setting id. It is off by one for the
     focus-BKT keys, so map ids by how the code uses them.[^fw2]
 - Missing on the E-M5 III are the Live ND properties 7745 (on), 7761 (ND number) and 7777 (LV simulation), HHHR method
-    7729 and Starry Sky AF `0xb981` to `0xb9c1`.[^fw1]
+    7729 and star autofocus `0xb981` to `0xb9c1`.[^fw1]
 - Property 36537 exists but belongs to develop and gradation, **not** Live ND. Don't use it.[^fw1]
 
 ### One stock row end to end

@@ -3,14 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Subject detection finds a bird, an animal or a vehicle in the picture. Subject tracking is what keeps the focus on it
 from one frame to the next. A tracker follows the subject between detections, using motion, colour and depth, and hands
-one position to the focus system. This page explains how the two work together in OM System cameras and what our tests
-on the E-M5 III showed. It describes the OM-1 1.9 pathway, the E-M1X start, and the tracker side that the OM-5 II 1.1
-firmware still carries without a network. Detection itself, with the networks, our engine program and our models, is on
-[Subject detection](subject-detection.md), and this page starts where detection hands over its boxes.
+one position to the focus system. This page explains how the two work together in OM System cameras. It describes the OM-1 1.9 pathway, the E-M1X start, and the tracker side that the OM-5 II 1.1
+firmware still carries without a network. Detection itself is on [Subject detection](subject-detection.md), and this page
+starts where detection hands over its boxes. Our tests feeding our own detections to this tracker are on
+[Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).
 
 The tracker is the `mdet_laf` module. Deep learning (DL) is the firmware's name for network detection. The autofocus
 modes are single AF (S-AF), continuous AF (C-AF) and C-AF with tracking (C-AF+TR). The focus task is `fcs`. Two search
@@ -32,8 +32,8 @@ coordinates are in the tracker's 640 × 480 frame.
   counts. On its built-in tuning the tracker and AF follow the body for every subject type.[^fw4]
 - **Same core in the OM-5 II.** The OM-5 II firmware pairs 214 of the OM-1's 495 named tracker functions. The low-level
   parts are the same size, and the link from detection to the tracker is much smaller.[^fw5]
-- **Research state.** On our E-M5 III using test firmware, our own detections steer the tracker and the focus point.
-  Fast subjects and a lost subject still need work.[^cam1][^cam2]
+- **Our tests.** Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
+  [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
 
 ## Overview
 
@@ -383,7 +383,7 @@ The "C:CAF Restart" step picks the case. It tries the other AF gate first, then 
   non-zero.
 - Byte +85 is 2 after a subject match, and that would skip tracking.
 
-In our tests, C-AF+TR on a non-bird took case 6 (kind 4, every frame). On our bird it took case 7 (DL, kind 11, moving
+On our camera, C-AF+TR took case 6 (kind 4, every frame) on a subject with no detection. On a detected bird it took case 7 (DL, kind 11, moving
 once per detection pass). Idle frames took case 4 or 5.[^cam1] Tracking state byte +84 is 1 in C-AF+TR and 2 in plain
 C-AF.[^cam1]
 
@@ -472,7 +472,7 @@ AF-frame list. The drawer picks the style from that type with a lookup.[^fw4]
 
 ### Box layer in tracking
 
-Our boxes use the AF-target list layer (kind 4, enable-mask bit 4). In C-AF+TR the native frame-mode refresh rebuilds
+Subject boxes are drawn on the AF-target list layer (kind 4, enable-mask bit 4). In C-AF+TR the native frame-mode refresh rebuilds
 the enable mask from `af_frame_type`.[^fw1]
 
 | `af_frame_type` returns | when | layer |
@@ -496,7 +496,7 @@ saw the cluster block stay 0, which fits a non-zero type there.[^cam2][^inf2]
 
 The cluster display block has +5 = 1 while the cluster is shown. Its setter also sends a count (+6) and rectangles (+8)
 to the AF-frame list, and the cluster clear resets both. The callers sit in the `take_focus` task.[^fw2] That flag is
-the focus-acquired signal we use for the OM-1's green.[^inf2]
+most likely the focus-acquired signal, the moment the OM-1 turns its frame green.[^inf2]
 
 ## Motion between passes
 
@@ -515,86 +515,16 @@ Two native clients already publish per-frame motion at fixed addresses, so new E
 The raw EMS1 output buffers are per-frame image-pool buffers, freed after the tracker reads them. A mod should read the
 tracker's and motion AF's copies instead.[^fw1]
 
-Our own EMS1 job is possible. The request block of the tracking job shows the recipe, a preset register image, area
+A mod could also run its own EMS1 job. The request block of the tracking job shows the recipe, a preset register image, area
 registers, result slots and the resized-frame queues of the `take_mov` clients as input. It only has input frames while
 a `take_mov` client runs.[^inf1]
 
-Our network runs in 14.38 ms per pass against a live-view frame of about 18 ms (55 fps), so it could almost keep up
-with the frame rate. The real gap is latency. The box we draw is from the frame the network saw, 1 to 3 frames ago.
+A network that takes about 14 ms per pass, like [ours](subject-detection-older-bodies.md), could almost keep up with
+a live-view frame of about 18 ms (55 fps). The real gap is latency. A drawn box is from the frame the network saw, 1
+to 3 frames ago.
 Motion results fix that latency even when passes are frequent.[^inf1]
 
 See also: [Motion search unit](../hardware/motion-unit.md).
-
-## Research state
-
-Research is in progress. Detection steers autofocus on our E-M5 III using test firmware. Matching the OM-1 on fast
-subjects, re-finding a lost subject and the display colours are still open. Results on our E-M5 III using test
-firmware, by topic, follow. Same tracker code in the OM-5 II (desk check).
-
-### C-AF and C-AF+TR
-
-- Plain C-AF with our DL point works. The AF point follows our box.[^cam1]
-- With source 2 written once per pass, the tracker read our list and its position followed our body box. Most of the
-  time the gate byte was 1, because the source was cleared before the start path read it.[^cam1]
-- Writing the source at the AF mode change worked. In 49 of 60 log lines the gate byte was 0, the source 2 and the
-  ready byte 2. The tracker position followed our body box, and the AF point block carried the same x and y.[^cam1]
-- Focus still did not follow the bird. The target kind stayed 0 on all 40 lines, so the lens used the normal area while
-  the display and the tracker followed the bird.[^cam1]
-- With the DL gate answering 0 while the tracker reads our list, C-AF+TR holds took case 6, and the tracking point drove
-  focus every frame. Tracking felt better, with slow acquisition on fast pans. Plain C-AF regressed, because the list
-  path ran there too (case 8, centre area).[^cam1]
-- Limiting that hand-over to tracking fixed it. C-AF+TR used the tracker point on our bird (case 6), and plain C-AF our
-  DL point (case 7). It felt good, just a little slow.[^cam1]
-- Following the OM-1 pathway, the case-6 step in C-AF+TR ran about 28 times a second, and our body box set the AF
-  point in 656 of 658 visits through the DL body setter, as on the OM-1.[^cam2]
-- Taking over the kind-4 setter ran 243 times in 50 s and kept AF on our body box, with no more flips between kinds 10
-  and 4. Tracking still ends while the half-press is held, and the C-AF+TR steps are then not called.[^cam2]
-
-### Re-centring and re-acquiring
-
-| rule | tracker outside our box | result |
-|---|---:|---|
-| tracker keeps its own position while inside our box | about 9% | kept its own position 1,594 times against 162 pulls. Slightly better, fast circles still lag. |
-| search position only, snap on a new subject or after 4 passes | 42% | every outside run ended in a snap, so the box jumped |
-| snap to the body box centre each pass | 13% | tracker and AF point on the body centre, 11 of 18 s within 3 units |
-| boxes shifted by tracker movement between passes | 7% | shift rarely applied, the tracker barely moves within about 30 ms |
-
-*Tracker rules tested on our E-M5 III using test firmware.[^cam1][^cam2]*
-
-- With the box shift, tracking felt pretty good, but re-acquiring a lost bird needed a second half-press.[^cam2]
-- A restart when the tracker stopped never fired. The tracker flags stayed `0x21` and the chase result 2 through a loss.
-  The tracking AF point drifted to the top-left corner and lagged a pass behind the tracker when the bird
-  returned.[^cam2] So this tracker keeps searching instead of stopping.[^inf2]
-- A restart when the tracking AF point leaves our body box 3 passes in a row puts the tracker back on the bird. The
-  native tracker frame stays hidden afterwards, because the restart skips `start_notify`.[^cam2][^fw2]
-
-### S-AF
-
-- Setting our point at the start point where the S-AF and C-AF cases meet, after filling the DL target slots, set the
-  point on 11 of 11 half-presses. It snapped, mostly on the body.[^cam1]
-- With our own bird model live, S-AF stayed in the body box.[^cam2]
-
-### Detection rate during AF
-
-- During AF holds our pass rate dropped from 4 to 8 a second to 1 to 2. The cause was our own per-second log line,
-  written as about 90 small card writes, which stall during AF. One buffered write gave about 10.6 passes a second in
-  holds and 11.7 idle.[^cam1]
-- No AF-side code submits image-engine jobs.[^fw1]
-- With our own engine program the live rate is 35 to 41 passes a second. On the OM-1 pathway it ran 34 a second, with
-  16 to 25 ms of engine time per pass (mean 21 ms, against 14.4 ms idle).[^cam2]
-
-Never write the card in small pieces from a mod loop. Buffer per line or per second.[^cam1]
-
-Our engine program is built on atx's decode of the image engine's instruction set, in the fenykl project
-(https://github.com/atx/fenykl, branch `feat-dsp`). Credit for the instruction set is theirs.
-
-See also: [Neural network player](nn-engine-program.md).
-
-### Display
-
-- Our body, head and eye boxes are always green. The camera's own white tracker frame shows inside the body box.[^cam2]
-- In C-AF+TR the half-press hid our boxes, through the mask rebuild above. Re-setting the layer bit on each draw keeps
-  them.[^cam1][^fw1]
 
 ## Open questions
 
@@ -603,9 +533,7 @@ See also: [Neural network player](nn-engine-program.md).
 | which client bit `0x20` of the client mask is | most likely detection, not confirmed |
 | bird class value against the subject menu | 102 inferred from the menu order |
 | whether a picked ring slot re-centres the tracker every frame | not traced |
-| tracking that ends while the half-press is held | a restart from our side works, the native tracker frame stays hidden |
-| a part preference setting (body, head or eye), defaulting to body as on the OM-1 | proposed |
-| which modes switch on motion AF (mask bit `0x10`) | never seen in a first logging test, a second test is built |
+| which modes switch on motion AF (mask bit `0x10`) | not seen in a first logging test |
 
 *Open questions on tracking.*
 
@@ -614,7 +542,7 @@ See also: [Neural network player](nn-engine-program.md).
 - [Subject detection](subject-detection.md)
 - [Face and subject AF options](af-detect.md)
 - [Autofocus and tracking AF](autofocus.md)
-- [Neural network player](nn-engine-program.md)
+- [Bringing subject detection to older bodies](subject-detection-older-bodies.md)
 
 ## Address reference
 
@@ -820,14 +748,11 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-11: our own tracking tests moved to [Bringing subject detection to older bodies](subject-detection-older-bodies.md), so this page explains the camera's tracker only.
 - 2026-11-25: the tracking-start source was first read as written only by the face start, with the value 1. It is a
   copy of the focus side's tracking info, which gives 2 for the DL AF point types.
 - 2026-11-25: property `0x8c31` was first read as the "tracking AF on" setting of C-AF+TR, and the kind-4 branch as the
   per-frame C-AF+TR path. Our tests showed it 0 in C-AF+TR. The branch is most likely a start-of-AF path.
-- 2026-11-25: the drop to 1 to 2 passes a second in AF holds was first put down to live-view jobs queued ahead of the
-  detection job, or CPU time taken by the focus and tracker tasks. It was our own small card writes.
-- 2026-11-25: a search-position-only rule, after the OM-1, was tried and dropped. It left the tracker outside our box
-  42% of the time.
 - 2026-11-26: the direct kind-4 call in the setter dispatch, and then the source-4 call in the AF-point refresh, were
   each taken as the C-AF+TR writer of AF kind 4. Neither ran. The kind-4 setter itself is the only writer.
 

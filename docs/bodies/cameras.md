@@ -5,6 +5,8 @@
 
 *Last reviewed 2026-12-09.*
 
+*Other camera pages: which features each body has in [Camera comparison](comparison.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
+
 These notes were written on the E-M5 III. This page shows how far they hold on 24 other cameras in the same firmware family.[^cam1] The results are desk checks. We read each camera's firmware but did not run it.
 
 Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. The others were matched by a tool. Every result is in one file, [cameras.csv](cameras.csv), one row per page and camera. Corrections are welcome.
@@ -129,7 +131,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Face and subject AF options](../features/af-detect.md) | not in | not in | not in | not checked | has it | not in | not in | not in | not in | not in |
 | [Subject detection](../features/subject-detection.md) | partly found | partly found | partly found | not checked | has it | partly found | not in | not in | not in | not in |
 | [Subject tracking](../features/subject-tracking.md) | same | same | same | older form | has it | has it | not in | not in | not in | not in |
-| [Starry Sky AF](../features/starry-sky-af.md) | same | same | same | not in | has it | has it | not in | not in | not in | not in |
+| [Star autofocus](../features/starry-sky-af.md) | same | same | same | not in | has it | has it | not in | not in | not in | not in |
 
 *Autofocus and detection: ten representative cameras. The others are in cameras.csv.*
 

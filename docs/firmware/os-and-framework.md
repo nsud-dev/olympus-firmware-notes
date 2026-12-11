@@ -52,7 +52,8 @@ ARM also has a small μITRON image ("load arm itron") alongside Linux.[^fw1]
 
 On top of μITRON sits the Object Execution Framework (OXF) of IBM Rhapsody (`rhapsody/oxf/itronos.h`). Rhapsody is a
 UML tool that generates C++ state machines from diagrams. That explains why the shooting states and component code look
-so regular.[^fw1]
+so regular.[^fw1] The diagrams themselves can be partly rebuilt from the binary, as
+[Rhapsody statecharts](rhapsody-statecharts.md) shows.
 
 The binary shows these parts of it in the strings of the E-M5 III 1.7 block0.[^fw4]
 

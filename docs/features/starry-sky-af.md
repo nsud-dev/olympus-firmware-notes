@@ -1,14 +1,13 @@
-# Starry Sky AF
+# Star autofocus
 
 <!-- house style -->
 <!-- one page -->
 
 *Last reviewed 2026-12-06.*
 
-Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Starry Sky AF
-is an autofocus mode on newer bodies that can, which makes night-sky photography much easier, but the E-M5 III doesn't
-have it. This page records what the feature is made of on the E-M1 III and OM-5, how it would fit into the E-M5 III,
-and the first test build. In the firmware it is called Astro AF (`fcs_astro_*`).
+Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Star autofocus,
+an autofocus mode on newer bodies, fixes this and makes night-sky photography much easier. This page records what the feature is made of on the E-M1 III and OM-5, how it would fit into the E-M5 III,
+and the first test build. The camera menus call it Starry Sky AF, and the firmware calls it Astro AF (`fcs_astro_*`).
 
 The research is done. A first test build exists but hasn't been run, and it sits on an old base, so it needs a rebuild
 before it can be tested alongside current builds.[^pol1]
@@ -20,7 +19,7 @@ of contrast AF. Infinity pre-drive means moving the lens to its stored infinity 
 
 ## Summary
 
-- **Focus on stars.** Starry Sky AF lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7
+- **Focus on stars.** Star autofocus lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7
   has no part of it.[^fw1]
 - **Small code, many joins.** The new code is only about 5 to 6 KB, but it joins the existing autofocus system in about
   25 to 40 places. The contrast-AF library is the same on all three bodies, so there is no AF algorithm to port.[^fw1]
@@ -33,9 +32,9 @@ of contrast AF. Infinity pre-drive means moving the lens to its stored infinity 
 
 ## Bodies
 
-The short answer to "which cameras have it" is in the table. The E-M1 III and the OM-5 have the same Starry Sky AF.
+The short answer to "which cameras have it" is in the table. The E-M1 III and the OM-5 have the same star autofocus.
 
-| camera | Starry Sky AF |
+| camera | Star autofocus |
 |---|---|
 | E-M1 III 1.6 | built in |
 | OM-5 1.2 | built in, same as the E-M1 III |
@@ -43,11 +42,11 @@ The short answer to "which cameras have it" is in the table. The E-M1 III and th
 | E-M5 III 1.7 | absent, test build made |
 | E-M5 II, E-M5 (Mark I) | absent, would need new focus code |
 
-*Starry Sky AF by camera and firmware version.*
+*Star autofocus by camera and firmware version.*
 
 ## Feature on newer bodies
 
-Starry Sky AF looks like one menu choice, but inside the firmware it is spread through the whole autofocus system, from
+Star autofocus looks like one menu choice, but inside the firmware it is spread through the whole autofocus system, from
 the settings and the shutter-button check to the focus task, the exposure code, the lens drive and the menus. Knowing
 its parts on the newer bodies shows how much of it the E-M5 III already has.
 
@@ -61,7 +60,7 @@ its parts on the newer bodies shows how much of it the E-M5 III already has.
 
 On the OM-5 the pieces are these.[^fw1]
 
-- AF mode values 11 (Starry Sky AF) and 12 (Starry Sky AF + MF).
+- AF mode values 11 (star autofocus) and 12 (star autofocus + MF).
 - Settings 1839 to 1845, plus 2394 for the enabled lens.
 - Properties `0xb981` (3 bytes) to `0xb9c1`. The last is the type, Accuracy 1 or Speed 0.
 - A packet with fields +5 and +6, built by one function.

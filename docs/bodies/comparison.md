@@ -5,6 +5,8 @@
 
 *Last reviewed 2026-12-06.*
 
+*Other camera pages: whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
+
 More than a decade of Olympus and OM System cameras, from the original E-M5 to the OM-3, run on firmware that looks surprisingly
 alike from the inside. The file format is the same, and so is the family of control processor, the MN103. What changes
 from one generation to the next is the chip built around that processor, the amount of memory and the features the
@@ -73,7 +75,7 @@ for the E-M5 III how far our own ports have got.
 | Live ND | plumbing off (ported by us) | ND2-16 | ND2-16 (ND64/128 strings only) | yes, 32-frame table | ND2-64 | ND2-128 | no | no | no |
 | Live GND | no | no | UI only (stubs) | no | no | **yes** (`iseq_half_nd`) | no | no | no |
 | HHHR | tripod HR only. ARM `hhhr` present | yes (50 MP) | yes (jobs 14/15 changed) | yes | yes | yes | tripod High Res only | tripod High Res only (40 MP) | no pixel shift |
-| Starry Sky AF | no | yes | yes + start triggers | yes | yes | yes | no | no | no |
+| Star autofocus | no | yes | yes + start triggers | yes | yes | yes | no | no | no |
 | DL subject detect | no | dead code | dead code + menu | dead code | **yes** (CPU3 + DML) | yes | no | no | no |
 | USB webcam (UVC) | no (ported partly) | yes | yes | no | no | yes | no | no | no |
 | USB-C / PD | no (micro-USB) | code only (micro-USB[^cam1]) | yes | yes | yes | yes | no | no | no |
@@ -144,7 +146,7 @@ Each cell says how it was checked.
 | Live ND (our port, menu rows working) | native ND2-16 (S, K) | native ND2-16 (S, K) | native (S, K) | native ND2-64 (S, K) | native ND2-128 (S, K) | absent: no `iseq_nd`, no `DigitalNd` (S). Image-engine jobs 11/12 not checked |
 | Live GND (not ported) | absent (S) | UI strings only (K) | absent (S) | absent (S) | native `iseq_half_nd` (S, K) | absent (S) |
 | HHHR, hand-held High Res (our port in progress) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | absent. Tripod High Res only (`pixshift_sr` strings, no hand-held) (S) |
-| Starry Sky AF (test build made, not run) | native (S, K) | native + start options (S, K) | native (S, K) | native (S) | native (S) | absent: no astro strings (S) |
+| Star autofocus (test build made, not run) | native (S, K) | native + start options (S, K) | native (S, K) | native (S) | native (S) | absent: no astro strings (S) |
 | Focus stacking with any lens (done on camera) | same lens check, branch at `0x606d63fb` (C) | `0x606d5524` (C) | `0x606983f9` (C) | `0x608e3899` (C) | `0x608fd3f2` (C) | no in-camera stacking: check name string present but never referenced, no stacking strings (S, C) |
 | Native menu rows with saved values (our method, works on camera) | settings design shared, getter counterpart found (S, C, K). Free gap not checked | same | same. Setter matches in shape (C) | same | same | different: no "acc flash write" settings image (S). Getter shape found (C) |
 | Color / Mono Profile back end (E-M5 III: present, no stock UI. Ours added in test builds) | present (S, K) | present (S, K) | present (S, K) | present (S) | present (S) | present, native feature (K) |
@@ -166,14 +168,14 @@ The focus-stack branch was confirmed by disassembly. Every body from the OM-5 on
 
 The porting outlook follows from the table.[^inf2]
 
-- **To the OM-5, OM-5 II, E-M1 III and OM-1 family.** Live ND, HHHR and Starry Sky AF are already native. These carry
+- **To the OM-5, OM-5 II, E-M1 III and OM-1 family.** Live ND, HHHR and star autofocus are already native. These carry
   over:
     - the any-lens focus stack patch (the same one branch, with an address per body)
     - menu rows with saved values (the same settings design, new addresses)
     - the card console and the Wi-Fi shell
     - the profile editor. Its back end is everywhere. The E-M1 III and OM-1 family still have the wheel renderers, and
       the OM-5 and OM-5 II don't.
-- **To the PEN-F.** Live ND, HHHR and Starry Sky AF are absent there and would be full ports onto an older chip
+- **To the PEN-F.** Live ND, HHHR and star autofocus are absent there and would be full ports onto an older chip
   (TruePic VII). Whether its image engine has the jobs they need is not checked. The profile editor is native there.
 - **To the E-M5 II and E-M5 (Mark I).** See [Older bodies](#older-bodies-e-m5-ii-and-e-m5-mark-i) below.
 
@@ -228,7 +230,7 @@ test.[^inf3] On the E-M5 (Mark I) very little carries over beyond the container 
 | Live ND | **re-port, large. Feasibility open**: no ND code. The engine runs the same program format, so OM-5 jobs 11/12 *might* load, but the parameter setters, pools, sensor modes and capture path are all different code on a different chip. Native Live Time/Live Bulb exist[^fw4]. First step would be running one OM-5 job on the E-M5 II (camera) | **very likely impossible**: no programmable-engine programs to run the merge. A CPU merge of full frames would be far too slow[^inf3] |
 | Live GND | as Live ND, plus a per-row gain path. Not checked | as Live ND |
 | HHHR (hand-held High Res) | **impossible as designed**: our port needs the ARM `hhhr` helper and jobs 14-17. The E-M5 II has no ARM. Tripod High Res is native (`pixshift_*`)[^fw4] | impossible: no pixel shift[^fw4] |
-| Starry Sky AF | re-port. AF code differs. Not checked | not checked. Very unlikely to be worth it |
+| Star autofocus | re-port. AF code differs. Not checked | not checked. Very unlikely to be worth it |
 | colour / mono profile + editor (looks) | **re-port from the PEN-F, promising**: the E-M5 II lacks the `ColorCreator2`/`MonochromeCreator` back end that the E-M5 III kept[^fw4], but the PEN-F, which has the whole feature, is the same chip and mostly the same code. A PEN-F → E-M5 II profile port is the E-M5 II's natural "OM-5 donor" project | impossible in practice: no back end, no near donor[^fw5] |
 | native menu rows with saved values, dev menu | **re-port**: same `MODE_*` key-table and `SubApp`/`OlyApi` design[^fw4]. The saved-values store differs (no "acc flash write")[^fw4] | **re-port from scratch**: no `MODE_*` table. Older framework[^fw4] |
 | card console, Wi-Fi debug shell | **re-port**: the debug shell (`skey`, `memdump`, `sdk api`) and card updater are present[^fw4]. The entry route (property callback) and section hooks need finding | shell commands present (`skey`, `memdump`, `sdk api`)[^fw4]. No Wi-Fi. Re-port |
@@ -304,7 +306,7 @@ The OM-3's feature code in block0 matches the OM-1 II's.
 |---|---|---|
 | Live ND | native **ND2-ND128**: the level builder has the OM-1 II's `cmp 128` / `cmp 256` steps (`0x6031a800`), light-table frame cap 128 (`0x608a8a4a`..) | byte patterns from the OM-1 II sites |
 | Live GND | native, the OM-1 II's `iseq_half_nd` engine. The engine area matches the OM-1 II at 99.4% of instructions (operand-masked diff of 21,440 instructions, OM-1 II `0x60890000`-`0x608a0000` against OM-3 `+0x6d8f`), and the parameter maths (`func_calc_comp_prm` and the two functions after it, OM-3 `0x608a03f1`-`0x608a0979`) is identical apart from addresses | instruction diff |
-| hand-held High Res, Starry Sky AF | native (`pixshift_sr`, `star_af` strings as on the OM-1 II) | strings |
+| hand-held High Res, star autofocus | native (`pixshift_sr`, `star_af` strings as on the OM-1 II) | strings |
 | subject detection | native (above) | strings, weight hashes |
 | USB webcam (UVC) | native: UVC VideoControl header descriptor present, as on the OM-1 II and OM-5 II (absent on the OM-1) | descriptor bytes |
 | focus stacking with any lens | same lens check as the OM-1 II (desk check, not tried) | byte pattern + disassembly |
@@ -323,7 +325,7 @@ The porting outlook follows from these tables.[^inf2]
     - Only MN103 control logic is a donor. The OM-3 and OM-1 II are equal donors for Live GND logic, since the code is
       the same.
 - **E-M5 III work to the OM-3.** The any-lens focus stack patch carries over (one branch, address above, not tried).
-  Live ND, Live GND, HHHR, Starry Sky AF and the webcam are already native.
+  Live ND, Live GND, HHHR, star autofocus and the webcam are already native.
 
 ## Whole-image swaps
 

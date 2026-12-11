@@ -3,6 +3,8 @@
 <!-- human page -->
 <!-- house style -->
 
+*Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
+
 ## Key points
 
 - The E-M5 III, OM-5 and OM-5 II are built on one platform, with the same main chip, sensor, memory and stabiliser

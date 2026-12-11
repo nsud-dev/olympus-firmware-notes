@@ -4,13 +4,11 @@
 
 ## Key points
 
-- This project studies how the Olympus OM-D E-M5 Mark III (E-M5 III) firmware works, for right to repair and to keep an older camera useful.
+- This project studies how the Olympus OM-D E-M5 Mark III (E-M5 III) and other cameras' firmware works, for right to repair and to keep an older camera useful.
 - The E-M5 III shares its chip and sensor with newer bodies such as the OM-5, so their features could, in principle, run on it too.
 - Several changes already work on the camera, among them focus stacking with any lens, a card mod loader and colour and mono profiles.
-- This page is a tour of every area we've looked at, with a one-line result and a link to the page with the detail.
 
-It started with one small patch and grew into a close study of how the camera's firmware works. Below, each area we've
-looked at gets a one-line result and a link to the page with the detail. "On the camera" means tested on a real
+It started with one patch, and grew into a close study of the whole firmware. Each area below has a one-line result and a link to its page. "On the camera" means tested on a real
 E-M5 III, and "in the firmware" means read in the firmware's code.
 
 ## Pace
@@ -21,8 +19,7 @@ queue, so some "built, not yet run" items below will stay that way for a while.
 
 ## Background
 
-This project grew out of an earlier patch to the focus-stacking lens check. It was made with an old IDA Pro, re-signed
-and flashed, and it worked. That raised the question of what else could be enabled. Next we cracked the firmware
+This project grew out of an earlier patch to the focus-stacking lens check. It was made with an old copy of IDA Pro, and a lot of time. At the end of 2026 I tried reproducing this old mod with Claude, and realised how fast it can be done now. This raised the question of what else could be enabled. Next we opened up the firmware
 container, rebuilt it byte for byte, and began comparing the E-M5 III with newer bodies. See
 [focus stacking](features/focus-stacking.md) and [container format](firmware/container-format.md).
 
@@ -32,7 +29,8 @@ We studied thirteen firmware files from twelve bodies. They are E-M5 III 1.7 (th
 OM-5 II 1.1, E-M1 III 1.4 and 1.6, E-M1X 2.4, E-M1 II 3.7, OM-1 1.9, OM-1 II 1.3, OM-3 1.1, PEN-F 3.1, E-M5 II 4.1 and
 E-M5 (Mark I) 2.3. They all share the same file format and control CPU family. All but the E-M5 (Mark I) also share
 one load address. That is what makes moving code between them possible. See [body comparison](bodies/comparison.md)
-and [firmware source lineage](bodies/lineage.md).
+and [firmware source lineage](bodies/lineage.md). A later check matched these notes against 24 other cameras in the
+same family, and [Cameras](bodies/cameras.md) shows how far they hold on each.
 
 ## Camera systems
 
@@ -72,21 +70,29 @@ the reference.
 
 ## Features
 
+For a one-line answer to the common questions, see [Can we...?](can-we.md).
+
 | feature | result so far | page |
 |---|---|---|
 | Saved mod settings and native menu rows | new rows and a page that behave like the camera's own (Live ND Shooting after High Res Shot), with values kept by the camera's own settings save across power-off. Works on the camera | [saved settings and menu rows](features/saved-settings-and-menu-rows.md) |
-| Card mod loader | loads small mods from the SD card at start-up, with an Off/On row per mod in a new Custom Menu letter "K. Mods". Nothing else is flashed for each mod. Works on the camera | [patching techniques](firmware/patching-techniques.md), [menu rows](features/saved-settings-and-menu-rows.md) |
+| Card mod loader | loads small mods from the SD card at start-up, with an Off/On row per mod in a new Custom Menu letter "K. Mods". Nothing else is flashed for each mod, and mods can be written in C. Works on the camera | [card mods](features/card-mods.md), [C mod kit](features/c-kit.md), [patching techniques](firmware/patching-techniques.md) |
+| Mods list | zebras and a red night view work in test firmware. A lightning trap that fires Pro Capture works in the emulator | [mods list](features/mods-catalogue.md) |
+| Doom | plays on the camera in test firmware, at about 16 to 20 frames a second | [Doom](features/doom.md) |
 | Focus stacking with any lens | done, working on the camera. 3–8 shots and any lens also work as card mods loaded by our mod loader, on the camera | [focus stacking](features/focus-stacking.md) |
 | Live ND | Research closed. A full one-press Live ND shot worked in testing on the camera (ND2-ND16, frames at the set shutter speed, merged by the OM-5's own image-engine program), and the live view previewed the blur. The noise-reduction dark-frame pass works at low ISO, Live ND has rows in the camera's own shooting menu, and the restart at every power-on is solved | [Live ND](features/live-nd.md), [port layers](firmware/live-nd-port-layers.md) |
 | Handheld High Res (HHHR) | Research closed. The OM-5's four image-engine programs load, the memory is free, and we can power the ARM helper ourselves. Whether the programs compose a correct picture here is unproven | [HHHR](features/hhhr.md) |
 | USB webcam | the camera shows up as a webcam and streams its own picture (tests 1 and 2c). Live view would need the camera to stay in shooting mode on USB, so it's parked | [webcam](features/webcam.md) |
 | Stock Wi-Fi debug shell | a settings file on the card turns on a debug network and shell, with no flashing. It works on our camera and is how we watch test runs live from a laptop | [Wi-Fi debug shell](features/wifi-debug-shell.md) |
-| Starry Sky AF | absent on the E-M5 III, present on the OM-5. A first armed test build exists | [Starry Sky AF](features/starry-sky-af.md) |
+| Star autofocus | absent on the E-M5 III, present on the OM-5 and OM-5 II. A test build exists but has never run | [star autofocus](features/starry-sky-af.md) |
+| Panorama | the image-engine back end of the E-P7's sweep panorama is still in the camera, but the sweep code is gone. Our own stitcher is the planned route | [panorama](features/panorama.md) |
+| Panasonic and Leica aperture rings | body-side hooks only, about ten of them. One read-only check on the camera comes first | [aperture rings](features/panasonic-aperture-ring.md) |
 | Colour / mono profiles (PEN-F style) | working on the camera in our test builds. Color and Mono Profile are selectable, with an on-camera editor and a side bar (colour wheel, HSL row, sharpness, contrast, per-profile tone curve, live histogram) whose edits reach photos and live view. A Free tone curve is in progress. The processing and saved settings were already in the E-M5 III firmware | [colour profiles](features/pen-f-profiles.md) |
+| Open gate video | possible at reduced resolution. 2560 × 1920 at 30p is the best first target | [open gate video](features/open-gate.md) |
+| RGB histogram | the firmware supports it, and the three curves drew on our camera, but they are not steady yet | [histogram](features/histogram.md) |
 | Movie 29:59 limit, OM-Log400 | the 30-minute limit is one value set when recording starts, and the 640-wide sizes already get 2 hours. Much of the log profile's plumbing is present | [movie](features/movie.md) |
 | Live GND | Research closed. The OM-1 II has a real one, and the OM-5 does not. There is an untested design for the E-M5 III on top of Live ND | [Live GND](features/live-gnd.md) |
 | Subject / face / eye AF | face options are portable. The OM-1's own detection networks need its newer hardware | [face and subject AF options](features/af-detect.md) |
-| Our own subject detection | our own engine program and bird model run on the E-M5 III's image engine in test firmware, more than four times faster than the E-M1X's detection job. Autofocus follows a detected bird, but tracking is not finished | [subject detection research](features/subject-detection.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
+| Our own subject detection | our own engine program and bird model run on the E-M5 III's image engine in test firmware, more than four times faster than the E-M1X's detection job. Autofocus follows a detected bird, but tracking is not finished | [subject detection research](features/subject-detection-older-bodies.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
 | Geotagging | the stock camera geotags from the phone app's GPS track. Real-time Bluetooth geotagging is feasible but a big job, and the hot shoe is a flash bus, not an accessory port | [geotagging and the hot shoe](features/geotagging-and-hotshoe.md) |
 | Debug shell commands | what all 58 commands of the hidden user shell do, and which ones must never be used | [user shell commands](features/shell-commands.md) |
 | Sync IS with Panasonic lenses | no simple flag. A split body/lens mode is the best bet | [Sync IS](features/sync-is-panasonic.md) |

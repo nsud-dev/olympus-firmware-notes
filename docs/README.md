@@ -1,47 +1,68 @@
 # Docs map
 
+Most Olympus and OM System cameras of the last ten years share one firmware design, and these notes explore it. How a shot runs from the half-press to the card, how the image engine merges frames, how settings
+and menus are stored and how autofocus finds a subject are the kind of things we explore here. Most of the work was done on an E-M5 Mark III, and a check against 24 other cameras
+in the family shows how far each page holds ([Cameras](bodies/cameras.md)). Along the way the research has also
+produced working mods, such as a Mods menu loaded from the SD card, neural network subject detection on the E-M5 III, stock menu alterations, and other small utilities.
+
+**This is a research wiki.** It explains how the cameras work and gives advice on making mods. It doesn't ship mods,
+builds or decompiled code.
+
+Where to start?
+
+- **[Can we...?](can-we.md)** answers the common questions, with a link to a detailed page.
+- **[The overview](overview.md)** is a plain tour of the camera and what we have worked on.
+- **[The guides](guides/README.md)** follow one process at a time, such as taking a photo or starting up.
+
+A few conventions:
+
+- Addresses are E-M5 III firmware 1.7 block0 addresses (base `0x60021020`) unless another body is named.
+- How a fact is known and when we found it sits in a footnote. The footnote colour shows whether it was seen on
+  a camera, read in the firmware, or inferred.
+- Unfamiliar names (TruePic, iseq, StlUhs, DigitalNd, ...) are in the [glossary](reference/glossary.md).
+
+## What's new
+
+**11 December 2026.**
+
+- **[Still develop](firmware/still-develop.md).** How a normal photo is developed by the fixed-function image pipe, not the image engine, from the raw frame to the picture the JPEG codec encodes.
+- **[Super Control Panel cells](firmware/super-control-panel.md).** How each cell picks the setting it edits, what OK does, and what it takes to change a cell.
+- **[What om-emu can do](tools/om-emu.md).** What the emulator runs and draws for the E-M5 III, OM-5 and OM-5 II, and where it stops.
+- **[Live ND with High Res Shot](features/live-nd.md#with-high-res-shot).** Why no body combines them, and how far a combination could go.
+- **[Bringing subject detection to older bodies](features/subject-detection-older-bodies.md).** Our own detection research now has its own page. [Subject detection](features/subject-detection.md) and [Subject tracking](features/subject-tracking.md) explain how the cameras that have it do it.
+- **[Can we...?](can-we.md).** Short answers to the questions people ask most, each with a link to the detail.
+- **Star autofocus.** The pages now use this plain name for the mode the camera menus call Starry Sky AF.
+- **[Live ND above ND16](features/live-nd.md#nd32-and-above).** Why changing the menu entry alone doesn't give a real ND32 or ND64, and how to check it.
+- **Rewritten openings** on the [flash](hardware/flash.md), [image engine](hardware/image-engine.md) and [taking a photo](guides/taking-a-photo.md) pages, plus an up-to-date [ideas page](features/ideas.md).
+
+**9 December 2026.**
+
+- **A new sidebar.** The pages are grouped by subject, with plainer titles.
+- **[Cameras](bodies/cameras.md).** How far the findings hold on 24 other cameras in the same family. Most pages now end with an "Other cameras" line.
+- **[In-camera panorama](features/panorama.md).** The sweep panorama on the E-P7, and what is left of it in our bodies.
+- **[Update files](firmware/update-files.md).** The kinds of file the camera reads from the card, and the order it writes them.
+- **[Lens and flash firmware updates](firmware/accessory-updates.md).** How the body passes an update to a lens or flash.
+- **[Panasonic aperture rings](features/panasonic-aperture-ring.md).** What the body would need to follow a Panasonic lens's aperture ring.
+- **[Rhapsody statecharts](firmware/rhapsody-statecharts.md).** How the firmware's state machines can be turned back into diagrams.
+
+**6 December 2026.** Every topic became one page, which starts simply and goes deeper as you read. New pages:
+[Doom](features/doom.md), the [mod catalogue](features/mods-catalogue.md), the [C mod kit](features/c-kit.md),
+[writing a card mod](guides/writing-a-card-mod.md), [heat limits](hardware/thermal.md),
+[screen pictures and colour](firmware/screen-pictures-and-colour.md), [sleep and power-off](firmware/sleep-and-power-off.md),
+[firmware history](bodies/firmware-history.md), [partner compacts](bodies/partner-compacts.md),
+[E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md), the [OM-5 II settings map](bodies/settings-map-om5ii.md) and
+[testing](reference/testing.md).
+
+These notes are meant to grow into a general wiki for the whole range. Much of what is here applies to other Olympus
+and OM System bodies too. If you have seen something on your own camera, corrections and additions are welcome through
+the notes repository's issues.
+
+## Thanks
+
 These notes describe how the Olympus OM-D E-M5 Mark III's firmware and hardware work. They come from a love of these
 cameras. The more I learn about them, the more the engineering behind them surprises and impresses me. The hardware and
 software are both remarkable pieces of engineering, and the people behind them deserve more praise than I can give.
 Thank you for what must have been decades of careful, hard work. Exploring it has given me a real sense of wonder and
 discovery.
-
-**This is a research wiki.** It explains how the camera works and gives advice on making mods. It doesn't ship mods,
-builds or decompiled code.
-
-The notes also cover how much of the camera's design is shared with other bodies, mainly the OM-5. The
-[overview](overview.md) is a plain tour if you want somewhere to start. Each topic has one page, which opens with a
-short introduction and summary, goes into the detail and keeps the addresses and sources at the end.
-
-A few conventions hold throughout:
-
-- Addresses are E-M5 III firmware 1.7 block0 addresses (base `0x60021020`) unless another body is named.
-- How a fact is known and when sits in a footnote. The footnote colour shows whether it was seen on
-  a camera, read in the firmware or inferred.
-- Unfamiliar names (TruePic, iseq, StlUhs, DigitalNd, ...) are in the [glossary](reference/glossary.md).
-
-## What's new
-
-**December 2026.** Every topic is now one page. The plain introduction and the technical detail used to sit on two
-separate pages. Now each page starts simply and goes deeper as you read, and old links still work.
-
-New this round:
-
-- **[Doom](features/doom.md).** How the game runs on the camera's own processor, and what it taught us about memory and the screen.
-- **[Mod catalogue](features/mods-catalogue.md).** Every card mod so far, what it does and how far it has got.
-- **[C mod kit](features/c-kit.md).** A small kit for writing camera programs in ordinary C.
-- **[Writing a card mod](guides/writing-a-card-mod.md).** A mod from first line to card file.
-- **[Heat limits](hardware/thermal.md).** The temperatures at which a dozen bodies warn and stop, side by side.
-- **[Screen pictures and colour](firmware/screen-pictures-and-colour.md).** The picture tables, tone curves and colour sectors behind the menus and photos.
-- **[Sleep and power-off](firmware/sleep-and-power-off.md).** What the camera does when it dozes, sleeps and switches off.
-- **[Firmware history](bodies/firmware-history.md).** How the firmware grew across the bodies, and where its code came from.
-- **[Partner compacts](bodies/partner-compacts.md).** The compacts made with a partner company, and how their firmware differs.
-- **[E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md).** How close the two bodies are, and the few hardware changes that matter.
-- **[Settings map, OM-5 II](bodies/settings-map-om5ii.md).** How the E-M5 III's settings line up with the OM-5 II's.
-- **[Testing](reference/testing.md).** How we check a change before it reaches a camera.
-
-These notes are meant to grow into a general wiki for the whole range. Much of what is here applies to other Olympus
-and OM System bodies too. If you have seen something on your own camera, corrections and additions are welcome through
-the notes repository's issues.
 
 <!-- docs map: build_site.py writes the groups of site/nav.yml here -->

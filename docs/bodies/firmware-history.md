@@ -5,6 +5,8 @@
 
 *Last reviewed 2026-12-07.*
 
+*Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
+
 This page tells the history of the cameras' firmware from the inside. We read the last firmware of 64 Olympus and OM
 System cameras, from the 2007 E-System bodies to the OM-5 II, and compared how their code is built. Three older bodies
 from 2004 to 2006 come from archived copies of their updates. The E-M5 III turns
@@ -189,7 +191,7 @@ The earliest body, in launch order, whose last firmware carries two or more dist
 | Live ND names | E-M1 II | `DIGITAL_ND`, `digitalNDStopValue` | no, dormant in its 2022 build. Live ND shipped on the E-M1X. |
 | Keystone | E-PL9 (2018) | `CHECK_IS_NOT_EXPOSE_KEYSTONE_COMPENSATION` | earlier bodies use other names |
 | USB power delivery | E-M1X (2019) | `PWR_USB_PD_SUPPLY_STATE` | yes |
-| Starry Sky AF | E-M1 III (2020) | `ASTRO_AF`, `AstroAFAddress` | yes |
+| Star autofocus | E-M1 III (2020) | `ASTRO_AF`, `AstroAFAddress` | yes |
 | OM-Log | OM-1 (2022) | `OM_LOG` | yes |
 
 *Feature names per body. Leads, not proof.[^fw1][^inf1]*

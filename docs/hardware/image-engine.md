@@ -3,24 +3,20 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-10.*
 
-The image engine is the part of the camera's system-on-chip (SoC) that does the heavy pixel work, beside the control
-CPUs. It develops raw frames, resizes pictures and merges several frames into one. It doesn't run the camera's main
-program. Instead, the control CPU loads a small program for it, called a job, fills in a parameter record, submits it
-and waits for it to finish. The programs are wide microcode words, and our older notes call the engine "the DSP". Most
-of what follows is common to every Olympus and OM System body from the E-M5 II onwards, and the differences between
-cameras are collected under [Jobs by camera](#jobs-by-camera).
+The image engine can average sixteen full-size raw frames into one in about 143 ms.[^cam5] It is the part of the
+camera's system-on-chip (SoC) that runs small programs for heavy pixel work, such as merging the frames of focus
+stacking and High Res Shot, while the control CPUs beside it run the camera's main program. The engine never runs that program itself. A
+control CPU loads a small program for it, called a job, fills in a parameter record, submits it and waits for it to
+finish. This arrangement is common to every Olympus and OM System body from the E-M5 II on, and the differences between
+cameras are under [Jobs by camera](#jobs-by-camera).
 
-This page covers where the job programs are stored, which jobs each camera has, the E-M5 III's own jobs 0 to 10, what
-our camera tests showed about job 11, and how to submit a job without hanging the camera. Two of our feature ports
-depend on jobs. Live ND's frame merge is job 11, and Handheld High Res (HHHR) uses jobs 14 to 17.
-
-The instruction set is now largely decoded. That decode is the work of atx, on the E-M10 II, in the fenykl project
-(https://github.com/atx/fenykl, branch `feat-dsp`, and the write-up https://m.atx.name/dsp.html). The E-M10 II uses the
-same instruction format as the E-M5 III. Read the model there. This page keeps our own findings. Where an earlier
-reading of our own turned out wrong under that model, the page gives the corrected reading, and the
-[History](#history) section lists what changed.
+Jobs are written in wide microcode words. Most of their instruction set has been decoded by atx, working on the
+E-M10 II, which uses the same format (the fenykl project, https://github.com/atx/fenykl, branch `feat-dsp`, with a
+write-up at https://m.atx.name/dsp.html). That decode is what lets us read the E-M5 III's own jobs and the OM-5's Live
+ND merge, which we ran on our camera. Where one of our earlier readings turned out wrong, this page gives the corrected
+one and [History](#history) lists the change.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
 
@@ -525,8 +521,8 @@ chip family and public documents. It matters because it decides whether a publis
 - [Live ND](../features/live-nd.md) uses job 11.
 - [Handheld High Res Shot](../features/hhhr.md) needs jobs 14 to 17.
 - [Taking a photo](../guides/taking-a-photo.md) shows where development fits in a still shot.
-- Still develop (private) shows that a normal photo is developed by a separate
-  fixed-function image pipe, not by this engine.
+- [Still develop](../firmware/still-develop.md) shows that a normal photo is developed by a separate fixed-function
+  image pipe, not by this engine.
 - [Frame pools and memory](../guides/frame-pools-and-memory.md) covers the buffers the jobs read and write.
 - The instruction set decode is mostly the work of atx, in the fenykl project (https://github.com/atx/fenykl,
   branch `feat-dsp`, and https://m.atx.name/dsp.html). Our part was the first field passes and the camera tests on job 11.
@@ -620,6 +616,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-11: the opening said the engine develops raw frames and resizes pictures. Normal photos are developed by
+  the separate image pipe ([Still develop](../firmware/still-develop.md)), so the opening now names frame merging.
 - 2026-11-30: we left open whether the engine's two slots can run at the same time. A camera run showed that they
   can. Corrected 2026-12-06.[^cam6]
 - 2026-11-19: we wrote that job 11 takes about 10 ms whatever the number of inputs. That holds for the small test runs

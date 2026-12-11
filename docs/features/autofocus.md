@@ -18,7 +18,7 @@ addresses (base `0x60021020`) unless the E-M5 III is named, and they are collect
 
 Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order),
 [subject detection](af-detect.md), [Chip overview](../hardware/soc-overview.md) ("Why AF ignores
-the DL target"), [shooting sequencer](../firmware/shooting-sequencer.md), [Starry Sky AF](starry-sky-af.md)
+the DL target"), [shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md)
 and [lineage](../bodies/lineage.md) (OM-5 II emptied setters).
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
@@ -147,7 +147,7 @@ reading.[^inf1]
       variant).
 - **Hybrid.** The face and tracking interface prints `hyb_result_flag`, `hyb_object`, `hyb_detect_state`, `hyb_state`
   and `hyb_shield_flag`.[^fw1] A reading is that "hyb" is the combined phase, contrast and subject state.[^inf1]
-- The contrast library is shared across bodies.[^fw1] See also: [Starry Sky AF](starry-sky-af.md).
+- The contrast library is shared across bodies.[^fw1] See also: [star autofocus](starry-sky-af.md).
 
 ## C-AF prediction and lock-on
 
@@ -580,14 +580,14 @@ Ranked, most promising first.
 - Whether PDT runs in plain C-AF+TR.
 - How the lock-on level sign relates to the menu's C-AF sensitivity.
 - The focus task's command set. `0x1100` (S-AF) and `0x1b00` (astro) are known from
-  [Starry Sky AF](starry-sky-af.md).
+  [star autofocus](starry-sky-af.md).
 
 ## Further reading
 
 - [Face and eye detection](face-detect.md) covers the face detector and how AF chooses a face.
 - [Subject detection](subject-detection.md) covers the network side, and [Face and subject AF options](af-detect.md) sorts the features by body.
 - [Motion search unit](../hardware/motion-unit.md) describes the motion search hardware.
-- [Starry Sky AF](starry-sky-af.md) uses the same contrast code.
+- [star autofocus](starry-sky-af.md) uses the same contrast code.
 
 ## Address reference
 

@@ -61,7 +61,8 @@ result = 1.[^fw1]
 
 **The patch.** Turn the `bne` after the second call into two `nop`s. Any lens that passes the lens-type check is then
 allowed. The first check stays, because eight other features use it. The original IDA patch, made before this project,
-did the same. We recreated it, flashed it, and it works.[^cam1]
+did the same. We recreated it, flashed it, and it works.[^cam1] The
+[patch page](../patches/focus-stacking-any-lens.md) walks through finding the function and the change.
 
 ### Other bodies
 

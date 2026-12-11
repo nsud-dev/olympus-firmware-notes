@@ -166,7 +166,7 @@ Still develop trace. "The engine" here is the fixed-function image pipe, not the
 engine. A normal photo runs no image-engine job. Shade Effect (art-effect bits 11 and 12) rides on the base develop
 pass when it comes first, through the hook `0x6037b35b` above. So a GND mask costs no extra pass.[^fw5] The develop
 parameters also hold `stFLCGain` (+0x10a4), an image source slot that the still fill leaves empty. It may be a second
-per-pixel gain input. Who fills it is open. Details: still develop.[^inf4]
+per-pixel gain input. Who fills it is open. Details: [still develop](../firmware/still-develop.md#notes-for-mods).[^inf4]
 
 ### Stock shade masks
 

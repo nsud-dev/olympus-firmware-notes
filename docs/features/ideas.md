@@ -3,68 +3,64 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-10.*
 
-This page collects feature ideas that aren't projects yet. Some are things the camera's hardware could probably do.
-Some are taken from other camera makers and from Magic Lantern, the Canon firmware add-on. Some are small shooting
-tweaks. Each idea has a first verdict. The full ranked tables, with effort and blockers, are in our working notes.
-
-Most of the cheap ideas reuse what Live ND already proved. The camera can hold several raw frames and average them on
-the image engine with job 11.
+The camera can already hold several raw frames and average them on its image engine, which is how Live ND works. Many
+of the ideas on this page reuse that. Others come from newer OM System bodies, from other camera makers and Magic
+Lantern, the Canon firmware add-on, or are small changes to settings the camera already has. Each idea carries the same
+answer word as [Can we...?](../can-we.md), and ideas that have become card mods point to the
+[mods list](mods-catalogue.md).
 
 ## Summary
 
-- **Not projects yet.** The ideas come from the camera's hardware, from other camera makers and Magic Lantern, and from
-  small shooting tweaks. Nothing on the image-engine list was built.[^inf1]
 - **Most cheap ideas reuse Live ND.** Live ND proved that the camera can hold several raw frames and average them on the
   image engine with job 11.[^cam1]
 - **Tripod noise reduction is the cheapest.** It averages several full exposures, and noise drops by √N for N
-  frames.[^inf1]
+  frames. Nothing on the image-engine list has been built yet.[^inf1]
 - **No native minimum or subtract.** The camera's own image-engine jobs are mapped, and none averages, subtracts or
   takes the minimum of frames. So several ideas need a new job.[^fw2][^inf2]
 - **Some limits are only in the menu.** The 7-frame cap of AE bracketing is in the GUI only, and the focus-stacking
   shot count has a setting but no menu item.[^fw1]
+- **Several ideas are now mods.** More focus-stacking shots, zebras, a red night view, a live RGB histogram and a
+  lightning trap exist as card mods.[^mods]
 
 ## Image engine ideas
 
-The image engine ideas all build on what Live ND already does with several raw frames. These came from a first
-brainstorm. Nothing was built.[^inf1] Cheapest first:
+Each of these builds on what Live ND already does with several raw frames. Cheapest first:
 
-1. **Tripod multi-frame noise reduction.** The Live ND path with a full exposure per frame, averaged by job 11. Noise
-   drops by √N for N frames. Cost S (small).[^inf1]
-2. **Weighted averages** using duplicate inputs in job 11. `[acc, acc, acc, new]` gives a 3:1 mix. Repeated inputs
-   are already proven on the camera with ND2 and ND4.[^cam1] So weighted averages and running accumulators look
-   feasible.[^inf1]
-3. **Band records**, merging only a sub-rectangle, for Live GND-style effects.[^inf1]
-4. **The native jobs 0-10.** A min/max or subtract job would unlock Bright/Dark multiple exposure, dark-frame averaging
-   and median stacks. These jobs are now mapped.[^fw2] Job 8 is a hardware memcpy, job 2 is the Live Composite raw
-   combine and job 4 is a mesh warp. No average, min or subtract job was found.[^inf2]
+1. **Tripod multi-frame noise reduction.** **Possible.** The Live ND path with a full exposure per frame, averaged by
+   job 11. Noise drops by √N for N frames.[^inf1]
+2. **Weighted averages.** **Possible.** Duplicate inputs in job 11 give a weighted mix, so `[acc, acc, acc, new]` gives
+   3:1. Repeated inputs already worked on the camera with ND2 and ND4,[^cam1] so weighted averages and running
+   accumulators look feasible.[^inf1]
+3. **Band records.** **Possible.** Merging only a sub-rectangle, for Live GND-style effects.[^inf1]
+4. **A new job for minimum, maximum or subtract.** **Hard.** It would unlock Bright and Dark multiple exposure,
+   dark-frame averaging and median stacks. The camera's own jobs 0 to 10 are mapped:[^fw2] job 8 is a hardware memory
+   copy, job 2 is the Live Composite raw combine and job 4 is a mesh warp, and none of them averages, takes a minimum or
+   subtracts.[^inf2] See [the E-M5 III's own jobs](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10).
 
-See also: [The E-M5 III's own jobs 0 to 10](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10).
-
-Others on the list are average-mode multiple exposure, night live view via job 12, motion trails, Live Composite with
-base noise reduction, a handheld night mode (after Handheld High Res, HHHR), 4-shot RGB pixel shift, sensor-shift star tracking (desk study), a raw
-histogram with an exposure-to-the-right (ETTR) hint, sweep panorama and Dual ISO. ~~Sweep panorama exists as names only,
-with no code in any body.~~ Sweep panorama has no code in the E-M5 III, OM-5 or OM-5 II, but the E-P7 has the full feature (see [panorama](panorama.md)). Dual ISO is the least feasible.[^inf1]
+Further image-engine ideas, not studied in detail, are average-mode multiple exposure, night live view via job 12,
+motion trails, Live Composite with base noise reduction, a handheld night mode after Handheld High Res (HHHR), 4-shot
+RGB pixel shift, sensor-shift star tracking and Dual ISO, which is the least feasible.[^inf1] In-camera sweep panorama
+has its own page: the E-P7 has the full feature, and our bodies keep only the image-engine back end
+([panorama](panorama.md)).
 
 ## Ideas from newer bodies
 
-A wider brainstorm ranked 21 ideas, with donor, verdict, blocker, effort and first step.[^inf3] The shortlist:
+The OM-5 1.2 has 1,307 `MODE_*` settings keys that the E-M5 III lacks. Most are renames, and a few are real
+gaps:[^fw1]
 
-1. Tripod multi-frame noise reduction on the Live ND path.
-2. Focus stacking shot count 3-15. The OM-5 and E-M1 III have `MODE_FOCUS_STACKING_NUMBER`, and the E-M5 III only
-   `_ONOFF`.[^fw1]
-3. The OM-Log400 movie profile. The OM-5 has `EXPANDED_CONTRAST_MODE_LOG`, and the E-M5 III only OFF and
-   SUPERFLAT.[^fw1]
-4. A card-script runner for the MN103 debug console.
-5. ARM Linux from the SD card (`arm load4`) as a NEON co-processor.[^inf3]
-6. A Bluetooth remote, from the OM-5's Bluetooth Low Energy (BLE) accessory-remote keys plus its pairing-capable blebridge.[^fw1]
+- **More focus-stacking shots.** **Works** as a card mod, 3 to 8 shots.[^mods] The OM-5 and E-M1 III have
+  `MODE_FOCUS_STACKING_NUMBER`, and the E-M5 III only `_ONOFF`.[^fw1]
+- **The OM-Log400 movie profile.** **Possible.** The OM-5 has `EXPANDED_CONTRAST_MODE_LOG`, and the E-M5 III only OFF
+  and SUPERFLAT.[^fw1] See [movie](movie.md#om-log400).
+- **A Bluetooth remote.** **Possible.** The OM-5 has Bluetooth Low Energy (BLE) accessory-remote keys and a blebridge
+  that can pair.[^fw1]
+- **ARM Linux as a co-processor.** **Not studied.** Linux loaded from the SD card (`arm load4`) could use the ARM's
+  NEON unit for number crunching.[^inf3]
 
-The OM-5 1.2 has 1,307 `MODE_*` keys absent from the E-M5 III. Most are renames. The real gaps are listed in the
-write-up.[^fw1] More focus-stacking shots, number 2 above, is now done as a card mod.
-
-A rule we kept from this round is that a settings key or a GUI string is not a feature. Confirm there is reachable
-code, or run the menu in om-emu, first.[^pol1]
+A settings key or a menu string is not a feature on its own. We confirm there is code that can be reached, or run the
+menu in om-emu, before calling something a gap.[^pol1]
 
 ## Shooting tweaks
 
@@ -73,11 +69,12 @@ in the shooting code.
 
 ### Focus-stack count
 
-Setting 1448 exists and the menu item is missing. More than 8 shots needs wider arrays.[^fw1]
-
-See also: [Focus stacking](focus-stacking.md).
+**Works** as a card mod for 3 to 8 shots.[^mods] Setting 1448 exists and the menu item is missing. More than 8 shots
+needs wider arrays.[^fw1] See [focus stacking](focus-stacking.md).
 
 ### Auto exposure (AE) bracketing with more than 7 frames
+
+**Possible.** The 7-frame cap is in the menu, not in the shooting code.
 
 - There is no fixed EV table. One function, called with (count, i, step, order), computes each frame, clamped to
   ±7 EV. The frame count is setting 5.[^fw1]
@@ -86,10 +83,11 @@ See also: [Focus stacking](focus-stacking.md).
 - A bracketing table writer writes count × 6-byte entries without checking. Its only caller is the GUI display, which
   has 7-entry (42 B) buffers. So 9 frames needs bigger buffers first.[^fw1]
 - Setting 5's value is the frame count and `MODE_AUTOBKT_9` exists, but the menu lists only 2, 3, 5 and 7.[^fw1]
-- A 9-frame build waits for the shared menu work. That means adding 9f, fixing the GUI buffers and checking 15
-  readers.[^inf3]
+- A 9-frame version needs a new menu value, bigger GUI buffers and a check of the setting's 15 readers.[^inf3]
 
 ### Interval shooting and holy-grail timelapse
+
+**Possible.** A holy-grail timelapse ramps the exposure smoothly from day to night.
 
 - The controller is in the sequencer module, with `receiveIntervalTimerCallback`, a `Shoot` step and a sleep
   timer.[^fw1]
@@ -100,47 +98,42 @@ See also: [Focus stacking](focus-stacking.md).
 
 ### Auto ISO lowest shutter speed
 
-Already on the E-M5 III 1.7, as the GUI item "Lowest S/S Setting" with `MODE_SHUTTER_ISO_LIMIT*`. Nothing to
-port.[^fw1]
+**Stock.** The E-M5 III 1.7 already has it, as the menu item "Lowest S/S Setting" with `MODE_SHUTTER_ISO_LIMIT*`.[^fw1]
 
 ## Ideas from other makers
 
-A third brainstorm listed 16 ideas from other makers and Magic Lantern. How each maps to the E-M5 III is
-inferred.[^inf3] The shortlist:
+These come from other camera makers and Magic Lantern. How each maps to the E-M5 III is inferred.[^inf3]
 
-- raw zebras, a raw histogram and an ETTR hint (Magic Lantern)
-- a motion or lightning trigger and trap focus (Magic Lantern, Nikon Auto Capture)
-- holy-grail timelapse or bulb ramping (Magic Lantern, Nikon and Sony smoothing)
-- highlight-safe multi-frame noise reduction and tripod HDR merge (Google HDR+)
-- a manual-focus guide from the on-sensor phase-detect pixels (PDAF) (Canon)
-- automatic horizon correction by rolling the sensor (Pentax SR)
+- **Raw zebras, a raw histogram and an exposure-to-the-right (ETTR) hint** (Magic Lantern). Zebras **work in test
+  firmware** as a card mod, drawn from the finished picture.[^mods] A raw histogram needs more, because the stock
+  histogram measures the finished picture ([histogram](histogram.md)).
+- **A motion or lightning trigger, and trap focus** (Magic Lantern, Nikon Auto Capture). A lightning trap that fires Pro
+  Capture runs in the emulator.[^mods]
+- **Holy-grail timelapse or bulb ramping** (Magic Lantern, Nikon and Sony smoothing). See interval shooting above.
+- **Highlight-safe multi-frame noise reduction and tripod HDR merge** (Google HDR+). See the image engine ideas above.
+- **A manual-focus guide from the on-sensor phase-detect pixels (PDAF)** (Canon). **Not studied.**
+- **Automatic horizon correction by rolling the sensor** (Pentax SR). **Possible**: the stabiliser has rotation drives.
 
-What they share:
+Two findings help most of these:
 
-- On-screen display (OSD) draw primitives and a CPU-readable live-view frame pointer, both found in the firmware.[^fw1] See
-  [Display and live-view frames](../hardware/display.md).
-- The in-body image stabilisation (IBIS) command interface, which hadn't been researched before.[^fw2] It is an IS sub-CPU with a 57-command set,
-  including target-position, constant-speed and rotation drives. See [Image stabiliser](../hardware/stabiliser.md).
-
-## Newer ideas
-
-A ranked list of 26 ideas builds on what we learned since the third brainstorm. That covers the VSC display blocks, the
-c3d GPU, the card loader, simulated key presses, Pro Capture and the MDET motion vectors.[^inf4] It is in the
-project's private notes for now.
+- On-screen display (OSD) draw primitives and a CPU-readable live-view frame pointer, both found in the firmware.[^fw1]
+  See [display and live-view frames](../hardware/display.md).
+- The in-body image stabilisation (IBIS) command interface. It is an IS sub-CPU with a 57-command set, including
+  target-position, constant-speed and rotation drives.[^fw2] See [image stabiliser](../hardware/stabiliser.md).
 
 ## Older bodies
 
-Most ideas here reuse Live ND's raw-frame averaging on image-engine job 11.
-
-- The E-M5 II's engine runs the same program format but has no job 11 or Live ND plumbing. So those ideas would need
-  the same new port as Live ND there.[^fw3]
+- The E-M5 II's engine runs the same program format but has no job 11 or Live ND plumbing. So the image-engine ideas
+  would need the same new port as Live ND there.[^fw3]
 - The E-M5 (Mark I) has no programs of this format, so they don't apply.[^fw3]
 - Shooting tweaks that are plain settings patches would need their own addresses on each body.[^inf5]
 
-See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
+See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
 ## Further reading
 
+- [Can we...?](../can-we.md) gives a one-line answer to the common questions.
+- [Mods list](mods-catalogue.md) has every card mod and how far it has got.
 - [Focus stacking](focus-stacking.md) covers the focus-stacking shot count.
 - [Movie recording](movie.md) covers the OM-Log400 profile.
 - [Live ND](live-nd.md) describes the frame averaging most of these ideas reuse.
@@ -178,10 +171,15 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-06.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^cam1]: Seen on our E-M5 III with Live ND's ND2 and ND4 settings. The weights themselves are inferred.
-[^inf1]: Inferred, not traced or tested. First brainstorm, 2026-10-29.
+[^inf1]: Inferred, not traced or tested, 2026-10-29.
 [^inf2]: Inferred from the job mapping, 2026-11-06.
 [^inf3]: Inferred, 2026-11-05.
-[^inf4]: Inferred, round 4 brainstorm, 2026-11-22.
 [^inf5]: Inferred, 2026-11-21.
 [^pol1]: A project rule, 2026-11-05.
+[^mods]: Status from the [mods list](mods-catalogue.md), 2026-12-10.
+
+## History
+
+- 2026-12-10: rewritten as current state. Ideas that became card mods now say so, each idea carries an answer word,
+  and the brainstorm rounds are no longer described here.
 

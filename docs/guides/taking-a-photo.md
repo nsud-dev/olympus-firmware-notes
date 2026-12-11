@@ -13,15 +13,14 @@
 - The exposure lands as a raw frame in the main frame pool, and the image engine develops it as a series of jobs.
 - How the exposure state runs inside is the biggest gap in what we know of this path.
 
-This guide follows a single still photo through the main program. It covers the half-press, focus, full press,
-exposure, development, and saving to the card. It describes the stock firmware. How our Live ND feature changes the path is in
-its own section at the end.
+You press the shutter button half-way, then fully, and a moment later the photo is on the card. In the stock firmware
+one state machine with 34 states runs that whole shot, from the half-press to the cleanup. The exposure lands as a raw
+frame in the main frame pool, and the image engine develops it in a series of jobs before it is saved. This guide
+follows one photo along that path. How Live ND changes it comes at the end.
 
-The middle of the path (the state machine and the exposure set-up) is well mapped. The ends (focusing details, and
-everything after development) are only partly mapped, and each section says so.
-
+The middle of the path, the state machine and the exposure set-up, is well mapped. The two ends are not. Focusing
+details and everything after development are only partly known, and the exposure state itself is the biggest gap.
 Each section ends with a collapsed **Where in the firmware** box holding the addresses and how each fact is known.
-You can skip them.
 
 ## Roles
 
@@ -238,7 +237,7 @@ a development queue. At that point the recording layer fills in the black level 
 for this frame, not fixed when the shot was set up). Then a fixed-function **image pipe** does the pixel work, as a
 list of passes: one base pass from raw to YC, plus extra passes for art effects. The programmable image engine is not
 used for a normal photo. Its jobs 3 to 9 serve multi-frame modes only (job 9 is the High Res Shot compose, not raw
-development, corrected 2026-11-30). Details: still develop (private).
+development, corrected 2026-11-30). Details: [Still develop](../firmware/still-develop.md).
 
 The hand-over itself is short. It pairs the frame with a free development slot, or parks it until one is free. This
 is pseudocode in our own words. Its helpers don't have names yet (see the box):

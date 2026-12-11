@@ -241,8 +241,8 @@ slack, raise that section's end constant in the loader switch.[^cam1] The consta
 |---|---|---|---|
 | `0x600d009a`-`0x600d0800` (section 0 tail) | 1.9 KB | shared, see below | always ready |
 | section 4 slack `0x6079d800`-`0x607b6800` | about 100 KB | **Live ND** (code `0x607a0000` and up, M data) | proven in cave test 2[^cam1] |
-| section 2 slack `0x6056c000`-`0x6057e000` | 72 KB | Starry Sky AF | not loaded yet |
-| section 2 slack `0x6057e000`-`0x60582000` | 16 KB | **looks** picture-mode tables (about 11 KB, shared with Starry Sky AF[^pol2]). Section-2 end raised to `0x60582000` by a looks test build, camera-proven[^cam2]. Looks section-2 code `0x60581860`-`0x605819b8` (profile apply, settings redirect, tone curve, live-view tone and table)[^fw11] | loaded |
+| section 2 slack `0x6056c000`-`0x6057e000` | 72 KB | Star autofocus | not loaded yet |
+| section 2 slack `0x6057e000`-`0x60582000` | 16 KB | **looks** picture-mode tables (about 11 KB, shared with star autofocus[^pol2]). Section-2 end raised to `0x60582000` by a looks test build, camera-proven[^cam2]. Looks section-2 code `0x60581860`-`0x605819b8` (profile apply, settings redirect, tone curve, live-view tone and table)[^fw11] | loaded |
 | section 2 tail `0x6056bcd8`-`0x6056c000` (`0xff` in stock) | 808 B | Live ND live-view guards (`0x6056bcd8`-`0x6056bd00`, `0x6056bfe0`-`0x6056c000`). Console memory peek (`0x6056bd00`-`0x6056bd98`). **Geotag line** `0x6056be00`-`0x6056bf00` (code `0x6056be00`-`0x6056bef9`, hook `0x602bd46c`)[^fw9] | loaded with section 2 |
 | section-5 gap `0x60bef800`-`0x60bf7800` | 32 KB | **looks** GUI picture-mode tables (about 14 KB). Section-5 end `0x60045df3` raised `0x60bef800` to `0x60bf7800`. The rest of the gap to `0x60c17000` is unowned[^fw8][^pol2] | not loaded yet. om-emu only |
 | section-5 gap `0x60bf7800`-`0x60bfb000` | 14 KB | **looks** colour-profile editor code, tables, editor state (`0x60bf8820`, 8 B), E-M1 III wheel renderers, 16-slot image-handle table (`0x60bf9f00`) and sprite tables, `0x60bf8000`-`0x60bfa4c8`. Section-5 end raised to `0x60bfb000` (editor test build, not camera-proven)[^fw8] | ready, not run |
@@ -258,7 +258,7 @@ slack, raise that section's end constant in the loader switch.[^cam1] The consta
 | `0x61500000`-`0x61a00000` | about 5 MB RAM | **mod RAM window**: card mods loaded by the mod loader, 256 KB or 64 KB per mod. Checked free on the camera (sampled every 4 KB, all `0xff` and unchanged after 5 minutes)[^cam6]. `0x61600000`-`0x6163ffff` left unused (GUI busy word `0x61600ba0` inside it) | see below |
 | flash gap block0 to block1 (≤ 2 MB) | | none | unverified |
 | `0x6022d800`-`0x6022e800` (after the stock section-1 end) | 4 KB | **mod loader base** (hook stub, MODLOAD task, loader, API table `0x6022d800`-`0x6022dfd8`, runtime words `0x6022e7f0`-`0x6022e800` written through `0xa022e7f0`). Section-1 end `0x60045ddd` raised `0x6022d800` to `0x6022e800`[^fw12]. Runs on the camera[^cam6] | loaded with section 1 once raised. No stock references into it (listing search) |
-| `0x6022e800`-`0x60250000` (after the section-1 end, before the data at `0x60250000`) | 134 KB | none | `0xff`, not loaded. One `fc` immediate `0x60d42cd5` to `0x60243980` to rule out first[^fw10]. The C kit (repo:c-modkit PR 8, 2026-12-08 [code]) uses `0x6022e800`-`0x60238000` for its Mods pages and file listing, section-1 end raised to `0x60238000`, not camera-run |
+| `0x6022e800`-`0x60250000` (after the section-1 end, before the data at `0x60250000`) | 134 KB | none | `0xff`, not loaded. One `fc` immediate `0x60d42cd5` to `0x60243980` to rule out first[^fw10]. The C kit uses `0x6022e800`-`0x60238000` for its Mods pages and file listing, with the section-1 end raised to `0x60238000`. Not run on the camera yet[^ckit] |
 | `0x605d4000`-`0x605da800` (after the section-3 end, end immediate at `0x60045e1d`) | 26 KB | **native menu rows** `0x605d4000`-`0x605da000`: Live ND menu code and tables (section-3 end raised to `0x605da000`, camera-proven[^cam2]). `0x605da000`-`0x605da800` free[^fw8] | `0xff`, only reference is the end constant[^fw10] |
 | `0x60bef800`-`0x60c17000` (after the section-5 end, `0x60045df5`) | 158 KB | none | `0xff`. One `fc` hit `0x6136f60b` to `0xa0bf8c9d`, probably chance[^fw10] |
 | `0x61124000`-`0x61125000` (after the section-6 end, `0x60045dfd`) | 4 KB | none | `0xff`, only the end constant refers to it[^fw10] |
@@ -387,6 +387,7 @@ work, and amber for a correction.
 [^fw8]: Read in the firmware, 2026-11-19.
 [^fw9]: Read in the firmware, 2026-11-17.
 [^fw10]: Read in the firmware, 2026-11-18.
+[^ckit]: From the C kit's own layout, 2026-12-08.
 [^fw11]: Read in the firmware, 2026-11-20.
 [^fw12]: Read in the firmware, 2026-11-21.
 [^cam1]: Seen on our E-M5 III.

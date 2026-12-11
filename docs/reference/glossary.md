@@ -97,7 +97,7 @@ other features and our build process.
 | **HHHR** | Handheld High Res |
 | **mdet** | motion-detect module (tracking, HHHR motion estimation, DL subject detect on newer bodies) |
 | **LAF / EMS / PDT** | parts of the mdet tracker: `mdet_laf` = the tracker; EMS1 (0x9b500000) = block motion search unit, EMS2 (0x9b600000) = colour/size search unit; PDT = phase-detect depth tracker ([autofocus](../features/autofocus.md)) |
-| **Astro AF / fcs_astro** | Starry Sky AF |
+| **Astro AF / fcs_astro** | star autofocus (Starry Sky AF in the camera's menus) |
 | **fcs** | focus control task / module |
 | **take_focus** | AF sequencer layer |
 | **copt** | cooperative IS (Sync IS) flag reported by the lens |

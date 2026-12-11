@@ -37,3 +37,13 @@ Two more modes (the head of `c3drun.mjs` has the details):
 
 Not modelled in the stand-in: gradient and pattern paints, dashes, caps and joins other than round, blend modes other
 than source-over, masks, and image formats other than 0x401 and linear RGBA.
+
+## Cards, pokes and calls (2026-12-10, OMKit film screen)
+
+- `CARD=card.img` runs with that om-emu card and saves it back at the end (logs written by the run land in it).
+  `mkcard.sh CARDDIR OUT.img` (needs `OM_EMU`) makes one from every 8.3 file under `CARDDIR/OMKIT`.
+- `poke:ADDR=HEX` writes a word, `call:FN:STOP` runs a firmware function until STOP (for example the loader's late
+  start-up hook on a C kit E-M5 III build: `poke:0xa26565c0=ff030000 call:0x6019c68c:0x6019c691`).
+- `dump:ADDR:LEN:FILE` writes memory to OUT/FILE (RAM diffs per key press).
+- `vgSetColor` (0x611bc5c0) is modelled: without it every vector fill came out black.
+- Recipe for the OMKit film screen: `bodies/omkit-port/README.md`, "The film screen on the E-M5 III".

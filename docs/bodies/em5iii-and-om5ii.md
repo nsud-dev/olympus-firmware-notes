@@ -5,6 +5,8 @@
 
 *Last reviewed 2026-12-06.*
 
+*Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md) and the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md).*
+
 The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, but inside they are one platform. The same
 processor, image engine and sensor and nearly the same board run through all three. The software grew newer menus and
 features with each body, while the hardware changed in only a few places.

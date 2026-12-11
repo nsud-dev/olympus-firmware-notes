@@ -186,6 +186,7 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 - [Sensor and calibration](../hardware/sensor.md#sensor-modes) lists the sensor modes per movie
   size.
 - [Color and Monochrome Profiles](pen-f-profiles.md) covers the other picture modes we added.
+- [Open gate video](open-gate.md) looks at recording the sensor's full 4:3 area.
 
 ## Address reference
 

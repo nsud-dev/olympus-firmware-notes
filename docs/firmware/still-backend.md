@@ -121,7 +121,7 @@ header uses 4:2:2 colour sampling, and the block can also do 4:2:0. The OM-5 II 
 - A JPEG test path (`IMGPRO JPEG Test : Hw=%d Vw=%d`) loops over scale factors and prints `SF(HEX),Size(HEX)`. So
   quality is a quantisation scale factor, and file size is measured per factor.[^fw1] It runs only when debug property
   `0xcf11` (53009) bit 0 or 1 is set. It then re-develops every shot 20 times with 20 (scale factor, sampling) pairs
-  and writes a 16 KB log, so it is a calibration sweep, never on in normal use (still develop).[^fw2d]
+  and writes a 16 KB log, so it is a calibration sweep, never on in normal use ([still develop](still-develop.md#gotchas)).[^fw2d]
 - The user settings carry `JpegCompressionRate[0]` and `[1]`.[^fw1] The two slots are likely the two image-quality
   presets.[^inf1]
 

@@ -23,7 +23,8 @@ const fs = await import('node:fs'); const zlib = await import('node:zlib');
 const E = await import(J + '/checks/lib/env.mjs');
 const { Player } = await import(J + '/src/lab/player.mjs');
 const { PLAYER_PARSER } = await import(J + '/scenarios/session_replay.mjs');
-const { memoryCard } = await import(J + '/src/lab/sdcard.mjs');
+const { memoryCard, cardFromImage, cardImage } = await import(J + '/src/lab/sdcard.mjs');
+const { callSpec, runCall } = await import(J + '/src/debug/call.mjs');
 const { pngRaw } = await import(J + '/host/server.mjs');
 const { OLYQEWR } = await import(J + '/src/lab/display.mjs');
 const { where, RETURN } = await import(J + '/src/lab/hle.mjs');
@@ -35,7 +36,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const a = { ...PLAYER_PARSER, no_browser: true, idle: 'off', debug_api: true, out: OUT, no_wait_on_error: true, hdmi: 'off', audio: 'auto', rotate: 'off', take: 'stand-in', cpu2: 'stand-in', creative_dial: null, held: [], a15: 'auto', device: 'tft' };
 let frame = null;
 const fw = process.env.MAIN ? E.patchedFirmware(E.readMainFile(process.env.MAIN)) : null;   // MAIN = a patched main code block (block0), as session.mjs --main
-const env = { rom: fw ? fw.rom : E.loadImage(), resBlock: fw ? fw.resBlock : E.loadBlock(), ...(fw ? { patchRanges: fw.changed } : {}), nand: E.loadNand(), createHash: E.createHash, ...E.scpuEnv(), loaded: 'auto', card: memoryCard({}),
+const env = { rom: fw ? fw.rom : E.loadImage(), resBlock: fw ? fw.resBlock : E.loadBlock(), ...(fw ? { patchRanges: fw.changed } : {}), nand: E.loadNand(), createHash: E.createHash, ...E.scpuEnv(), loaded: 'auto', card: process.env.CARD ? { open: () => cardFromImage(new Uint8Array(fs.readFileSync(process.env.CARD))), save: (c) => fs.writeFileSync(process.env.CARD, cardImage(c)) } : memoryCard({}),
   deflate: (b, l) => new Uint8Array(zlib.deflateSync(b, { level: l })), inflate: (b) => new Uint8Array(zlib.inflateSync(b)),
   wallClock: () => Number(process.hrtime.bigint()) / 1e9, onFrame: (w, h, raw) => { frame = { w, h, raw: raw.slice() }; }, onAudio: () => {} };
 const pl = new Player(a, env);
@@ -170,7 +171,12 @@ const shot = (name) => { try { pl.publish_frame?.(); const [w, h, raw] = s.frame
 let n = 0;
 for (const k of KEYS) {
   try {
-    if (k.startsWith('wait:')) s.idle_slice(lab.lab_time() + Number(k.slice(5)) * 1e6);
+    if (k.startsWith('poke:')) { const [a, h] = k.slice(5).split('='); lab.sim.write(Number(a) >>> 0, Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)))); }
+    else if (k.startsWith('call:')) { const [fn, stop] = k.slice(5).split(':'); const dbg = { read: (a, n) => lab.sim.read(a >>> 0, n), write: (a, b) => lab.sim.write(a >>> 0, b) };
+      const r = runCall(lab, dbg, callSpec({ fn, frame: [0, 0], stops: [stop], limit: 2000000 })); log('CALL ' + JSON.stringify(r).slice(0, 300)); }
+    else if (k.startsWith('dump:')) { const [a, n, f] = k.slice(5).split(':'); fs.writeFileSync(OUT + '/' + f, lab.sim.read(Number(a) >>> 0, Number(n))); }
+    else if (k.startsWith('save:')) { s.card_save?.(); }
+    else if (k.startsWith('wait:')) s.idle_slice(lab.lab_time() + Number(k.slice(5)) * 1e6);
     else if (/^(main|sub)_dial:/.test(k)) { const [d, v] = k.split(':'); s.dial_input(d.replace('_dial', ''), Number(v)); s.camapp.pump(); s.idle_slice(lab.lab_time() + 600e6); }
     else if (k.startsWith('mode:')) { s.switch_input('mode_dial', Number(k.slice(5))); s.camapp.pump(); s.idle_slice(lab.lab_time() + 1500e6); }
     else if (/^(down|up):/.test(k)) { const [e, kk] = k.split(':'); s.key(kk, e); s.camapp.pump(); s.idle_slice(lab.lab_time() + 150e6); }
@@ -188,6 +194,7 @@ if (process.env.OSD_PROBE) {   // OSD_PROBE=x,y0,y1: each OSD plane's pixel inde
       for (let y = y0; y <= y1; y += 4) { const idx = lab.sim.read(base + (y - ys) * stride + (px - xs), 1)[0]; rows.push(`${y}:${idx}`); }
       log(`OSD ch ${c} plane ${q} base ${base.toString(16)} stride ${stride} at (${xs},${ys}) ${(w1 & 0xffff)}x${m[(0xd0 + 12 * q) / 4] & 0xffff} col ${px}: ${rows.join(' ')}`); } } }
 console.log('tasks', lab.nk.state(67), lab.nk.state(70), 'unknown', [...st.unknown]);
+try { s.close(); } catch (e) { console.log('close', String(e).slice(0, 200)); }
 // Pictures the OSD engine refused (stock om-emu: 4-bit pictures sent without a colour table, BMP_LUT; patch 0004 draws
 // them) appear only on stderr, so a screenshot can look complete without them. Any count here means it is not.
 { const t = lab.sim.stderrTail(4000000); const m = t.match(/osd-engine ERROR [A-Z_0-9]+/g) ?? []; const c = {}; for (const x of m) c[x] = (c[x] ?? 0) + 1; console.log("ENGINE_ERRORS", JSON.stringify(c)); }

@@ -239,7 +239,7 @@ Type-D has a main and a sub focus group.[^fw1] That LAF is the linear-motor fami
 
 **AF callers.** The AF task builds requests directly, with these type/code pairs: 3/`0x2002`, 3/`0x1003`, 3/1,
 3/`0x20`, 3/`0x2000`, 3/`0x1000`, 3/2 (absolute), 6/`0x21` (status), 3/10, 3/`0x1002` and 3/`0x10`. It also uses the
-`fcs_lens_*` functions.[^fw1] The Starry Sky AF "lens commands 6/7" are probably lddrv 6 and 7, async absolute and
+`fcs_lens_*` functions.[^fw1] The star autofocus "lens commands 6/7" are probably lddrv 6 and 7, async absolute and
 relative.[^inf1]
 
 **Aperture.**[^fw1]

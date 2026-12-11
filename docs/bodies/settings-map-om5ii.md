@@ -24,7 +24,7 @@ Nothing here was tried on a camera.
 - **The same number can mean another setting.** A number taken from an OM-5 or E-M5 III note can point at a different
   setting on the OM-5 II. OM-5 ids 1681 to 1683 are Live ND, but on the OM-5 II they are autofocus settings.[^fw2]
 - **573 new settings.** The main ones are Live GND, two-level zebras, SH2 Pro Capture limits, focus stacking step and
-  charge time, Starry Sky AF start and the computational modes panel. There is no setting for body, head or eye
+  charge time, star autofocus start and the computational modes panel. There is no setting for body, head or eye
   priority in subject detection.[^fw2]
 - **A second store.** The OM-5 II keeps language, world time and the Wi-Fi security choice apart from the other saved
   settings.[^fw1][^fw2]
@@ -95,7 +95,7 @@ The OM-5 II settles three ids the [C++ shooting layer](../firmware/cpp-shooting-
   list from 19 to 31.[^fw2]
 - **New on the OM-5 II (573).** The main groups are Live GND (2166 to 2175), two-level zebras (1978 to 1980), SH2
   Pro Capture and sequential limits, a third custom info display, focus stacking step, charge time and cursor (2123 to
-  2125), Starry Sky AF start (2120), subject display (2060, 2061), subject priority (2154 to 2159), the computational
+  2125), star autofocus start (2120), subject display (2060, 2061), subject priority (2154 to 2159), the computational
   modes panel, USB power supply (2132) and many "recently used" menu cursors.[^fw2]
 - **No part-preference setting.** None of the OM-5 II names covers body, head or eye priority for subject detection.
   The OM-1 has that choice. A mod that needs it has to keep its own value.[^fw2]
@@ -109,7 +109,7 @@ The OM-5 II settles three ids the [C++ shooting layer](../firmware/cpp-shooting-
 | High Res handheld choice | | 1680 | 1708 | `0x1e31` |
 | Live ND on, ND number, live view | | 1681–1683 | 1709–1711 | `0x1e41`–`0x1e61` |
 | subject detection | | 1684 | 1712 | `0x1e71` |
-| Starry Sky AF | | 1839–1845 | 1864–1870 | `0xb981`–`0xb9c1` |
+| Star autofocus | | 1839–1845 | 1864–1870 | `0xb981`–`0xb9c1` |
 | Live GND | | | 2166–2175 | `0xa941`… |
 | zebra on, level 1, level 2 | | | 1978–1980 | `0x49c1`, `0x4b41`, `0x4b51` |
 | Connection Security (`MODE_WIFI_AP_SECURITY`) | | | 3035 | `0xe231` |

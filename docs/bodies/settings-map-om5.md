@@ -139,7 +139,7 @@ Pairing is by `{property, sub}`, since that is what the camera stores. Ids are o
 
 - **OM-5-only groups.**[^fw1]
     - Live ND 1681-1683 (`0x1e41`/`0x1e51`/`0x1e61`), hand-held High Res 1680, subject detection 1684
-    - Starry Sky AF 1839-1845 (`0xb981`-`0xb9c1`), My Menu 1515-1549 (`0x1b14` × 35)
+    - Star autofocus 1839-1845 (`0xb981`-`0xb9c1`), My Menu 1515-1549 (`0x1b14` × 35)
     - still/movie splits of aperture, shutter, ISO, ISO limits, WB and AF area (1550-1607, 1669-1679)
     - custom AF area sizes and steps (1625-1663), lock lever and joystick (1493-1514), extra custom buttons 22-28
     - interval shooting, colour creator for RAW edit, temperature unit, GPS logger

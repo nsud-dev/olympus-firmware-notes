@@ -4,6 +4,7 @@
 - Start here:
   - README.md
   - overview.md
+  - can-we.md
   - bodies/cameras.md
   - reference/glossary.md
 - Guides:
@@ -84,9 +85,11 @@
     - firmware/cpp-shooting-layer.md
     - firmware/shooting-sequencer.md
     - firmware/settings-and-menus.md
+    - firmware/super-control-panel.md
     - firmware/maintenance.md
   - Pictures and video:
     - firmware/exposure.md
+    - firmware/still-develop.md
     - firmware/still-backend.md
     - firmware/movie-stack.md
     - firmware/playback.md
@@ -118,8 +121,9 @@
   - features/autofocus.md
   - features/face-detect.md
   - features/af-detect.md
-  - features/subject-tracking.md
   - features/subject-detection.md
+  - features/subject-tracking.md
+  - features/subject-detection-older-bodies.md
   - features/nn-engine-program.md
   - features/model-training.md
   - features/starry-sky-af.md
@@ -136,5 +140,6 @@
   - reference/gotchas.md
   - reference/failure-patterns.md
   - reference/testing.md
+  - tools/om-emu.md
   - tools/om-emu-additions.md
   - LICENSE.md

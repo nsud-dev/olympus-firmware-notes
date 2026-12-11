@@ -18,7 +18,7 @@ const ENTRY = {   // call-site address (runtime) -> name
   0x611bbcbd: 'vgSetParameteri', 0x611bbd84: 'vgSetParameterfv', 0x611bc2d8: 'vgClear', 0x611bc309: 'vgCreatePath',
   0x611bc337: 'vgClearPath', 0x611bc353: 'vgDestroyPath', 0x611bc3d5: 'vgAppendPathData',
   0x611bc3fa: 'vgModifyPathCoords', 0x611bc41b: 'vgTransformPath', 0x611bc47b: 'vgPointAlongPath',
-  0x611bc4f8: 'vgDrawPath', 0x611bc541: 'vgCreatePaint', 0x611bc55a: 'vgDestroyPaint', 0x611bc589: 'vgSetPaint',
+  0x611bc4f8: 'vgDrawPath', 0x611bc541: 'vgCreatePaint', 0x611bc55a: 'vgDestroyPaint', 0x611bc589: 'vgSetPaint', 0x611bc5c0: 'vgSetColor',
   0x611bc63b: 'vgDestroyImage', 0x611bce2a: 'vgDrawSubImageDMP', 0x611bcfd0: 'vgCreateImageDataDMP',
   // DMP memory manager (from 0x60c24bf5) and Olympus' native platform layer (from the EGL set-up / teardown)
   0x611bea11: 'dmpMemInit', 0x611bea93: 'dmpMem2', 0x611beb7b: 'dmpMem3', 0x611bed20: 'dmpMem4',
@@ -222,6 +222,7 @@ export function installC3dVg(lab, opts = {}) {
     vgSeti: (r) => { st.params.set(r.d0, r.d1 | 0); if (r.d0 === 0x1100) { st.mode = r.d1; st.mats[st.mode] ??= ident(); } ret(r); },
     vgSetf: (r) => { st.params.set(r.d0, fl(r.d1)); ret(r); },
     vgSetfv: (r) => { const n = r.d1, v = []; for (let i = 0; i < n; i++) v.push(fl(u32(r.a0 + 4 * i))); st.params.set(r.d0, v); if (r.d0 === 0x1121) st.clear = v.slice(0, 4); ret(r); },
+    vgSetColor: (r) => { const o = st.objs.get(r.d0), c = r.d1 >>> 0; if (o) o.color = [c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255].map((x) => x / 255); ret(r); },   // vgSetColor(paint, 0xRRGGBBAA)
     vgSetParameteri: (r) => { const o = st.objs.get(r.d0); if (o) o[r.d1] = r.a0; ret(r); },
     vgSetParameterfv: (r) => { const o = st.objs.get(r.d0), n = r.a1, v = []; for (let i = 0; i < n; i++) v.push(fl(u32(r.a0 + 4 * i)));   // Olympus ABI: the pointer takes a0, the count a1
       if (o) { o[r.d1] = v; if (r.d1 === 0x1a01) o.color = v.slice(0, 4); } ret(r); },

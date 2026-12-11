@@ -211,7 +211,7 @@ Our Live ND test base shares section 4's spare space like this.[^fw5]
 | range | use |
 |---|---|
 | `0x6079d800`–`0x6079e000` | free |
-| `0x6079e000`–`0x6079e141` | **Starry Sky AF test** |
+| `0x6079e000`–`0x6079e141` | **Star autofocus test** |
 | `0x6079e141`–`0x607a0000` | free |
 | from `0x607a0000` | Live ND (`0x607a0200`–`0x607a0400`, `0x607a9cc0`–`0x607aa000`, `0x607ab007`–`0x607b2000`, `0x607ad300`–`0x607ae000`, `0x607b3e80`–`0x607b4800`) |
 

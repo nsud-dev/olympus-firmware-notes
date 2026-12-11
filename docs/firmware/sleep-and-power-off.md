@@ -123,7 +123,7 @@ It loops again only when a Wi-Fi memory card is busy uploading.[^fw1]
 from a variable called `ReturnSleep`.[^fw1]
 
 - `ReturnSleep` starts at 300,000 ms (5 minutes). The value sits in an initialised-data section that the boot copies
-  from flash.[^fw4] `sdk power_info` on our camera read 300000 under the OM-5 II program.[^cam1]
+  from flash.[^fw4] `sdk power_info` on our camera read 300000.[^cam1]
 - Only the debug command `sdk api` stores to it in code. The same holds on the OM-5 and OM-5 II.[^fw1][^fw2]
 
 **The standby system call** reads the media setting, tells the storage driver, and sends message 1 with a pointer to
@@ -314,10 +314,20 @@ before the next frame. The start sees "alarm after an interval power-off" and re
 state, including anything a card mod set up, is gone between frames. Setting 15259 picks one of five step lists for
 this path. What each list does is open.[^fw1]
 
+## Restart on request
+
+Reason 11 (`WRITE_BCK`) powers off and sets the alarm one second ahead, so the camera starts again by itself. Its
+driver mode is 0, so the power-off has no abort check. It goes ahead even with the power switch on, and the alarm
+still starts the camera. Off factor 1 makes the next start an `ALARM` wake. The OM-5 II program has the same case.
+The debug shell command `sdk shutdown P1 P2` calls the power object's shut-down method with `P1` and the reason
+`P2`, so `sdk shutdown 1 11` asks for this restart.[^fw5] Whether the settings image is saved on this route, and how
+the start behaves after an `ALARM` wake, still need a camera check.[^inf1]
+
+
 ## Other cameras
 
 The OM-5 and OM-5 II programs use the same sleep and power-off code. One shared flag means different things in the
-E-M5 III and OM-5 II programs, which matters when one runs on the other's hardware.
+E-M5 III program and in the OM-5 and OM-5 II programs.
 
 | | E-M5 III 1.7 | OM-5 1.2 | OM-5 II 1.1 |
 |---|---|---|---|
@@ -329,9 +339,8 @@ E-M5 III and OM-5 II programs, which matters when one runs on the other's hardwa
 
 *Sleep and power-off across the three programs.[^fw2]*
 
-The `0x8ff001a0` word is a trap when one body's software runs on another. On the OM-5 and OM-5 II it guards the damage report. On the E-M5
-III the standby loop treats it as a mask of wake inputs to ignore. Our test firmware, which is based on the OM-5 II software, uses
-the OM-5 II meaning.[^fw2]
+On the OM-5 and OM-5 II the `0x8ff001a0` word guards the damage report. On the E-M5 III the standby loop treats it as
+a mask of wake inputs to ignore, so code written for one program can't assume the other's meaning.[^fw2]
 
 ## Gotchas
 
@@ -351,7 +360,7 @@ between long interval frames.
 - **Power-off waits for Wi-Fi.** A stuck Wi-Fi module adds up to about half a second.
 - **Setting 667 changes the timers.** When it is 1 the camera never sleeps and powers off after 5 minutes. Its map name
   says nothing about power.
-- **The shared flag at `0x8ff001a0` differs by program.** See [Other bodies](#other-cameras).
+- **The shared flag at `0x8ff001a0` differs by program.** See [Other cameras](#other-cameras).
 
 ## Debug console
 
@@ -366,17 +375,18 @@ The firmware's `sdk` console has power commands.[^fw1]
 The page is read in the firmware and partly confirmed on the camera. The 5-minute standby value, the wake after a short
 and a long sleep, and Sleep Off are confirmed. A long sleep ends in a real power-off, and a half-press still wakes the
 camera, through a fresh start. The console log of one sleep and the 30-minute auto power-off timing are still to
-check.
+check. Checks 1 and 4 ran on our E-M5 III using test firmware based on the OM-5 II software, which has the same sleep
+code. Checks 3 and 5 ran on the stock 1.7 software.
 
-1. Done. `sdk power_info` read `ReturnSleep` 300000 under the OM-5 II program, which matches the initialised-data
+1. Done. `sdk power_info` read `ReturnSleep` 300000, which matches the initialised-data
    start value.[^cam1][^fw4]
 2. Console log across one sleep. Expect `pwr standby enter` with 300 and no `pwr standby return` for 5 minutes.
-3. Done on the stock program with the S7 loader. A half-press woke the camera at once after a 1-minute sleep. After
+3. Done, with a card mod loaded. A half-press woke the camera at once after a 1-minute sleep. After
    a 6-minute sleep a half-press also woke it, with no power switch needed. The heat log card mod started a new log
    at that wake and kept one log through the 1-minute wake. That fits a real power-off with the buttons armed as
    wake inputs, then a fresh start on the half-press. To the user the two wakes look the same.[^cam2][^inf2]
-4. Done on our test firmware. Auto power-off at 30 minutes works. The camera powered itself off as set. The exact time after the last action was not logged.[^cam3]
-5. Done on the stock program. With Sleep Off the camera stayed on for the full 10 minutes.[^cam2]
+4. Done. Auto power-off at 30 minutes works. The camera powered itself off as set. The exact time after the last action was not logged.[^cam3]
+5. Done. With Sleep Off the camera stayed on for the full 10 minutes.[^cam2]
 
 ## Open questions
 
@@ -386,7 +396,6 @@ check.
 - What wake inputs 1 and 4 are wired to.
 - What the five interval step lists do.
 - Charge sleep. A second entry to the sleep body waits on a semaphore instead of the standby loop. The name suggests USB charging while off.
-- How the OM-5 II's extra users of property `0xa011` change power-off on our test firmware.
 
 ## Further reading
 
@@ -440,16 +449,18 @@ check.
     mn10300-elf objdump.
 [^fw2]: Read in the firmware, 2026-11-30. OM-5 1.2 and OM-5 II 1.1 RAM images, compared with the E-M5 III.
 [^inf1]: Inferred, 2026-11-30.
+[^fw5]: Read in the firmware, 2026-12-10. E-M5 III 1.7 shut-down entry `0x60806051` and shell command
+    `0x6080b34d`; OM-5 II 1.1 entry `0x60897fba`, case table `0x60b7e16c`.
 [^map1]: Settings map of the E-M5 III and OM-5, read 2026-11-30.
 [^man1]: From the E-M5 III, OM-5 II and OM-1 instruction manuals, read 2026-11-30, in our own words.
 [^fw4]: Read in the firmware, 2026-11-30. Initialised-data section at flash `0x409af000`, copied to `0x61e8b540`.
 [^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06, from notes and the heat
     log files of three power-ons.
-[^cam3]: Seen on our E-M5 III with test firmware based on the OM-5 II software, 2026-12-09, auto power-off set to 30
+[^cam3]: Seen on our E-M5 III using test firmware, 2026-12-09, auto power-off set to 30
     minutes.
 [^inf2]: Inferred 2026-12-06 from the heat log: its file number counts power-ons, and the 6-minute wake began a new
     number while the 1-minute wake did not.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-30, `sdk power_info` in the Wi-Fi shell. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-30, `sdk power_info` in the Wi-Fi shell.
 [^ext1]: Read in a dump of our camera's boot area, 2026-11-23.
 
 See also: [Power block](../hardware/power-block.md), [Memory and storage](../hardware/memory-and-storage.md),

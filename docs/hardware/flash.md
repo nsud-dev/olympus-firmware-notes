@@ -3,19 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-10.*
 
 The E-M5 III has no built-in flash. It ships with a small clip-on flash, the FL-LM3, and takes larger flashes on the
-hot shoe. This page explains how the program talks to a flash, measures the flash light and fires it in time with the
-shutter. In the firmware the flash code is called "strobe" (STB), with its own tasks for the flash sequence, charging
-and the hot shoe link, and a small timing block in the main chip that fires the flash.
-
-It covers the strobe modules and tasks, the timing block and its interrupt, the hot shoe serial link, through-the-lens
-(TTL) pre-flash metering, the light-value calculation, wireless RC flash, the sync sources tied to the shutter, flash
-firmware update over the shoe and the `stbd` and `stb` debug shell, with notes on where the OM-5 II 1.1 program has the
-same code.
-
-Most of it was read in the firmware.[^fw1]
+hot shoe. The camera and the flash talk over a two-way serial link. The camera meters with weak pre-flashes, then a
+small timing block in the main chip fires the main flash in step with the shutter. The firmware calls all of this
+"strobe" (STB), and gives it its own tasks for the flash sequence, charging and the hot-shoe link.[^fw1] The OM-5 II
+has much of the same code, and the page says where.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
@@ -28,8 +22,6 @@ Most of it was read in the firmware.[^fw1]
 - **A timing block fires the flash.** A small block in the main chip fires the flash from the shutter's first-curtain
   signal or from a timer. It knows four sync sources.[^fw1][^fw2]
 - **One power pin for the shoe.** The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
-- **Firmware only.** Everything on this page comes from reading the firmware and has not been tested on the camera
-  yet.[^fw1]
 
 ## Parts
 
