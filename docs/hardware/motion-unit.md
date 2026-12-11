@@ -17,8 +17,6 @@ firmware. A first log on our E-M5 III using test firmware checked part of it.
 Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come from the tracker's profiling table (see
 [Autofocus and tracking AF](../features/autofocus.md#names)).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Block matching.** EMS1 is a fixed-function block-matching unit. It compares blocks of a small picture between two
@@ -35,6 +33,8 @@ Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come f
   the same hardware.[^fw1]
 - **Same address in other bodies.** The same base address is in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II block0.
   The literal `0x9b500000` appears 4, 6 and 4 times.[^fw4]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Users
 

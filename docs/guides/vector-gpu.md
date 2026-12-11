@@ -2,8 +2,6 @@
 
 <!-- house style -->
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The E-M5 III has a small vector graphics processor that draws the colour wheels in the profile editors.
@@ -241,6 +239,8 @@ in these notes' `tools/om-emu-c3d/` folder, and the header, example renderer and
 - How often the layer can be redrawn (the frame rate) has not been measured.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 | step | E-M5 III 1.7 | E-M1 III 1.6 | OM-5 1.2 | OM-5 II 1.1 | OM-1 1.9 | OM-1 II 1.3 | PEN-F 3.1 |
 |---|---|---|---|---|---|---|---|

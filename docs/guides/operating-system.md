@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The main program runs on a μITRON real-time kernel, wrapped in a thin Olympus layer of task, flag, queue and
@@ -300,6 +298,8 @@ picture:
   delays everything at 55.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

@@ -18,8 +18,6 @@ block0.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and variable
 addresses are in the [address reference](#address-reference). Offsets into `lens_info` are written `+0x...`.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A dedicated serial controller.** The body talks to the lens through a serial block in the main chip that only the
@@ -362,6 +360,8 @@ The shell is reached from the [Wi-Fi debug shell](../features/wifi-debug-shell.m
 the camera.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 The OM-5 II 1.1 lens code matches the E-M5 III's.[^fw2]
 

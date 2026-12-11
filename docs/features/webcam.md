@@ -19,8 +19,6 @@ A webcam speaks the USB Video Class (UVC), and its sound uses the USB Audio Clas
 isochronous ("iso") transfers, while files go over bulk transfers. MVR is the camera's movie recorder module, and the
 product ID (PID) is how the computer tells what kind of USB device it is looking at.
 
-*Other cameras: Also on the OM-5, OM-5 II, OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **The OM-5 has a webcam mode.** It streams Motion JPEG at 1280 × 720 with stereo sound over the standard webcam
@@ -103,6 +101,8 @@ and its states. The best states flashed so far are test 2d and test 2c.[^cam3]
 Without a firmware change, the Wi-Fi live view (OI.Share `remocon`) could feed a virtual webcam on the Mac.[^inf1]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 The OM-5, OM-5 II and OM-1 II have a webcam mode. The E-M1 III, OM-1, PEN-F, E-M5 II and E-M5 III do not. UVC
 interface descriptors (video control and streaming) are in block0 of the OM-5 1.2, the OM-5 II 1.1 and the

@@ -14,8 +14,6 @@ The rule that comes out of it is simple: a hook that jumps into code in a later 
 section has loaded. We call that check a "boot guard". The [Boot, a walk-through](../guides/boot.md) guide tells the same
 story with less detail.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Ten sections in the background.** Only a small always-ready part of the main program is copied at once. The rest
@@ -28,6 +26,8 @@ story with less detail.
   use that space for their code.[^fw1][^fw5]
 - **The card updater lives in block0.** Flashing from the card works as long as block0 boots far enough, so the boot
   paths stay stock.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Addresses
 

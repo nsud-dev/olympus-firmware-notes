@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [Boot, a walk-through](boot.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - A menu row is built from tables, and it reaches its stored value only through one getter and one setter.
@@ -349,6 +347,8 @@ One camera, one owner so far. Nothing here has been tried on another body.
   showed its value but couldn't be changed until the page's picker knew the id, which is what step 6 is for.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

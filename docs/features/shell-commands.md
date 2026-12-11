@@ -16,8 +16,6 @@ write the card or the flash, plus the 5 commands the OM-5 II 1.1 firmware adds. 
 This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses (base
 `0x60021020`) unless the OM-5 II is named. OM-5 II addresses are in the expanded OM-5 II 1.1 block0.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **58 commands, all identified.** Desk research found what every command of the E-M5 III 1.7 user shell does.[^fw1]
@@ -30,6 +28,8 @@ This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 I
   sequence in its tables.[^fw1]
 - **The OM-5 II keeps the list.** Its firmware has 63 commands. The first 57 are the E-M5 III's list in the same order,
   and five are new.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Commands that were unknown
 

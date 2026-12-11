@@ -21,8 +21,6 @@ Terms used here:
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`). VSC register offsets (`+0x...`) are per channel.
 Functions, buffers and pools are in the [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **One controller, two channels.** The display controller (VSC) has two channels. Channel 0 is the rear screen or the
@@ -35,6 +33,8 @@ Functions, buffers and pools are in the [Address reference](#address-reference).
   channel. It has not been read on the camera yet.[^fw1]
 - **No frame reads in the display-update hook.** Our first live-view probe reset the camera about 1 s after arming.
   Reading frame pixels inside the display-update path is the prime suspect.[^cam1][^inf1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Display controller (VSC)
 

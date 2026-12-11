@@ -18,8 +18,6 @@ How the main program drives the stabiliser is on [Image stabiliser](stabiliser.m
 Addresses are core 0 addresses (LUKE file offset + `0x40002400`) unless core 1 is named. They are E-M5 III 1.7 unless
 the OM-5 1.2 or OM-5 II 1.1 is named.
 
-*Other cameras: Also on the OM-5, OM-5 II and E-M1 III. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A separate chip with two cores.** The controller is not part of the main processor. It has two cores of the same
@@ -32,6 +30,8 @@ the OM-5 1.2 or OM-5 II 1.1 is named.
   have to use its constant-speed or rotation drive.[^fw1][^inf1]
 - **Same servo in three bodies.** The servo code, filter coefficients, tuning defaults and calibration layout are the
   same in the E-M5 III, OM-5 and OM-5 II.[^fw2][^inf2]
+
+*Other cameras: Also on the OM-5, OM-5 II and E-M1 III. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 

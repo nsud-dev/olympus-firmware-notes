@@ -15,8 +15,6 @@ project's main goal. This page covers how Olympus built it on the OM-5, how our 
 learned getting it to run. The research closed with Live ND working on test firmware.[^pol1] These were research builds
 tested on one camera, and nothing is released to install.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Several frames, one photo.** The camera takes N frames at the shutter speed you set and averages them on the image
@@ -32,7 +30,9 @@ tested on one camera, and nothing is released to install.
 
 ## Other cameras
 
-Live ND is built into several Olympus and OM System bodies. The OM-5 is the closest match to the E-M5 III, so it is the
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
+
+The OM-5 is the closest match to the E-M5 III, so it is the
 source of this port.
 
 | camera | Live ND | notes |

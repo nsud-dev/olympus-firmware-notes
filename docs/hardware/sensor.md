@@ -13,8 +13,6 @@ OM-5 features port well.
 A raw frame is the unprocessed sensor data, one value per pixel in a Bayer colour pattern of red, green and blue,
 before the image engine turns it into a picture.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Works differently on the E-PL7. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **The same sensor as the OM-5.** It reads out 5240 × 3912 pixels and outputs a 20 MP picture of 5184 × 3888, with
@@ -28,6 +26,8 @@ before the image engine turns it into a picture.
   width.[^fw2][^fw3][^inf2]
 - **Live ND's request is already understood.** The OM-5's Live ND long-frame request is already handled by the
   E-M5 III's sensor side.[^cam1][^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Works differently on the E-PL7. [All cameras](../bodies/cameras.md).*
 
 ## Common modes
 

@@ -19,8 +19,6 @@ See also: [Sensor and calibration](sensor.md) for the mode enum and geometry,
 [Interrupts, timers and DMA](interrupts-timers-dma.md) for lines 4 to 7, and the
 [shooting sequencer](../firmware/shooting-sequencer.md) for the type-7 sensor requests.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two links, one block.** A slow serial link carries commands that set the sensor's registers, and a fast link
@@ -32,6 +30,8 @@ See also: [Sensor and calibration](sensor.md) for the mode enum and geometry,
 - **SLVS lanes.** The picture link is SLVS. The receiver has 12 lanes, and the code sets up 8.[^fw1][^inf1]
 - **The same in four bodies.** The 47 packets are byte-identical in the E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1 and
   E-M1 III 1.6 programs.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 

@@ -14,8 +14,6 @@ This page covers where the firmware keeps that data, how faults are recorded, an
 life-test modules. It is desk research with no camera runs and no flash writes.[^fw1] A read-only tool, `health.py`,
 reads out every store below from a flash dump.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Five stores in flash.** The factory calibration, two pixel-defect maps (fd1 and fd2), the user settings and a
@@ -29,6 +27,8 @@ reads out every store below from a flash dump.
 - **Read-only checks are safe.** A flash backup decoded with `health.py`, or the shell commands `damage`, `mec info` and
   `sdk`, read the same data without writing anything.[^fw1]
 - **The OM-5 II works the same way.** Its fault lists differ by one extra silent code.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Service data
 

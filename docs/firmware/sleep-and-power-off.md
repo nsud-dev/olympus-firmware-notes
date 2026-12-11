@@ -18,8 +18,6 @@ the OM-5 and OM-5 II differ.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The standby and power-off
 code runs from the 6 KB fast-memory library at `0x47000800`, copied from block0 at `0x61483000`.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 9 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two timers drive everything.** A sleep timer and a power-off timer live in one small object. Each user action
@@ -325,6 +323,8 @@ the start behaves after an `ALARM` wake, still need a camera check.[^inf1]
 
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 9 other cameras. [All cameras](../bodies/cameras.md).*
 
 The OM-5 and OM-5 II programs use the same sleep and power-off code. One shared flag means different things in the
 E-M5 III program and in the OM-5 and OM-5 II programs.

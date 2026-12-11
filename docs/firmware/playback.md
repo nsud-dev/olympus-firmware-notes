@@ -13,8 +13,6 @@ the OM-5 II program.
 It is desk research with no camera runs, reading the E-M5 III 1.7 block0 and comparing it with the OM-5 II 1.1,
 OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1] Printing (DPOF and PictBridge) has its own page, [Printing](../features/printing.md).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Seven layers.** Playback is the largest part of the firmware by function count. Its code sits in seven layers,
@@ -26,6 +24,8 @@ OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1] Printing (DPOF and PictBridge) has it
   sends it through the normal record pipeline. So an edited raw is developed like a new photo.[^fw1]
 - **The OM-5 II adds two features.** It has the same engine and edit table, and adds RAW development from a computer
   over USB and star ratings.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

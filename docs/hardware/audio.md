@@ -18,8 +18,6 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 
 [address reference](#address-reference). Codec register names follow the public WM8962 register map and are inferred
 like the chip itself.[^inf2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three parts.** Sound passes through an external codec chip, a serial audio port and a sample converter in the main
@@ -33,6 +31,8 @@ like the chip itself.[^inf2]
 - **The OM-5 II is nearly the same.** 34 of the 37 lists are identical. It adds USB audio for the webcam mode and a
   check of which audio formats a connected HDMI screen accepts.[^fw2][^fw1]
 - **Desk research only.** Everything here comes from reading the firmware, not from tests on the camera.
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

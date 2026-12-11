@@ -19,8 +19,6 @@ registers and back up to the screen, and ends with how to draw our own, in om-em
 Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by what it does, and the
 [address reference](#address-reference) gives its address.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three tasks own it.** `c3d_main` takes 49 commands, five per draw kind, and `c3d_exe` makes the EGL and OpenVG
@@ -910,6 +908,8 @@ This is the plan, not yet run.[^inf1]
    run.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 The same library position and table were found in each body named below, by a table scan of each block0 (expanded
 images for compressed bodies).[^fw1]

@@ -20,8 +20,6 @@ proposed.[^inf1]
 Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II is named. They are collected in
 [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. Older form on the E-M10. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Direct printing is PictBridge.** The printer is the USB host and the camera a Picture Transfer Protocol (PTP)
@@ -35,6 +33,8 @@ Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II is named. They ar
   straight from them.[^fw1]
 - **The OM-5 II dropped the printer screens.** The OM-5 1.2 has the same printing code and screens as the E-M5 III. The
   OM-5 II 1.1 keeps the PictBridge engine and print orders but has no PictBridge GUI states.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. Older form on the E-M10. [All cameras](../bodies/cameras.md).*
 
 ## Layers at a glance
 

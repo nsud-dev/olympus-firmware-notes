@@ -17,8 +17,6 @@ how the 128 MB flash chip is divided, the RAM regions that matter when patching,
   [boot](../firmware/boot-and-sections.md)).
 - **Slack** is unused space (`0xff` bytes) after the end of a section. We use it for our own code.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A 1 GB camera.** The E-M5 III's buffer map covers 924 MB, the class of a 1 GB camera. The OM-5 and OM-5 II use the
@@ -33,6 +31,8 @@ how the 128 MB flash chip is divided, the RAM regions that matter when patching,
   raising one end constant.[^cam1][^fw10]
 - **A small heap.** The general allocator serves blocks up to 16 KB from about 786 KB in three classes. Anything big
   must come from the frame pools.[^fw8]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## How much memory each camera has
 

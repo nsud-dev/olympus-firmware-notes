@@ -18,8 +18,6 @@ write-up at https://m.atx.name/dsp.html). That decode is what lets us read the E
 ND merge, which we ran on our camera. Where one of our earlier readings turned out wrong, this page gives the corrected
 one and [History](#history) lists the change.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Jobs.** The control CPU hands the engine small programs called jobs. The E-M5 III has jobs 0 to 10. The E-M1 III,
@@ -34,6 +32,8 @@ one and [History](#history) lists the change.
   passes never stalled the engine, and sixteen full-size frames merge in about 143 ms.[^cam2][^cam5]
 - **One rule protects the camera.** If the check function refuses a record, the engine's worker task stops for good.
   The camera then freezes the next time anything uses the engine, until the battery is pulled.[^cam1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Jobs
 

@@ -14,8 +14,6 @@ Everything here was read in the firmware, and nothing was run on the camera.[^fw
 addresses unless the OM-5 II is named, listed in the [address reference](#address-reference). Earlier movie facts, such
 as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [Movie recording](../features/movie.md).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three cores share the work.** The main core only starts and stops a recording. The third core prepares the frames
@@ -28,6 +26,8 @@ as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [M
   library touches its registers.[^fw1]
 - **The OM-5 II differs in a few numbers.** It runs the same code on the same hardware, with a 2-hour limit for every
   size, new 640-wide bitrates and an OM SYSTEM maker atom.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Cores
 

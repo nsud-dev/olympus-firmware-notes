@@ -4,8 +4,6 @@
 <!-- house style -->
 > The dense reference for this page is the histogram part of [Display and OSD](../hardware/display.md#histogram) and the histogram section of the [display controller register notes](../hardware/vsc-display-controller.md#histogram).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The histogram is measured by a small unit in the display controller, not by software.
@@ -66,6 +64,8 @@ could sample it, split it by colour site and count the clipped pixels. The resul
 exposure. It predicts the photo only while live view simulates the shot's exposure.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
 
 The same per-channel histogram code and names are in the OM-5 and OM-1 firmware. It is shared code and not a feature
 of newer bodies.

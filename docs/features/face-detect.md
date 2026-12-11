@@ -15,8 +15,6 @@ which works the same way. It is desk research only, with no camera builds. Addre
 (base `0x60021020`) unless the E-M5 III is named, and they are collected in the
 [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 13 other cameras. Older form on the TG-7, TG-5 and TG-4. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **It runs on dedicated hardware, not the image engine and not the ARM.** Two main-CPU tasks drive two fixed-function
@@ -37,6 +35,8 @@ which works the same way. It is desk research only, with no camera builds. Addre
 - **The bird-AF fallback.** Writing our box into the face or eye slot and setting the face bit is possible. But the
   native face path rewrites those slots on every pass from the detector's results. So the DL slots, which our bird-box
   test already uses, remain the cleaner route.[^inf1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 13 other cameras. Older form on the TG-7, TG-5 and TG-4. [All cameras](../bodies/cameras.md).*
 
 ## Target order
 

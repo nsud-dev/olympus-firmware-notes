@@ -13,8 +13,6 @@ every channel and the two protocols that matter most, Wi-Fi control and the phon
 Anyone who adds a Wi-Fi feature or logs from the ARM goes through this link. Its small inboxes, its one-reader rule and
 its unbounded stop wait are the traps to know before writing code on either side.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 10 other cameras. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A small mailbox.** The main program and the ARM talk through 48 channels of Panasonic's ISC driver, built into both
@@ -27,6 +25,8 @@ its unbounded stop wait are the traps to know before writing code on either side
   has crashed hangs the camera at power-off.[^fw1][^inf1]
 - **One body on both sides.** The newer OM System bodies changed the protocol, so the main program and the ARM programs
   must come from the same camera.[^fw1][^inf1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 10 other cameras. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## One driver on both sides
 

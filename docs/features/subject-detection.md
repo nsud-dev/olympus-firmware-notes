@@ -10,8 +10,6 @@ It runs a neural network, and each Olympus and OM System body generation runs it
 detected subject is on [Subject tracking](subject-tracking.md). Our own research into running detection on the
 E-M5 III is on [Bringing subject detection to older bodies](subject-detection-older-bodies.md).
 
-*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Each generation runs the network in its own place.** The E-M1X runs it on the image engine of a second, spare
@@ -25,6 +23,8 @@ E-M5 III is on [Bringing subject detection to older bodies](subject-detection-ol
 - **The E-M5 III has the hardware.** Its one dc13 chip is the kind the E-M1X uses for detection on its second
   chip.[^fw1] Our research into using it is on [Bringing subject detection to older
   bodies](subject-detection-older-bodies.md).
+
+*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Detection by body generation
 

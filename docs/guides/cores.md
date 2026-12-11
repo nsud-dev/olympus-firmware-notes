@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [Operating system](operating-system.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The three MN103 cores share RAM, and they reach shared data through the uncached view or a separate shared block.
@@ -276,6 +274,8 @@ Sources: [ARM co-processor](../hardware/arm-coprocessor.md), [HHHR](../features/
 - **A watchable mechanism.** If we ever need to see cross-core traffic, the `syscall` shell command already prints it.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

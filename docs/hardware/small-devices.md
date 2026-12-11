@@ -19,8 +19,6 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 [audio chip](audio.md), the [power block](power-block.md) and
 [touch input above the driver](osd-drawing.md#input).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Serial ports.** Most small devices hang off the SoC's serial ports. The firmware addresses them through 13 logical
@@ -38,6 +36,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 - **The OM-5 II.** Everything else here is the same in the OM-5 II 1.1 firmware, with the same channel map and the
   same eye-sensor and touch tables. The exceptions are the charger code, which the OM-5 II extends, and the dial
   table.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Serial channels
 

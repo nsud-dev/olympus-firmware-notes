@@ -2,8 +2,6 @@
 
 <!-- house style -->
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The firmware's own drawing calls put boxes, lines, pictures and text on the rear screen, and a touch can be answered the same way.
@@ -290,6 +288,8 @@ from your own code is safe on the camera. Both need a camera run.
   each GUI update.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 | step | E-M5 III 1.7 | OM-5 1.2 | OM-5 II 1.1 | OM-1 1.9 | E-M5 II 4.1 | PEN-F 4.1 | E-M5 (Mark I) 2.3 |
 |---|---|---|---|---|---|---|---|

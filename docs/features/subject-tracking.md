@@ -18,8 +18,6 @@ blocks of the image pipeline feed the tracker, EMS1 (block motion) and EMS2 (col
 block0 addresses (base `0x60021020`) unless the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named. Frame
 coordinates are in the tracker's 640 × 480 frame.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two ways from detection to focus.** In C-AF the AF point jumps to a detected box. In C-AF+TR the boxes go into the
@@ -34,6 +32,8 @@ coordinates are in the tracker's 640 × 480 frame.
   parts are the same size, and the link from detection to the tracker is much smaller.[^fw5]
 - **Our tests.** Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
   [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 

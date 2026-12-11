@@ -7,12 +7,8 @@
 
 - The firmware uses its own internal names, often Japanese-English abbreviations.
 - Our notes add shorthand of their own.
-- This page explains both in one table.
-- Terms are grouped roughly by topic.
-
-The firmware uses its own internal names (often Japanese-English abbreviations), and our notes add shorthand of their
-own. This list explains both. Terms are grouped roughly by topic. The groups are hardware, firmware structure, Live ND,
-other features and our build process.
+- The table below explains both, grouped roughly by topic: hardware, firmware structure, Live ND, other features and
+  our build process.
 
 | term | meaning |
 |---|---|

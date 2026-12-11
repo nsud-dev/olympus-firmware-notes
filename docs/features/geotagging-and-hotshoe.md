@@ -13,8 +13,6 @@ bodies get their location from the phone. It is read-only research from the firm
 Addresses here are file offsets in the E-M5 III 1.7 block0 unless stated. For code, add `0x60021020`. They are
 collected in the [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and TG-7. Older form on 17 cameras. Not on the E-M5. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Geotagging already exists on the stock E-M5 III, the slow way.** OI.Share records a GPS track on the phone and
@@ -32,6 +30,8 @@ collected in the [address reference](#address-reference).
   **possible, but the hardest and riskiest route**, and it takes the shoe away from a flash.[^inf1]
 - **Older bodies can't follow.** The E-M5 II has no Bluetooth LE and no ARM, and the E-M5 (Mark I) has no radio
   code.[^fw3]
+
+*Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and TG-7. Older form on 17 cameras. Not on the E-M5. [All cameras](../bodies/cameras.md).*
 
 ## Hot shoe
 

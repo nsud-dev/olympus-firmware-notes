@@ -14,8 +14,6 @@ explains each of them, how they connect, and how they compare across bodies. It 
 press passes, which a mod can watch to filter keys. All addresses are E-M5 III 1.7 block0 addresses. The live-view
 tone table was also watched on our E-M5 III using test firmware while the tone settings were changed.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **One picture table.** GUI pictures are looked up by number through one table. Each has a 24-byte header and a
@@ -28,6 +26,8 @@ tone table was also watched on our E-M5 III using test firmware while the tone s
   lightness records. The sector table is identical on five bodies.[^fw4]
 - **One key path.** Every key press, release and dial step passes the app-event post function. Its entry can take a
   5-byte jump without splitting an instruction.[^fw5][^inf1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Picture table
 

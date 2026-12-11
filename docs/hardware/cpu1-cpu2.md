@@ -19,8 +19,6 @@ explained in [Core communication](../guides/cores.md). The kernel is μITRON.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function addresses are in the
 [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Same program, own kernel.** CPU1 and CPU2 run the same block0 program as CPU0, each under its own μITRON kernel
@@ -489,6 +487,8 @@ and the patching rules that follow.
   the call services.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 The OM-5 II has the same split. No task moved from one core to another. The memory areas are the same size but sit at
 different addresses.

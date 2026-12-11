@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 11 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The main program runs on Panasonic MN103 cores, and in practice the code uses only eight registers.
@@ -279,6 +277,8 @@ Sources: [MN103 CPU: which compiler](../hardware/mn103-cpu.md#which-compiler-bui
 The full list is in [patching techniques](../firmware/patching-techniques.md).
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 11 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

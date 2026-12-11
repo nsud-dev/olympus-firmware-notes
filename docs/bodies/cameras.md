@@ -7,7 +7,7 @@
 
 *Other camera pages: which features each body has in [Camera comparison](comparison.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 
-These notes were written on the E-M5 III. This page shows how far they hold on 24 other cameras in the same firmware family.[^cam1] The results are desk checks. We read each camera's firmware but did not run it.
+These notes were written on the E-M5 III. This page shows how far they hold on 24 other cameras in the same firmware family.[^fw1] For the OM-5 and OM-5 II the code is the same as the E-M5 III's in most places, and the tables say where it differs.[^fw2] For the other cameras the results are desk checks. We read each camera's firmware but did not run it.
 
 Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. The others were matched by a tool. Every result is in one file, [cameras.csv](cameras.csv), one row per page and camera. Corrections are welcome.
 
@@ -43,17 +43,18 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 - **partly found:** the tool found some of the code.
 - **not in:** the feature is not in that camera's firmware.
 - **not found:** the tool found no matching code. It may be there in another form.
+- **not checked:** nothing on the page could be compared for that camera.
 
 ## Boot and firmware files
 
 | Page | OM-5 | OM-5 II | E-M1 III | E-M1X | OM-1 | E-P7 | E-M1 II | PEN-F | E-PL7 | E-P5 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [Boot and section loading](../firmware/boot-and-sections.md) | same | same | same | same | code found | same | code found | code found | mostly | not checked |
-| [Firmware file format](../firmware/container-format.md) | not checked | not checked | same | same | partly found | partly found | partly found | partly found | not checked | not checked |
+| [Firmware file format](../firmware/container-format.md) | same | same | same | same | partly found | partly found | partly found | partly found | not checked | not checked |
 | [Recovery](../firmware/recovery.md) | same | same | same | same | code found | code found | code found | code found | same | not checked |
 | [Boot, a walk-through](../guides/boot.md) | same | same | same | same | code found | same | code found | code found | mostly | mostly |
 | [Firmware files and updates](../guides/firmware-file.md) | same | same | same | same | code found | code found | code found | code found | same | same |
-| [Modifying the firmware](../firmware/patching-techniques.md) | not checked | not checked | not checked | not checked | same | code found | same | code found | not checked | not checked |
+| [Modifying the firmware](../firmware/patching-techniques.md) | same | same | not checked | not checked | same | code found | same | code found | not checked | not checked |
 
 *Boot and firmware files: ten representative cameras. The others are in cameras.csv.*
 
@@ -220,4 +221,5 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 
 ## Sources and dates
 
-[^cam1]: Desk check of the main-CPU firmware of 24 cameras against the E-M5 III 1.7, 2026-12-07. Feature names were checked as text in each firmware, 2026-12-09.
+[^fw1]: Desk check of the main-CPU firmware of 24 cameras against the E-M5 III 1.7, 2026-12-07. Feature names were checked as text in each firmware, 2026-12-09.
+[^fw2]: The OM-5 1.2 and OM-5 II 1.1 columns come from reading those firmwares by hand against the E-M5 III 1.7, 2026-11-24 to 2026-12-07. Both use the update-file format described in [Firmware file format](../firmware/container-format.md), and our test firmware, based on the OM-5 II software, is built with the methods in [Modifying the firmware](../firmware/patching-techniques.md).

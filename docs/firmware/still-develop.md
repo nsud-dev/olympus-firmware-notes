@@ -15,8 +15,6 @@ Everything here was read in the E-M5 III 1.7 firmware and compared with the OM-5
 run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless another body is named, and they are
 listed in the [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5 II, with the same structures and register addresses.[^fw2] The OM-1 keeps the same names, most likely with a newer engine.[^fw3]*
-
 ## Summary
 
 - **A normal photo uses the image pipe, not the image engine.** The image engine's programs (jobs) are used only by
@@ -33,6 +31,8 @@ listed in the [address reference](#address-reference).
   pipe's table memory at `0x9f00a400`, from the same record offsets the E-P7 uses for its split tone.[^fw1]
 - **The OM-5 II is the same.** It has the same develop structures (one field added), the same request engine and the
   same 103 image-pipe and JPEG register addresses.[^fw2]
+
+*Other cameras: Also on the OM-5 II, with the same structures and register addresses.[^fw2] The OM-1 keeps the same names, most likely with a newer engine.[^fw3]*
 
 ## Two engines
 

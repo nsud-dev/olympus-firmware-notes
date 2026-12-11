@@ -14,8 +14,6 @@ This page covers where the ARM's software lives in the firmware file, which prog
 channels they use. It also covers how the MN103 can start the ARM, even from files on the SD card, how to reach a root
 shell on it, and what it is and isn't fast enough for.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 7 other cameras. Works differently on the OM-3, OM-1 II and OM-1. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **One Cortex-A9 running Linux.** The E-M5 III's ARM is a single Cortex-A9 with NEON. Linux 4.4 on it sees only 36 MB
@@ -28,6 +26,8 @@ shell on it, and what it is and isn't fast enough for.
   characters.[^fw5]
 - **Too slow for full frames.** The ARM reaches the camera's image buffers only through slow uncached access, so
   full-frame work stays on the image engine.[^inf3]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 7 other cameras. Works differently on the OM-3, OM-1 II and OM-1. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Core
 

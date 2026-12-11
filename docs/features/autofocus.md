@@ -21,8 +21,6 @@ Related pages: [face and eye detection](face-detect.md) (face and eye slots, tar
 the DL target"), [shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md)
 and [lineage](../bodies/lineage.md) (OM-5 II emptied setters).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A chain of tasks.** The shooting sequencer starts the AF sequencer (task 114), the AF sequencer drives the focus
@@ -40,6 +38,8 @@ and [lineage](../bodies/lineage.md) (OM-5 II emptied setters).
   tuning table has 274 values against 157, and the first 155 are identical apart from three chase-frame values.[^fw1]
 - **Subject detection is switched off at two gates.** Two tiny functions in the focus code return 0 on the OM-5 II and
   in every OM-5-line body. They are real code only on the E-M1X.[^fw2]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
 
 ## The parts
 

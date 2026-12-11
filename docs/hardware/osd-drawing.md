@@ -20,8 +20,6 @@ Related pages:
 - UI drawing lessons (looks), what the profile editors taught us about
   screens, pictures, timers and keys.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three 8-bit layers.** The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 is empty on
@@ -406,6 +404,8 @@ screen's list, so the GUI hit-tests it and sends its action, or a hook on `0x910
 itself. It has not been built on the camera.[^inf1]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 The same gpi calls exist with byte-identical code in every body checked: rectangle, line, dot, block copy, bitmap and
 order. Start, end and update differ only in addresses. Each was drawn in om-emu with the same three boxes.[^fw1][^emu1]

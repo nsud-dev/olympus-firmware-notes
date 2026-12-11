@@ -18,8 +18,6 @@ Terms used here:
 - **State 35-37**: the sequencer states we added for Live ND (see [shooting sequencer](shooting-sequencer.md)).
 - **F1-F5**: findings from an audit of the ported end-of-capture states, numbered in the order found.
 
-*Other cameras: Also on the E-M1X. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three layers.** The port stacks our glue on ported OM-5 state logic, on top of native E-M5 III code that we only
@@ -34,6 +32,8 @@ Terms used here:
   firmware.[^cam1][^fw2]
 - **Compare functions, not only arguments.** Whenever ported code calls an E-M5 III function, compare it with the OM-5
   function it replaces.[^cam1][^fw2]
+
+*Other cameras: Also on the E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## The three layers
 

@@ -11,8 +11,6 @@ small timing block in the main chip fires the main flash in step with the shutte
 "strobe" (STB), and gives it its own tasks for the flash sequence, charging and the hot-shoe link.[^fw1] The OM-5 II
 has much of the same code, and the page says where.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A two-way serial link.** The camera and a flash on the hot shoe talk over serial channel 13. The link can even
@@ -22,6 +20,8 @@ has much of the same code, and the page says where.
 - **A timing block fires the flash.** A small block in the main chip fires the flash from the shutter's first-curtain
   signal or from a timer. It knows four sync sources.[^fw1][^fw2]
 - **One power pin for the shoe.** The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Parts
 

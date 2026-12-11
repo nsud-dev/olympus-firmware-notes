@@ -18,8 +18,6 @@ Two kinds of number matter, and they are easy to mix up.
 - A **property** is the stored value itself, with its own number. Properties line up much better between models. So
     when comparing bodies, always map through the property.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Setting ids and properties.** A menu row refers to a setting id, and the stored value is a property. Setting ids
@@ -32,6 +30,8 @@ Two kinds of number matter, and they are easy to mix up.
   another setting has a given value.[^fix2]
 - **Feature settings can live on the card.** The caduceus project keeps them in a validated card file. The E-M5 III has
   the same file API layout and the same half-press hook site.[^fw10][^fw5]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## From setting ids to properties
 

@@ -11,8 +11,6 @@ a simple patch can't switch Sync IS on for Panasonic lenses, and which routes mi
 
 The study is done, and nothing has been built.[^pol1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Olympus lenses share the work.** With an Olympus stabilised lens, the E-M5 III can run the lens's stabiliser and its
@@ -24,6 +22,8 @@ The study is done, and nothing has been built.[^pol1]
 - **Splitting the work is the best bet.** The lens would correct up-down and left-right tilt and the body rotation. The
   body can already hand the lens the whole tilt correction.[^inf1][^fw4]
 - **Studied, not built.** The idea has been studied. Nothing has been built.[^pol1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Patch limits
 

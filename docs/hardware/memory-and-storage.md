@@ -19,8 +19,6 @@ our camera) was read for the bad-block table.[^cam1]
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function addresses are in the
 [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Flash.** 128 MB raw NAND, 1024 blocks of 128 KB, 64 pages of 2 KB, 128 spare bytes per page. The controller at
@@ -38,6 +36,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
   live in the boot area, not in block0. Block0 only re-runs PHY calibration after standby.[^fw1]
 - **The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool.** Its write guard allows
   `0x46c40000` to `0x50000000`.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 

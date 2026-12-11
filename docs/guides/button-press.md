@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [Operating system](operating-system.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - A key press goes from an interrupt to the UI_IN task, then through the app event queue to the HLS_EVENT task and the application.
@@ -236,6 +234,8 @@ Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-pr
   does.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

@@ -20,8 +20,6 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The A/
 on [small body devices](small-devices.md). The sensor temperature comes from the
 [IS controller](is-controller.md).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 2 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two temperatures count.** The heat check knows five readings but judges only two, the image sensor and the battery
@@ -345,6 +343,8 @@ display, the sensor, the image engine or the stabiliser draws. A power profile h
   is a proxy for its energy, not a measurement.[^cam1][^inf3]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 The same heat monitor turns up in every body from the E-M5 II on, which makes the limits easy to compare. The bigger
 E-M1X and E-M1 III give their first notice later but shut down at about the same point. The OM-1 line runs a little

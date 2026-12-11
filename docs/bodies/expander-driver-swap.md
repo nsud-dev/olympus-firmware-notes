@@ -14,8 +14,6 @@ This page reports one bug of our own making. In an experiment, a driver was move
 another, and one of its functions was left behind. The same mistake is easy to make with any moved driver. The
 hardware background is in [E-M5 III family hardware](om5-family-hardware.md).
 
-The fault was in our change. The stock firmware of every body involved is correct.
-
 ## Background
 
 The I/O expander is a small chip that gives the processor extra input and output lines over a serial bus. It carries

@@ -17,8 +17,6 @@ cores talk to each other and the other processors on the board.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are collected in the
 [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **One chip, several processors.** The TruePic name covers the whole chip. Inside are three MN103 control cores, an
@@ -32,6 +30,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
   deep-learning block and about 2 GB of memory on four DRAM channels.[^fw1][^fw5]
 - **The E-M1X has two chips.** Both are the E-M5 III's chip family (dc13). Subject detection appears to run as
   image-engine work on the second chip.[^fw4][^inf4]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## TruePic and the chip's parts
 

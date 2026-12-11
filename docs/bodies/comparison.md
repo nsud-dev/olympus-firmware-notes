@@ -347,7 +347,7 @@ Wi-Fi module or ARM side. Even so, a whole-image swap is a bad idea, and the rea
 Each difference can be handled piece by piece, which is what porting does.[^inf4] A whole-image flash risks a brick with
 no known recovery outside block0.[^inf4]
 
-There is one more reason.[^inf5] The card updater lives in block0. So a camera running the OM-5 block0 would run the
+The card updater is a second reason, because it lives in block0.[^inf5] A camera running the OM-5 block0 would run the
 OM-5's updater, which looks for `E144????BIN` and the OM-5 model. The stock E-M5 III file would most likely be refused,
 leaving no card route back.
 

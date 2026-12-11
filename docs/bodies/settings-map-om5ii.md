@@ -11,9 +11,6 @@ OM-5 II or moves settings between these cameras. It follows the method of the
 [OM-5 settings map](settings-map-om5.md), which explains setting ids, properties and the option records.
 
 Here the focus is what the OM-5 II changed, how its saved settings reach flash, and the traps we found on the way.
-Nothing here was tried on a camera.
-
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](cameras.md).*
 
 ## Summary
 
@@ -29,6 +26,8 @@ Nothing here was tried on a camera.
 - **A second store.** The OM-5 II keeps language, world time and the Wi-Fi security choice apart from the other saved
   settings.[^fw1][^fw2]
 - **Desk research only.** The map comes from reading the three firmware files. Nothing was tried on a camera.
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](cameras.md).*
 
 ## Setting tables
 

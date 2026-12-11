@@ -19,8 +19,6 @@ Terms used here:
 - A **sub-CPU** is a separate microcontroller next to the main system-on-chip (SoC).
 - A **voice-coil motor (VCM)** is one of the actuators that move the sensor. **Hall sensors** measure where it is.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A processor of its own.** A separate small processor runs the stabiliser's servo loop. The main program only sends
@@ -289,6 +287,8 @@ The level −1 test has a design. A wrapper calls the E-M5 III level function wi
 build uses.[^fw5]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 
 The bc host is nearly the same on the OM-5. The OM-5 drops command 23, the level gauge and horizontal correction state,
 which is E-M5 III only. Its packet table keeps 22, the ICT log.[^fix1] It adds body/lens ratio, per-axis maximum and

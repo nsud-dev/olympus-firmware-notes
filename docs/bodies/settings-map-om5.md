@@ -10,9 +10,6 @@ properties of the E-M5 III 1.7 and the OM-5 1.2 id by id, and gives the rules fo
 image between them in both directions. It is meant for anyone who owns both cameras or moves between them.
 
 Background on setting ids, properties and store 50 is in [settings and menus](../firmware/settings-and-menus.md).
-Nothing here was tried on a camera.
-
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. [All cameras](cameras.md).*
 
 ## Summary
 
@@ -27,6 +24,8 @@ Nothing here was tried on a camera.
   the target lacks falls back to the target's factory value. A test image went to the OM-5 and back with one
   loss.[^fw2]
 - **Not tried on a camera.** The map comes from reading both firmware files.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. [All cameras](cameras.md).*
 
 ## Setting tables
 

@@ -23,8 +23,6 @@ firmware. Terms used here:
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are listed in the
 [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **μITRON underneath.** The main processor runs μITRON with the standard μITRON 4.0 kernel objects. Olympus wraps it
@@ -39,6 +37,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
   switch the user shell on over Wi-Fi, and that works on our E-M5 III 1.7.[^fw2][^fw8][^cam2]
 - **One debug serial port.** The block0 stub sets it up in its first step. Its baud rate and where its pins come out on
   the board are unknown.[^fw9][^inf2]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## The operating system: μITRON
 

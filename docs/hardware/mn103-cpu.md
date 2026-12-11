@@ -15,8 +15,6 @@ exactly, and stick to plain MN10300 instructions.
 
 Addresses are E-M5 III firmware 1.7 unless another body is named.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A Panasonic MN103, AM33-2 variant.** It is little-endian, with instructions from one to seven bytes long. Every body
@@ -32,6 +30,8 @@ Addresses are E-M5 III firmware 1.7 unless another body is named.
   5,800 call sites on the E-M5 III.[^fw6]
 - **Two views of RAM.** The same RAM is visible through a cached and an uncached address. Each core has its own 8 KB
   write-back data cache.[^cam1][^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## What the CPU is
 

@@ -22,8 +22,6 @@ listed per function, the firmware's own register name tables, and om-emu's sourc
 addresses (base `0x60021020`) unless a body is named. Register offsets (`+0x...`) are per channel. Function and table
 addresses are in the [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and TG-7. Not on the E-P5. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Same chip on four bodies.** The E-M5 III, OM-5, E-M1 III and OM-5 II carry the identical 422-entry register name
@@ -41,6 +39,8 @@ addresses are in the [Address reference](#address-reference).
   obvious register yet. See [View assists](#view-assists).[^inf2]
 - **Two view assists work on the camera.** A red night view and an RGB clipping view run as card mods. Zebras need
   more work, because the camera keeps rewriting the registers involved.[^cam1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and TG-7. Not on the E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Address space
 

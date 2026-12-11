@@ -14,8 +14,6 @@ A USB device reports a vendor ID (VID) and a product ID (PID) so the computer kn
 `0x07b4`, and each USB mode has its own PID.[^cam1] Tethering uses the Picture Transfer Protocol (PTP), which works
 through numbered operations. The firmware calls its USB personality classes TPC.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Same controller, different driver.** The E-M5 III, OM-5 and E-M1 III have the same Synopsys USB controller at the
@@ -28,6 +26,8 @@ through numbered operations. The firmware calls its USB personality classes TPC.
   E-M5 III's firmware.[^cam2]
 - **A USB update is no rescue.** The main program starts it itself, so it can't help a camera that won't
   start.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Controller
 

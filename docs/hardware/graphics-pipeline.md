@@ -21,8 +21,6 @@ Terms used here:
 - **om-emu**: a third-party emulator that runs the E-M5 III GUI. We use facts from it only, never its code. "E144"
   marks OM-5 facts that om-emu applies to the E-M5 III through its port. "E137" is the E-M5 III.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two flows meet in the display controller.** The live picture comes from the sensor through the image engine. The
@@ -34,6 +32,8 @@ Terms used here:
 - **One channel for the TFT and the EVF.** VSC channel 0 serves the rear screen or the EVF, one at a time, and
   channel 1 serves HDMI. Each channel has six planes.[^fw1]
 - **Live view is never copied by the CPU.** The driver points plane IMG1 at each new frame from the image engine.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 

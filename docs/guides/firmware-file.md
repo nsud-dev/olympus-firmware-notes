@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 1 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - The firmware file is a handful of blocks, each in a plain-text wrapper with a simple checksum.
@@ -230,6 +228,8 @@ Sources: [recovery](../firmware/recovery.md).
 - **A spare card** with only the stock file on it is the first line of recovery.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 1 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

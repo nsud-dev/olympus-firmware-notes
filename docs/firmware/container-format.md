@@ -14,8 +14,6 @@ Our tool `olyfw.py` lists the blocks, checks the checksums and unpacks the decod
 reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
 
 
-*Other cameras: Also on the E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Blocks back to back.** A firmware file is a series of blocks. Each has a plain header, an obfuscated payload and
@@ -28,6 +26,8 @@ reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
   apart.[^fw1]
 - **Repacked images are accepted.** The camera accepted every repacked image we gave it, including ones with the same
   version number as the installed firmware.[^cam1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## Blocks
 

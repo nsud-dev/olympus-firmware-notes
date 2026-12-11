@@ -15,8 +15,6 @@ before it can be tested alongside current builds.[^pol1]
 Single autofocus is S-AF. Phase-detect AF (PDAF) uses the on-sensor AF pixels, and star mode switches it off in favour
 of contrast AF. Infinity pre-drive means moving the lens to its stored infinity position before focusing.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Focus on stars.** Star autofocus lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7
@@ -29,6 +27,8 @@ of contrast AF. Infinity pre-drive means moving the lens to its stored infinity 
   rebuild before it can be tried.[^emu1][^pol1]
 - **The infinity table is the risk.** On the OM-5 the per-lens infinity table lives in a flash area that holds lens data
   on the E-M5 III. The plan keeps it in RAM first.[^fw1][^pol2]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Bodies
 

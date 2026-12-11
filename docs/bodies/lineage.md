@@ -22,8 +22,6 @@ its own block0 base: E-M5 (Mark I), E-P5, E-M1, E-M10, E-PL7, E-PL8, TG-4, E-M10
 E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
 [Older and smaller bodies](#older-and-smaller-bodies).[^fw3]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](cameras.md).*
-
 ## Summary
 
 - **Two code lines.** The first runs from the E-M1 II through the E-M1X to the E-M5 III and the E-M1 III, and on to the
@@ -38,6 +36,8 @@ E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
   show features that a body leaves out, such as the Live ND shutter-speed limit on the E-M5 III.[^fw1]
 - **The smaller bodies follow the larger ones.** After the E-M1 line and the OM-5, the E-M5 III's closest relatives are
   the E-M10 IV (69%) and the E-P7 (67%).[^fw3]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](cameras.md).*
 
 ## Method
 

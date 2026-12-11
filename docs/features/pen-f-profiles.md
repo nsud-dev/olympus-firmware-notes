@@ -14,8 +14,6 @@ way to select and edit them was missing, and our test builds add it.[^pol1] Both
 edited on the camera with a colour wheel (see [On-camera editor](#on-camera-editor)), and the edits show in live view
 and in photos. Nothing is released. We found the back end first.[^fw2]
 
-*Other cameras: Also on the OM-3, E-P7 and PEN-F. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **The back end is already there.** The E-M5 III 1.7 has the settings, the mode loader and the processing for both
@@ -29,6 +27,8 @@ and in photos. Nothing is released. We found the back end first.[^fw2]
   the PEN-F.[^cam1]
 - **Still in progress.** A free tone curve works in the emulator. On the camera the photo fix is built and live view is
   still being traced. Nothing is released to install.[^emu1][^cam4]
+
+*Other cameras: Also on the OM-3, E-P7 and PEN-F. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Names and picture-mode ids
 

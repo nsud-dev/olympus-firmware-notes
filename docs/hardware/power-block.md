@@ -16,8 +16,6 @@ and standby, and how the same block looks in other bodies.
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The 6 KB fast-memory library at
 `0x47000800` is copied there from flash by the boot stub.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **No power sub-CPU.** Earlier pages called the block's register window "the power sub-CPU". The register use reads as
@@ -195,6 +193,8 @@ to `+0x00`.[^emu1]
 `0x19001001` to `0x19001003`.[^fw1]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 The same block, with the same keys, turns up in every body we checked. What differs is whether a real power
 microcontroller sits beside it.

@@ -12,8 +12,6 @@ exposure compensation and sets white balance. It is desk research, with no camer
 Values are APEX × 256. Tv 8 is 1/256 s and Sv 5 is ISO 100, so the base ISO 200 is Sv 6 = `0x600`. Addresses are
 E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Two exposure tasks.** EXP_MOVIE meters every live-view frame and picks the next exposure. TAKE_EXPOSE meters at
@@ -29,6 +27,8 @@ E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
   works along the line of natural light colours and blends each result with the last.[^fw1][^inf1]
 - **The OM-5 II builds on it.** It has the same tasks and byte-identical live-view tables, and adds four tables for dark
   scenes that slow live view to 1/8 s.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

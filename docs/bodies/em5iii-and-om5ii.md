@@ -65,8 +65,8 @@ With that in place, Wi-Fi joins, Bluetooth pairs and the phone app connects and 
 which camera it is talking to, and it carried on past the Wi-Fi join only once the camera reported itself as an
 E-M5 III.[^cam1][^inf1]
 
-One thing never to mix: the E-M5 III's own wireless programs speak a different message set to the main program. The
-same command number means a factory command on one and a heartbeat on the other.[^fw1]
+The E-M5 III's own wireless programs are not a substitute. They speak a different message set to the main program,
+and the same command number means a factory command on one and a heartbeat on the other.[^fw1]
 
 ## USB-C and the I/O expander
 

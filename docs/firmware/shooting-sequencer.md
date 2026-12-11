@@ -20,8 +20,6 @@ Terms used here:
 - **StlUhs**: the firmware's name for the still "ultra-high-speed" burst state, which we use to capture Live ND frames.
 - **Tv / Sv / Av**: shutter time, sensitivity and aperture in APEX units.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **34 states.** The stock state table has 34 entries, for states 0 to 33. Every state change goes through one setter,
@@ -35,6 +33,8 @@ Terms used here:
   limit of 600 frames per burst. Its frame rows must come back every frame.[^cam2][^fw1]
 - **States can be added.** Copying the table to a free area with extra entries worked on our E-M5 III in a state test.
   Our Live ND builds have 38 entries.[^cam1][^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## The state table
 

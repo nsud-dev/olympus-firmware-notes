@@ -13,8 +13,6 @@ Each section covers one area. A bullet starts with the rule we follow now, then 
 the end are the beliefs we held and later corrected, and the dead ends not worth retrying. Addresses are in the
 [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Every address is checked.** A pool table address with a one-digit typo reset the camera on the shutter press
@@ -28,6 +26,8 @@ the end are the beliefs we held and later corrected, and the dead ends not worth
   check of the start-up path catches what it misses.[^fw6][^fw5]
 - **Beliefs and dead ends are recorded.** 26 corrected beliefs and the approaches we dropped are listed with the reason,
   so nobody repeats them without a new idea.
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Addresses
 

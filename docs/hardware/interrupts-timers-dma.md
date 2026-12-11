@@ -15,8 +15,6 @@ are in the [address reference](#address-reference). Related pages are [CPU1 and 
 (per-core stacks, doorbell line 169), [shutter](shutter.md) (line 2, timer channel 5) and
 [power block](power-block.md) (watchdog).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Three controllers.** Each of the main chip's three cores has its own interrupt controller with 182 lines and seven
@@ -30,6 +28,8 @@ are in the [address reference](#address-reference). Related pages are [CPU1 and 
 - **No shared DMA unit.** Each block that moves a lot of data has its own copy engine. The cores' own small DMA units
   are used only by a test command.[^fw1]
 - **The OM-5 II matches.** Its program uses the same interrupt lines and priorities as the E-M5 III's.[^fw2]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Interrupt sources
 

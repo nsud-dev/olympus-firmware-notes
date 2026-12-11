@@ -33,8 +33,6 @@ In the checked-on tables, the status column says how far a technique has been sh
 camera, "firmware" means read in the firmware, and "emulator" means seen in an emulator. Rows from other projects are
 their reports, credited and linked. We have not repeated them.
 
-*Other cameras: Also on the OM-3, OM-1 II, OM-1 and E-M1 II. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Twenty-one techniques.** Each section gives the method, the pitfalls, how to take it further and a worked example.
@@ -49,6 +47,8 @@ their reports, credited and linked. We have not repeated them.
   OM-5 II, and our own loader runs on our E-M5 III using test firmware.[^cam9][^cam7]
 - **One body is a lead, not a result.** The addresses, tables and load order differ between bodies, so each body needs
   its own row in the tables.
+
+*Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Techniques
 

@@ -16,8 +16,6 @@ and AI hardware block. Below, MDET is the firmware's motion-detect and tracking 
 Research is done and nothing has been built.[^pol1] Our own subject detection work is on
 [Subject detection](subject-detection.md).
 
-*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Face and eye detection is already there.** The E-M5 III has the same detector as the OM-5 and OM-5 II, so there is
@@ -30,6 +28,8 @@ Research is done and nothing has been built.[^pol1] Our own subject detection wo
   own research follows that route.[^fw3][^inf2]
 - **A menu string is not a feature.** The E-M1 III, OM-5 and OM-5 II carry dead subject-detection code and shared menu
   text, but no network or weights.[^fw1]
+
+*Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Features by body
 

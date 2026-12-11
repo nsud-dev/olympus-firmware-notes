@@ -17,8 +17,6 @@ Everything here was read from the firmware's own code in E-M5 III firmware 1.7, 
 hardware does are our interpretation, and one camera result backs the design up. Addresses are where the code runs,
 and function addresses are in the [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **8 KB data cache per core.** Each MN103 core has its own data cache of 2 ways, 256 sets and 16-byte lines,
@@ -32,6 +30,8 @@ and function addresses are in the [address reference](#address-reference).
   code patched at run time must be written with care.[^fw1]
 - **An access monitor guards loading code.** During start-up a hardware monitor watches the parts of the program that
   have not finished loading. Its end address is inclusive, so it covers one byte past the end.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Summary
 

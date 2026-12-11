@@ -19,8 +19,6 @@ The page covers how the card file starts the network, the shell and its risks, h
 test runs and how the shell presses buttons. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in
 [Address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 16 other cameras. Older form on the E-P5 and E-M10. Not on the E-M5. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A card file starts it.** A settings file in the card's `PARAMDT` folder sets one property, and the camera starts an
@@ -358,6 +356,8 @@ The key lines raise interrupts in a block with two pairs of channels, at `+0x00`
     value 3008 is set.[^fw9] What that state means is open.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 16 other cameras. Older form on the E-P5 and E-M10. Not on the E-M5. [All cameras](../bodies/cameras.md).*
 
 The shell is not unique to the E-M5 III. The PEN-F has the same shell, traced in earlier community work, and older
 bodies carry the commands even where the way in differs.

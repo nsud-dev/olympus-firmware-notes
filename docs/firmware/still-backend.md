@@ -17,8 +17,6 @@ Everything here was read in the E-M5 III 1.7 firmware and compared with the OM-5
 camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named. They are listed in the
 [address reference](#address-reference).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 4 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **The still record pipeline runs on CPU0, with named steps.** REC_MAIN, REC_IMAGE, REC_FILE, REC_PREPRO, REC_VIEW and six more record
@@ -40,6 +38,8 @@ camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1
 - **OM-5 II** keeps the same pipeline, header writer, CIC block and SD host. It writes Exif 0300, a 16-byte
   `OM SYSTEM` MakerNote header, a Rating tag, ambient-condition tags and more MakerNote tags. It uses the folder
   `100OMSYS`. Its EXIF parameter block is 3,788 bytes larger.[^fw1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Tasks and cores
 

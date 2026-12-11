@@ -12,8 +12,6 @@ profile for colour grading, which the E-M5 III lacks. How much of that already e
 In short, the time limit is a single constant. Much of the log-profile plumbing is already there, but the part that
 picks the log curve is missing. This is read-only research, and nothing is built.[^fw2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **The 29:59 limit is one number.** The encoder gets 30 minutes for every normal movie size and two hours only for the
@@ -27,6 +25,8 @@ picks the log curve is missing. This is read-only research, and nothing is built
   missing.[^fw2]
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
 The recording limit and the log profile differ between bodies, and the difference follows the firmware generation
 more than the camera class.

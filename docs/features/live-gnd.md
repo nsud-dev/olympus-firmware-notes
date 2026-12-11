@@ -13,8 +13,6 @@ E-M5 III built on our Live ND work.
 
 So far there is a specification written from the OM-1 II, and nothing is built.[^pol1]
 
-*Other cameras: Also on the OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **Many short frames, then a gain.** GND k stops shoots 2^k frames, each k stops shorter, so the sky does not clip.
@@ -27,6 +25,8 @@ So far there is a specification written from the OM-1 II, and nothing is built.[
   which could carry a GND of any position and angle at no CPU cost per pixel.[^fw3][^fw4][^inf2]
 - **A design reuses Live ND.** Capture and merge as for Live ND, then apply our own gain pass. GND32 needs 32 frames,
   which doesn't fit.[^inf1]
+
+*Other cameras: Also on the OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Live GND by body
 

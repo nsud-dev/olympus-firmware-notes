@@ -4,8 +4,6 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [Live view](live-view.md) first.*
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 16 other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Key points
 
 - Almost everything on screen is drawn into three GUI layers by a 2D engine, and the display controller lays them over the live picture.
@@ -265,6 +263,8 @@ Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 - **Planned overlays** (frame lines, focus or motion markers) would use the drawing library on a GUI layer.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 16 other cameras. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

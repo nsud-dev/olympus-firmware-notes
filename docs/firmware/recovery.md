@@ -15,8 +15,6 @@ builds passes before it goes near a camera. The **watchdog**, which comes up oft
 if the software stops "kicking" it. See also [Boot and section loading](boot-and-sections.md) and
 [Memory map](../hardware/memory-map.md).
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-PL7. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **A bad file is harmless.** The card updater checks the whole file before it writes anything. In om-emu a flipped
@@ -31,6 +29,8 @@ if the software stops "kicking" it. See also [Boot and section loading](boot-and
   half-erased.[^fw1][^inf1]
 - **Every build is checked first.** A pre-flash script of about 90 s runs before any build is handed over. Keep
   everything we add switched off during boot, and keep a card with the stock firmware handy.[^fw1][^pol1]
+
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-PL7. [All cameras](../bodies/cameras.md).*
 
 ## What checks what at power-on
 

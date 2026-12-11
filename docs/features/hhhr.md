@@ -15,8 +15,6 @@ The research closed before the pieces were joined up, so nothing works end to en
 proven and which were not. In the firmware it is called pixshift SR handheld (`iseq_pixshift_sr`), and these notes use
 HHHR.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
-
 ## Summary
 
 - **One 50 MP picture without a tripod.** Handheld High Res Shot combines a burst of slightly shifted frames into
@@ -30,6 +28,8 @@ HHHR.
   tested.
 
 ## Other cameras
+
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 Handheld High Res needs an ARM helper, the motion-detection hardware and four engine programs. This table shows which
 bodies have it.
