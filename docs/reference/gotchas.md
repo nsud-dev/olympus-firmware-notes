@@ -511,3 +511,4 @@ work, and amber for a correction.
   the loader never copies.
 - One test photo was read as a successful merge. It was motion blur, and the reading was retracted.
 
+

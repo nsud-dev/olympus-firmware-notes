@@ -3,17 +3,16 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Plug an OM-5 into a computer and it turns up as an ordinary webcam, with no driver to install. The older E-M5 II could
 be used as a webcam too, but the E-M5 III can't, which is why a webcam mode was the first feature this project tried to
 bring over.
 
-It got further than you might expect. Our E-M5 III now introduces itself to a computer as a webcam, streams a small
-picture of its own and copes with being unplugged and plugged back in. What it won't do is stream the real live view,
-because the camera switches its shooting pipeline off whenever USB is connected.[^cam3] Changing that would be a large
-job, so the work is parked, with the lower part of section 9 kept free for it (see
-[Address reference](#address-reference)).[^pol1]
+Our E-M5 III now introduces itself to a computer as a webcam, streams a small picture of its own and copes with being
+unplugged and plugged back in. What it won't do is stream the real live view, because the camera switches its shooting
+pipeline off whenever USB is connected.[^cam3] Changing that would be a large job, so the work is parked, with a block
+of unused firmware address space set aside for it (see [Address reference](#address-reference)).[^pol1]
 
 A webcam speaks the USB Video Class (UVC), and its sound uses the USB Audio Class (UAC). Webcams normally stream with
 isochronous ("iso") transfers, while files go over bulk transfers. MVR is the camera's movie recorder module, and the
@@ -21,15 +20,15 @@ product ID (PID) is how the computer tells what kind of USB device it is looking
 
 ## Summary
 
-- **The OM-5 has a webcam mode.** It streams Motion JPEG at 1280 × 720 with stereo sound over the standard webcam
-  protocol, so computers need no driver.[^fw1]
-- **The E-M5 III never had one.** Its USB code covers file transfer and remote control only.[^cam1]
-- **It can appear as a webcam.** Our tests made the E-M5 III enumerate as a webcam and stream a small picture of its
-  own, paced at 21.6 frames per second.[^cam3]
-- **The real live view failed.** The camera switches its shooting pipeline off while USB is connected. Fixing that
-  would be a large change, so the work is parked.[^cam3][^pol1]
-- **A route without firmware changes.** The Wi-Fi remote live view could feed a virtual webcam on the computer. It has
-  not been tried.[^inf1]
+- The OM-5 has a webcam mode. It streams Motion JPEG at 1280 × 720 with stereo sound over the standard webcam protocol,
+  so computers need no driver.[^fw1]
+- The E-M5 III never had one. Its USB code covers file transfer and remote control only.[^cam1]
+- Our tests made the E-M5 III appear to a computer as a webcam and stream a fixed 160 × 120 test picture of its own,
+  paced at 21.6 frames per second.[^cam3]
+- Streaming the real live view failed, because the camera switches its shooting pipeline off while USB is connected.
+  Fixing that would be a large change, so the work is parked.[^cam3][^pol1]
+- The Wi-Fi remote live view could feed a virtual webcam on the computer without any firmware change. It has not been
+  tried.[^inf1]
 
 ## Starting point
 

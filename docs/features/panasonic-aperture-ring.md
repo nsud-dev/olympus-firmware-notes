@@ -2,11 +2,12 @@
 
 <!-- one page -->
 
-*Last reviewed 2026-12-09.*
+*Last reviewed 2026-12-11.*
 
 Some Panasonic and Leica DG lenses have a physical aperture ring. On a Lumix body the ring sets the f-number. On an
-Olympus body the ring does nothing, and the camera sets the aperture from its own dials. This page looks at what the
-E-M5 III and OM-5 II already receive from such a lens, and what a body-side mod would need to make the ring work.
+Olympus body the ring does nothing, and the camera sets the aperture from its own dials. The E-M5 III already asks
+such a lens for its status ten times a second, through the same code that an E-M1 III ring patch hooks, so a body-side
+mod could work once we find where the lens reports the ring.[^fw1][^ext2]
 
 It is desk work. Nothing was built, no lens firmware was opened, and the camera check that would find the ring's
 value hasn't been done because we don't have a lens with a ring. If you have one and a modded body, we'd be glad to
@@ -15,16 +16,16 @@ hear from you.
 
 ## Summary
 
-- **The idea comes from open-em1m3.** That project (Cribug2022, MIT licence) lists a body-only ring patch for the
+- The idea comes from open-em1m3, an open firmware-mod project for the E-M1 Mark III (Cribug2022, MIT licence). It lists a body-only ring patch for the
   E-M1 III 1.6. It hooks the body's own lens-status code, reads the ring position the lens sends and uses it in
   place of the user's aperture in A and M. No Panasonic code and no hardware change are involved.[^ext2][^inf1]
-- **Our bodies poll the same Panasonic status.** The E-M5 III asks a Panasonic lens for its status every 100 ms with
-  wire command `81 e3`. The reply goes through the same status parser that open-em1m3 hooks. The OM-5 II has the same
-  parser and dispatch code.[^fw1][^fw2]
-- **The stock body keeps one Panasonic word and drops the rest.** From the Panasonic reply it stores one 16-bit word,
-  `L_STAT_PANA`, and uses only bit 0 (lens O.I.S. on). Where the ring position sits in the reply is not known to us.[^fw1]
-- **A port is a small, ordinary hook job.** Roughly ten hook sites, all on the body side, plus a free-space region for
-  the code. It needs one read-only camera check first, to find the ring field.[^inf1]
+- The E-M5 III asks a Panasonic lens for its status every 100 ms with the lens-bus command `81 e3`. The reply goes through
+  the same status parser that open-em1m3 hooks, and the OM-5 II has the same parser and dispatch code.[^fw1][^fw2]
+- From the Panasonic reply the E-M5 III stores one 16-bit word, `L_STAT_PANA`, and uses only bit 0, which says whether
+  the lens's own stabiliser (Panasonic's O.I.S.) is on. Where the ring position sits in the reply is not known to us.[^fw1]
+- Bringing the patch to the E-M5 III would be a small job, about ten places where our code hooks into the body's own
+  plus some unused firmware space for the new code. It needs one read-only camera check first, to find where the lens
+  reports the ring.[^inf1]
 
 | question | answer |
 |---|---|

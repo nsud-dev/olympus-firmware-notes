@@ -4,28 +4,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 High Res Shot takes several frames with the sensor shifted by tiny amounts and combines them into one 50 MP picture.
 The E-M5 III can only do this on a tripod. The OM-5 can also do it handheld, because it measures how the camera moved
-between frames and lines them up before combining. That handheld version, Handheld High Res (HHHR), was the second big
-feature this project set out to bring over.
+between frames and lines them up before combining. That handheld version, Handheld High Res (HHHR, pixshift SR handheld or `iseq_pixshift_sr` in the
+firmware), was the second big feature this project set out to bring over.
 
-The research closed before the pieces were joined up, so nothing works end to end. This page records which pieces were
-proven and which were not. In the firmware it is called pixshift SR handheld (`iseq_pixshift_sr`), and these notes use
-HHHR.
+The research closed before the pieces were joined up, so the port was never run end to end, but several pieces were
+proven on the camera.
 
 ## Summary
 
-- **One 50 MP picture without a tripod.** Handheld High Res Shot combines a burst of slightly shifted frames into
-  one 50 MP picture. The OM-5 can do it, while the E-M5 III only has the tripod version.[^fw1]
-- **The engine programs load.** The OM-5's four image-engine programs for HHHR (jobs 14 to 17) load onto the
-  E-M5 III through its own flash path.[^cam1]
-- **The memory is free.** The memory HHHR needs is free during a tripod High Res shot.[^cam2]
-- **The ARM helper can be switched on and off.** Our code can power the ARM co-processor for a shot without Wi-Fi and
-  switch it off again cleanly.[^cam3]
-- **Nothing works end to end.** Whether those four programs compose a correct picture on the E-M5 III was never
-  tested.
+- The OM-5 can take a 50 MP High Res Shot handheld, while the E-M5 III only has the tripod version.[^fw1]
+- The OM-5's four image-engine programs for HHHR (jobs 14 to 17) load onto the E-M5 III the same way it loads
+  its own engine programs.[^cam1]
+- The memory HHHR needs is free during a tripod High Res shot.[^cam2]
+- The ARM co-processor is the camera's second processor. It works out how to line the frames up, and it normally runs
+  only while a phone is connected over Wi-Fi. Our code can switch it on for a shot and off again cleanly.[^cam3]
+- The OM-5 1.2 versions of those four programs were never run on real frames on the E-M5 III. A later version combined
+  a handheld shot there using test firmware.[^cam4]
 
 ## Other cameras
 
@@ -47,8 +45,6 @@ bodies have it.
 *Handheld High Res across bodies. Read in each body's firmware.*
 
 ## Terms
-
-A few names come up again and again on this page. They are listed here once.
 
 - **Tripod and handheld High Res** are the same feature, picked by a "Shooting Method" setting on the OM-5.
 - **Jobs 14 to 17** are the OM-5's image-engine programs that compose, fill, convert and resize the HHHR result. See
@@ -309,7 +305,7 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III, 2026-11-05.
 [^cam2]: Seen on our E-M5 III.
 [^cam3]: Seen on our E-M5 III, 2026-11-06.
-[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-23. Our test firmware is based on the stock 1.7 software.
+[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-23. Our test firmware is based on the OM-5 II software.
 [^cam5]: Seen on our E-M5 III, 2026-11-05 and 2026-11-06.
 [^inf1]: Read in the firmware for the ids, inferred for the layout.
 [^inf2]: Inferred from the firmware, 2026-11-21.

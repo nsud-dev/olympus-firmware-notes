@@ -2,8 +2,6 @@
 
 <!-- human page -->
 <!-- house style -->
-> The dense reference for this page is the histogram part of [Display and OSD](../hardware/display.md#histogram) and the histogram section of the [display controller register notes](../hardware/vsc-display-controller.md#histogram).
-
 ## Key points
 
 - The histogram is measured by a small unit in the display controller, not by software.
@@ -11,8 +9,9 @@
 - Live view measures brightness only, and picture review measures red, green and blue one after another.
 - The firmware already supports a live red, green and blue histogram, and our experiment showed the three curves on the camera.
 
-The E-M5 III shows a brightness histogram in live view. In playback it can also show red, green and blue. This
-page explains how the curves are measured, and what a live red, green and blue histogram would need.
+The E-M5 III shows a brightness histogram in live view. In playback it can also show red, green and blue. Showing all three
+live means running three extra measurements, one per colour, on every refresh without leaving the controls frozen, and
+drawing the extra curves so the stock brightness curve doesn't paint over them.
 
 ## Display hardware
 

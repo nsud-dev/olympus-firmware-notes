@@ -173,6 +173,14 @@ Other stores sit beside store 50.
 The property hash has 4096 slots of 8 B, `{u16 prop, u16 count, u32 data}`, with slot = prop >> 4.[^fw8]
 
 - Overrides from a CSV import sit in a second table, used while a u16 flag is non-zero.[^fw8]
+- The CSV import packs each line as a record `{u16 prop, u16 count, values}` padded to 4 bytes, then indexes the records
+  into the override table with the same slot rule. The value width comes from the low two bits of the property (0 means
+  4 bytes), so u8 and u16 lines can share a file.[^fw14]
+- The line parser reads every comma-separated value on a line into a scratch buffer that is not cleared, then copies
+  `count` values. A line with fewer values than its count picks up the previous line's values.[^fw14]
+- Two properties with the same top 12 bits share a slot, and the later line wins.[^fw14]
+- A new import clears the flag and rebuilds the whole table. Nothing else clears it except a settings reset.[^fw14] A
+  stock-camera user reports that the last override stays after a power cycle with no file on the card.[^ext1]
 - On 1.7 in om-emu, 2,257 slots are used (91,086 values). The largest is `0x85d4` with 29,880.[^emu3]
 - The getter takes d0 = prop, d1 = index and a0 = 0. The value size is prop & 7, and bit 3 means signed.[^fw8]
 - Our DOCS card mod dumps all of them (`PROPS_x.TXT`).[^emu3]
@@ -543,6 +551,7 @@ work, and amber for a correction.
 [^fw10]: Read in the firmware, 2026-11-08, while studying the caduceus project's card settings.
 [^fw11]: Read in the caduceus project and our firmware, 2026-11-11.
 [^fw13]: Read in the firmware of the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1, 2026-11-30.
+[^fw14]: Read in the decompile (0x6005afa3 parser, 0x6005be83 indexer, 0x6005bddf import), 2026-12-11. Not tried on the camera.
 [^emu1]: Seen in om-emu, 2026-11-05.
 [^emu2]: Seen in om-emu, 2026-11-19.
 [^emu3]: Seen in om-emu, 2026-11-22.
@@ -555,6 +564,7 @@ work, and amber for a correction.
 [^inf5]: Inferred, 2026-11-11.
 [^inf6]: Reported by the caduceus project on the E-P7, 2026-11-11.
 [^inf7]: Inferred from the fenykl project by atx, 2026-11-17.
+[^ext1]: Reported by a stock E-M5 III 1.7 user in caduceus-ep7 issue 45, 2026-12-11. Not checked by us.
 [^pol1]: Project decision, 2026-10-30.
 [^pol2]: Project decision, 2026-11-19.
 [^fix1]: Corrected 2026-11-19. The older reading is in [History](#history).

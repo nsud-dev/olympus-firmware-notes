@@ -3,34 +3,34 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 A card mod is a small piece of our own code that lives as a file on the SD card. The camera loads it at start-up, and
 a row in the camera's own menu turns it on or off. It changed how we test features on our own camera. Every change used
-to mean flashing the whole firmware again, but now the camera is flashed once with a loader and each test feature after
-that is just a file on the card. This page is research notes, not a download.
+to mean flashing the whole firmware again, but now the camera is flashed once with a loader, a small addition to the firmware that reads mods from the card and
+starts them, and each test feature after that is just a file on the card. The notes here are research, not a download.
 
-It is also the reference for writing mods against our E-M5 III 1.7 card mod loader, covering the card layout, the module
-file, the entry contract, the loader's API table, the patch helper, the on/off table, the shared tick and mods written
-in C. The guide [Writing a card mod](../guides/writing-a-card-mod.md) walks through making one. The method
-behind the loader is technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
+Mods are written against our E-M5 III 1.7 card mod loader. The guide
+[Writing a card mod](../guides/writing-a-card-mod.md) walks through making one, and the method behind the loader is
+technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
 
-The loader is version L5, with API version 4. It is flashed once as part of a test firmware. After that each mod is a
-file on the card. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`).
+The loader is version L5, with API version 4. It is flashed once as part of a test firmware. Addresses are E-M5 III 1.7
+block0 addresses (base `0x60021020`).
 
 ## Summary
 
-- **Flash once.** The camera is flashed once with a loader. After that each test feature is a file on the card.[^cam1]
-- **One hook, one task.** The flashed part hooks a late start-up callback and creates one low-priority task. The task
-  waits for every firmware section, reads the card, checks each mod and runs it.[^fw1][^cam1]
-- **Fixed slots, no relocation.** Each mod is linked at its own address inside a RAM window the camera never uses. The
-  loader refuses overlaps and anything outside the window.[^fw1]
-- **Tags, not file names.** A mod is known by a 4-letter tag in its header. Its on/off choice is kept in the unused tail
-  of the camera's saved settings, so it survives power-off.[^fw1][^cam1]
-- **A safe patch helper.** Mods change firmware code only through the loader's helper. It checks the stock bytes, writes
-  through the uncached view, writes the first byte last and reads back.[^fw1]
-- **OK at power-on is a stock camera.** With OK held the loader does not touch the card. Taking the card out also gives
-  a stock camera.[^cam1][^fw1]
+- The camera is flashed once with a loader. After that each test feature is a file on the card.[^cam1]
+- The loader hooks a late start-up callback in the firmware and creates one low-priority task. The task waits for every firmware
+  section, reads the card, checks each mod and runs it.[^fw1][^cam1]
+- Each mod is linked at its own fixed address, its slot, inside a RAM window the camera never uses, so nothing needs moving at load
+  time. The loader refuses overlaps and anything outside the window.[^fw1]
+- A mod is known by a 4-letter tag in its header, not by its file name. Its on/off choice is kept in the unused tail of
+  the camera's saved settings, so it survives power-off.[^fw1][^cam1]
+- Mods change firmware code only through the loader's patch helper. It checks the stock bytes, writes through the
+  uncached view of memory (an address range that bypasses the processor's cache, since writing code through the cache
+  resets the camera), writes the first byte last and reads back.[^fw1]
+- With OK held at power-on the loader does not touch the card, so the camera behaves as stock. Taking the card out does
+  the same.[^cam1][^fw1]
 
 ## Overview
 

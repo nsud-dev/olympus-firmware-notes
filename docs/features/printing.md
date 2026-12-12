@@ -3,15 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-The camera can print photos in two ways. It can send them straight to a printer over a USB cable, or save a print order
-on the card for a shop or a printer to read later. Printing isn't a target for mods, and this map exists so the area is
-known.
-
-The page covers how the E-M5 III 1.7 prints, in three parts: PictBridge (direct printing over USB), Digital Print Order
-Format (DPOF) print orders on the card, and the print settings. The OM-5 1.2 and OM-5 II 1.1 programs are compared
-with it.
+The camera can print photos in two ways. It can send them straight to a printer over a USB cable with PictBridge, or
+save a Digital Print Order Format (DPOF) print order on the card for a shop or a printer to read later. The E-M5 III
+1.7 firmware's printing code and print settings are mapped here so the area is known, and the OM-5 1.2 and OM-5 II 1.1
+firmware are compared with it.
 
 All of it is desk research with no camera runs. Module names come from our symbol table's module list and string sets
 from block0 of each of the three programs, and no function was disassembled for this page.[^fw1] No mod use is
@@ -22,17 +19,15 @@ Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II is named. They ar
 
 ## Summary
 
-- **Direct printing is PictBridge.** The printer is the USB host and the camera a Picture Transfer Protocol (PTP)
-  device. The two sides swap XML "scripts" as files with fixed names, and the camera parses them with Expat
-  1.95.5.[^fw1][^fw2]
-- **A large, layered stack.** The printing code runs from the menus down to USB in about 1,670 functions across 75
-  modules.[^fw1]
-- **Easy and custom print.** Easy print uses the printer's defaults. Custom print has five modes, and the paper sizes on
-  offer come from the printer.[^fw1]
-- **Print orders on the card.** DPOF print orders are written to `MISC/AUTPRINT.MRK`, and custom print can print
-  straight from them.[^fw1]
-- **The OM-5 II dropped the printer screens.** The OM-5 1.2 has the same printing code and screens as the E-M5 III. The
-  OM-5 II 1.1 keeps the PictBridge engine and print orders but has no PictBridge GUI states.[^fw1]
+- For direct printing (PictBridge) the printer acts as the computer, the USB host, and the camera as a Picture Transfer
+  Protocol (PTP) device. The two sides swap XML "scripts" as files with fixed names, and the camera reads them with the
+  open-source Expat 1.95.5 XML parser.[^fw1][^fw2]
+- The printing code runs from the menus down to USB in about 1,670 functions across 75 modules.[^fw1]
+- The camera offers Easy print, which uses the printer's defaults, and Custom print, which has five modes. The paper
+  sizes on offer come from the printer.[^fw1]
+- DPOF print orders are written to `MISC/AUTPRINT.MRK`, and custom print can print straight from them.[^fw1]
+- The OM-5 1.2 has the same printing code and screens as the E-M5 III. The OM-5 II 1.1 keeps the PictBridge engine and
+  print orders but has no PictBridge screens.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. Older form on the E-M10. [All cameras](../bodies/cameras.md).*
 

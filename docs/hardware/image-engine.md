@@ -153,11 +153,11 @@ means for ports.
 | 0 | `0xa411f540` | `0x51400` | AF image processing (FCS_IP cluster, caller `0x606aff4c`)[^inf3] |
 | 1 | after job 0 | `0x5b200` | unknown (no setter, frame + rectangle, callers `0x602aaa89`, `0x6056281e`) |
 | 2 | `0xa41cc140` | `0x19000` | full-sensor raw combine of 2-3 frames, used by **Live Composite** (`0x602a7745` → `0x602bf7b4` → `0x603720a9`).[^inf3] One 0/1 option (record word 10). Natively only 0 runs. The blend mode is inside the microcode. 0 is likely lighten.[^inf3] 1 is unknown, and proving it needs a camera run.[^fw4] |
-| 3 | `0xa41e5540` | `0x14400` | focus-stack merge step (6 buffers)[^inf3] |
-| 4 | `0xa41f9d40` | `0x11400` | **motion-compensated warp**. It aligns a 4736 × 3616 YC frame into 4480 × 3360 planar, using a 22 × 16 motion-vector field (buffer `0x36016` from `MDET_CALC_FLAME_VECTOR` `0x605de1f5`, caller `0x60381776`).[^fw4] Part of a native multi-frame align-and-merge pipeline (shot kind 19, maybe in-camera HDR).[^inf3] |
-| 5 | `0xa420b540` | `0xb600` | focus-stack step, likely a resize to full and half size. Its only caller (`0x6038084c`) is in the focus-stack steps, so it is not the still resize[^inf3][^fix3] |
-| 6 | `0xa4217540` | `0x4800` | focus-stack merge step (3 buffers)[^inf3] |
-| 7 | `0xa421c540` | `0xe800` | focus-stack merge step (3 buffers, also the final pass)[^inf3] |
+| 3 | `0xa41e5540` | `0x14400` | focus-stack weight maps. It writes one 8-bit plane per pyramid level, 4480 × 3360 down to 140 × 105, saying how much of the new frame to keep[^fw10][^inf7] |
+| 4 | `0xa41f9d40` | `0x11400` | **motion-compensated warp**. It aligns a 4736 × 3616 YC frame into 4480 × 3360 planar, using a 22 × 16 motion-vector field (buffer `0x36016` from `MDET_CALC_FLAME_VECTOR` `0x605de1f5`, caller `0x60381776`).[^fw4] It is the alignment step of in-camera focus stacking (shot kind 19). Its output is three 8-bit planes (format `0x307`).[^fw10] |
+| 5 | `0xa420b540` | `0xb600` | focus-stack pyramid step. Each run gives the detail of one level and a half-size copy for the next, five runs per frame, six levels. Its only caller (`0x6038084c`) is in the focus-stack steps, so it is not the still resize[^fw10][^inf7][^fix3] |
+| 6 | `0xa4217540` | `0x4800` | focus-stack blend of one pyramid level, a + (b − a) · c / 128 per pixel with c from the weight map[^fw10] |
+| 7 | `0xa421c540` | `0xe800` | focus-stack pyramid rebuild, coarsest level first. The final pass writes the result into the reference frame's buffer[^fw10][^inf7] |
 | 8 | `0xa422b540` | `0x1600` | **hardware memcpy** (`CAvpiPcomMemToMemHwcpy`, `0x603f43b8`). 128 KB chunks, waits on flag `0x60041200`. Window `0x00` source, `0x04` destination, `0x08` length[^fw4] |
 | 9 | `0xa422d140` | `0x38000` | **High Res Shot compose of 8 frames**, not raw development. Its only caller (`0x6038799e`, step `0x60386ee9`, multi-frame type 6) loops over 8 frames, averages each frame's black level and matches their brightness. Normal photos run no image-engine job: they are developed by the image pipe (still develop)[^fix3] |
 | 10 | `0xa4265540` | `0x11c00` | fixed-coefficient filter or resampler, **not a gain map**. Record: input `0x10`, output `0x14`, mode class `0x18` (from caller record +40). The setter `0x60319cfd` copies static tables from `0x604e22dc`.. by mode: 3-tap weights summing to 1024 (614/205/205, 410/614/...), a monotonic index ramp (0,1,3,4,6,8,...), and 102 phase weights in steps of 71 = 853/12. It has no per-pixel or per-row gain input, so it can't give a smooth GND. Still task `0x6056175a`, caller `0x60561eb2`[^fw4][^inf3] |
@@ -167,8 +167,11 @@ means for ports.
 ### The focus-stack pipeline
 
 Jobs 3 to 7 together are the **in-camera focus-stack merge**. That is shot kind 19, which takes 3-15
-frames plus a reference. The motion detector (MDET) estimates motion vectors, first coarse and then fine. Job 4 warps
-each frame. Jobs 5, 3, 6 and 7 then run in that order.[^inf2]
+frames plus a reference. Each frame is first developed into an 8-bit YCbCr image. The motion detector (MDET) estimates
+motion vectors, first coarse and then fine. Job 4 warps each frame. Job 5 splits it into a six-level Laplacian pyramid,
+job 3 makes a weight map per level, job 6 blends each level into the running result and job 7 rebuilds the full
+picture.[^fw10][^inf7] Because the whole chain works on developed colour images, the stacked picture can only be saved
+as a JPEG. The reasons are on the [focus stacking](../features/focus-stacking.md#why-the-result-is-a-jpeg) page.
 
 In the same kind table, 11 is HDR1/HDR2 and 14 is Hand-held Starlight. Both also use `MDET_CALC_FLAME_VECTOR`, but they
 merge through the IPCR command path.[^fw4]
@@ -598,6 +601,8 @@ work, and amber for a correction.
 [^fw5]: Read in the firmware, 2026-11-19.
 [^fw6]: Read in the firmware, 2026-11-21. Bank 5 at base 0x43160000 in the E-M5 II file, field histogram over all words.
 [^fw9]: Read in the firmware, 2026-12-05.
+[^fw10]: Read in the firmware, 2026-12-11, in the decompile of the focus-stack request handlers. Job 6's formula was run in our emulator on 2026-12-05.
+[^inf7]: Inferred from buffer sizes and call order, not from the job programs, 2026-12-11.
 [^inf6]: Inferred from the job pattern across bodies, 2026-12-05.
 [^inf4]: Inferred from strong evidence, 2026-11-19.
 [^cam2]: Seen on our E-M5 III, 2026-11-19.

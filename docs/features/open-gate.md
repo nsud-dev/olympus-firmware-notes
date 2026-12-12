@@ -3,26 +3,31 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 "Open gate" means recording video from the whole 4:3 sensor instead of a 16:9 band cut from it. The E-M5 III doesn't
-offer it, and this page asks whether its hardware could. It is read-only research, and nothing was built or run.
+offer it, but its sensor driver already has a full 4:3 readout at reduced resolution, and its encoder's list of picture
+sizes already includes 4:3 sizes such as 2560 × 1920.[^fw1] The open question is how many pixels per second the image
+pipeline between the sensor and the encoder can process. This is read-only research, and nothing was built or
+run.[^inf1]
 
-The general facts found along the way now live on the shared pages. Sensor mode ids, readout records and the crop table
-are in [sensor modes](../hardware/sensor.md#sensor-modes), and the encoder, size switch and playback limits are in
-[movie pipeline](movie.md#movie-pipeline). This page keeps the open-gate reasoning.
+Sensor mode ids, readout records and the crop table are
+in [sensor modes](../hardware/sensor.md#sensor-modes), and the encoder, size switch and playback limits are in
+[movie pipeline](movie.md#movie-pipeline).
 
 ## Summary
 
-- **Probably yes, at reduced resolution.** No hard blocker was found. The sensor and the encoder can both handle a 4:3
-  picture.[^inf1]
-- **The readout already exists.** The sensor driver has a full 4:3 area readout with pixels combined two by two, at
-  2624 × 1960. Today only the Wi-Fi remote code requests it.[^fw1][^inf1]
-- **Best first target.** That readout would give 2560 × 1920 at 30p or 1920 × 1440 at up to 60p. Full-resolution 4:3,
-  such as 2880 × 2160, probably reaches only about 15-24 fps.[^inf1]
-- **The pipeline is the unknown.** How many pixels per second the image pipeline can process is not known. Full 1:1
-  4:3 at 24p needs 489 Mpx/s, against about 350 Mpx/s for C4K at 24p today.[^inf1]
-- **Probably a hardware limit.** The E-M1 III, with the same processor, has the same movie limits.[^inf1]
+- No hard blocker was found, so open gate is probably possible at reduced resolution. The sensor and the encoder can
+  both handle a 4:3 picture.[^inf1]
+- The sensor driver has a full 4:3 readout with pixels combined two by two, at 2624 × 1960. Today only the Wi-Fi remote
+  code requests it.[^fw1][^inf1]
+- The best first target is that readout, which would give 2560 × 1920 at 30 frames a second (30p) or 1920 × 1440 at
+  up to 60p. Full-resolution 4:3,
+  such as 2880 × 2160, probably reaches only about 15 to 24 frames a second.[^inf1]
+- How many pixels per second the image pipeline can process is not known. Full 4:3 at 24p with every pixel read needs
+  489 million pixels a second, against about 350 million for the camera's Cinema 4K (4096 × 2160) at 24p.[^inf1]
+- The E-M1 III, with the same processor, has the same 4K crop and the same 24p-only Cinema 4K, so these are probably
+  limits of the hardware rather than product choices.[^inf1]
 
 ## Verdict
 

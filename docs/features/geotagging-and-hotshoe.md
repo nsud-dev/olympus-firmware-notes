@@ -3,33 +3,35 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Newer OM System bodies can write your position into each photo as it is taken, using the phone's GPS over Bluetooth.
-The E-M5 III can't do that out of the box, so this page asks whether the hot shoe could carry a link to something like a
-GPS receiver instead. Along the way it looks at the GPS handling already in the E-M5 III firmware and at how newer
-bodies get their location from the phone. It is read-only research from the firmware, and nothing was built or flashed.
+The E-M5 III can't do that out of the box. It can geotag after shooting, from a GPS track the phone records and sends
+over Wi-Fi, and it already has the half of the OM-5's Bluetooth location code that writes the position into each
+photo. Its hot shoe has a data link, but it is the serial bus Olympus flashes use, not a general accessory port, so a
+GPS on the shoe would be the hardest route. This is read-only research from the firmware, and nothing was built or
+flashed.
 
 Addresses here are file offsets in the E-M5 III 1.7 block0 unless stated. For code, add `0x60021020`. They are
 collected in the [address reference](#address-reference).
 
 ## Summary
 
-- **Geotagging already exists on the stock E-M5 III, the slow way.** OI.Share records a GPS track on the phone and
-  sends it to the camera over Wi-Fi. The camera writes the GPS IFD into the matching photos itself. It needs no work,
-  so test it first.[^fw1]
-- **Real-time geotagging over Bluetooth is an OM-5 feature** (`BleLocation`).[^fw1] The OM-5 is our usual donor, with
-  the same MN103 and the same ARM and Bluetooth chip. Porting it rides on the same work as the Bluetooth remote
-  (RM-WR1) port. It is **feasible but big**.[^inf1] This is the recommended route if the Wi-Fi method is not good
-  enough.
-- **Half of that port is already in the E-M5 III.** The part that writes the location into the shot record is
-  present. The part that receives the position and stores it is missing. The OM-5 writes latitude, longitude and a
-  status only, with no altitude and no GPS time.[^fw1]
-- **The hot shoe does have a data link**, but it is the Olympus flash serial bus, not an accessory port.[^fw1] A shoe
-  GPS would need custom hardware that speaks an undocumented protocol, plus a new device type in the firmware. It is
-  **possible, but the hardest and riskiest route**, and it takes the shoe away from a flash.[^inf1]
-- **Older bodies can't follow.** The E-M5 II has no Bluetooth LE and no ARM, and the E-M5 (Mark I) has no radio
-  code.[^fw3]
+- The stock E-M5 III already geotags the slow way. The OI.Share phone app records a GPS track on the phone and sends it to the camera
+  over Wi-Fi, and the camera writes the location into the matching photos itself. It needs no work, so try it
+  first.[^fw1]
+- Real-time geotagging over Bluetooth is an OM-5 feature (`BleLocation`).[^fw1] The OM-5 has the same MN103 main
+  processor and the same ARM co-processor, which runs Bluetooth, and porting it rides on the same work as the Bluetooth remote (RM-WR1)
+  port. It is feasible but big.[^inf1] It is the route we would take if the Wi-Fi method is not good
+  enough.[^pol1]
+- Half of that port is already in the E-M5 III. The part that writes the location into the shot record is present,
+  and the part that receives the position and stores it is missing. The OM-5 writes latitude, longitude and a status
+  only, with no altitude and no GPS time.[^fw1]
+- The hot shoe does have a data link, but it is the Olympus flash serial bus, not an accessory port.[^fw1] A shoe GPS
+  would need custom hardware that speaks an undocumented protocol, plus a new device type in the firmware. It is
+  possible, but the hardest and riskiest route, and it takes the shoe away from a flash.[^inf1]
+- The E-M5 II has no Bluetooth LE and no ARM co-processor, and the E-M5 (Mark I) has no radio code, so older bodies can't
+  follow.[^fw3]
 
 *Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and TG-7. Older form on 17 cameras. Not on the E-M5. [All cameras](../bodies/cameras.md).*
 
@@ -84,7 +86,7 @@ These user-shell commands are read-only: `stbd state`, `stbd qlog show`, `stbd f
 ## GPS handling in the E-M5 III firmware
 
 The E-M5 III already geotags, the slow way, and also carries a dormant GPS framework from the Tough series, whose bodies
-have a GPS module built in. This section covers both, and what is missing for real-time location.
+have a GPS module built in. Neither gives real-time location.
 
 ### OI.Share and OI.Track over Wi-Fi
 
@@ -167,8 +169,7 @@ Route B is the route we would take.[^pol1]
 
 ## Bluetooth geotag trace
 
-This section follows the position from the OM-5's Bluetooth bridge to the photo's shot record, and then checks which
-of those steps the E-M5 III already has.
+The E-M5 III has the capture end of the OM-5's path but not the Bluetooth receive or the position store.
 
 ### OM-5 path
 

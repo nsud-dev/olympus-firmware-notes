@@ -3,40 +3,31 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-A feature added to the camera's firmware needs somewhere to keep its settings, and a menu entry to change them. This
-page describes a method that does both on the E-M5 III (firmware 1.7).
+A feature added to the camera's firmware needs somewhere to keep its settings, and a menu entry to change them. On the
+E-M5 III (firmware 1.7), new rows and a new menu page look and behave like the camera's own, and the values sit in an
+unused part of its saved settings, so the camera saves and reloads them itself. The method works on the camera.[^cam1] The rows appear in the right place, the page opens, and values set
+on the page are still there after power-off and power-on. That is one camera and one owner so far.
 
-- **Native menu rows.** New rows and a new menu page look and behave like the camera's own. The first use is a
-  **Live ND Shooting** row in Shooting Menu 2, right after High Res Shot, where the OM-5 has it. Pressing right opens
-  a page with Live ND Shooting (Off/On), ND Number (ND2/4/8/16) and LV Simulation (Off/On).
-- **Settings kept across power-off.** The values sit in an unused part of the camera's own saved settings, so the
-  camera saves and reloads them itself. There is no card file and no new flash writer.
-
-The method works on the camera.[^cam1] The rows appear in the right place, the page opens, and values set on the page
-are still there after power-off and power-on. That is one camera and one owner so far.
-
-Terms used here:
-
-- **Store 50** is the camera's store of user settings, a 256 KB image in RAM that is saved to flash as one piece.
-- **Setting id** is the number the menu code uses to name one setting. Live ND on the OM-5 is 1681.
-- **Section** is one of the ten parts of the main program that load in the background after power-on.
-  See [Boot and sections](../firmware/boot-and-sections.md).
+Store 50 is the camera's store of user settings, a 256 KB image in RAM that is saved to flash as one piece. A setting
+id is the number the menu code uses to name one setting (Live ND on the OM-5 is 1681). A section is one of the ten
+parts of the main program that load in the background after power-on (see
+[Boot and sections](../firmware/boot-and-sections.md)).
 
 ## Summary
 
-- **Settings kept in the camera's own store.** The values sit in the unused tail of store 50, the camera's 256 KB
-  user-settings image, so the camera saves and reloads them itself. There is no card file and no new flash
-  writer.[^fw1][^cam1]
-- **Native menu rows.** A Live ND Shooting row sits in Shooting Menu 2 after High Res Shot, where the OM-5 has it.
-  Pressing right opens a native page with three settings.[^fw1][^cam1]
-- **New setting ids.** Ids 16000 to 16002 read and write the saved block through a short hook on the menu getter and
-  setter. Every other id runs the stock code.[^fw1][^cam1]
-- **Where the code sits matters at boot.** The getter and setter already run during boot. Code in the gap after
-  section 7 boot-looped the camera. Code after section 3, behind a ready guard, works.[^cam1][^cam2]
-- **A Custom Menu letter for mods.** The mod loader adds a letter K. Mods. It works in om-emu. On the camera, MENU
-  reset the camera until the letter-cell picture lists were left alone.[^emu1][^cam3]
+- The values sit in the unused tail of store 50, the camera's 256 KB user-settings image, so the camera saves and reloads them itself. There is no card file and
+  no new flash writer.[^fw1][^cam1]
+- A Live ND Shooting row sits in Shooting Menu 2 after High Res Shot, where the OM-5 has it. Pressing right opens a
+  native page with Live ND Shooting (Off/On), ND Number (ND2/4/8/16) and LV Simulation (Off/On).[^fw1][^cam1]
+- New setting ids 16000 to 16002 read and write those values through a short hook on the menu getter and setter.
+  Every other id runs the stock code.[^fw1][^cam1]
+- Where the code sits matters at boot, because the getter and setter already run during boot. Code in the gap after
+  section 7 boot-looped the camera, while code after section 3 works when a guard first checks that
+  section 3 has loaded.[^cam1][^cam2]
+- Our mod loader adds a Custom Menu letter, K. Mods. It works in our emulator, om-emu. On the camera, pressing MENU
+  restarted the camera until we stopped extending the letter's picture lists.[^emu1][^cam3]
 
 ## Where the values live
 

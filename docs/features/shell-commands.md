@@ -3,31 +3,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 The E-M5 III has a hidden debug console, the user shell, with the prompt `USR>`. Most of its commands only print
 information, which makes it a safe window into a running camera. A few write to the camera's flash memory and must never
 be used, so knowing which is which matters before typing anything.
 
-This page is the reference for all 58 commands of the E-M5 III 1.7 user shell, saying what each does and which ones
-write the card or the flash, plus the 5 commands the OM-5 II 1.1 firmware adds. The
-[Wi-Fi debug shell](wifi-debug-shell.md) reaches the shell on port 23, and that page says how to start it.
+The E-M5 III 1.7 user shell has 58 commands, and the OM-5 II 1.1 firmware adds five more. Each is listed below with
+what it does and whether it writes to the card or the flash. The shell is reached over the camera's own Wi-Fi network,
+on network port 23, and the [Wi-Fi debug shell](wifi-debug-shell.md) page says how to start it.
 
 This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses (base
 `0x60021020`) unless the OM-5 II is named. OM-5 II addresses are in the expanded OM-5 II 1.1 block0.
 
 ## Summary
 
-- **58 commands, all identified.** Desk research found what every command of the E-M5 III 1.7 user shell does.[^fw1]
-- **Mostly read-only.** Most commands print the state of one part of the camera or switch its debug log on and off. A
-  few write to the camera's flash memory, such as `flash`, `bas load` and `res write`, and must never be
-  used.[^fw1][^inf1]
-- **Forgotten tools.** Some commands with unknown names turned out to be whole small tools, such as a BASIC script
-  engine and a GPS log matcher.[^fw1]
-- **A digital ND hook in stock.** `iseq` shows that the stock E-M5 III 1.7 still keeps a place for a digital ND
-  sequence in its tables.[^fw1]
-- **The OM-5 II keeps the list.** Its firmware has 63 commands. The first 57 are the E-M5 III's list in the same order,
-  and five are new.[^fw1]
+- Desk research found what every one of the 58 commands of the E-M5 III 1.7 user shell does.[^fw1]
+- Most commands print the state of one part of the camera or switch its debug log on and off. A few write to the
+  camera's flash memory, such as `flash`, `bas load` and `res write`, and must never be used.[^fw1][^inf1]
+- Some commands whose names gave no clue turned out to be whole small tools, such as a BASIC script engine and a GPS log
+  matcher.[^fw1]
+- `iseq` shows that the stock E-M5 III 1.7 still keeps a place for a digital ND sequence in its tables.[^fw1]
+- The OM-5 II firmware has 63 commands. The first 57 are the E-M5 III's list in the same order, and five are
+  new.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
 
@@ -51,8 +49,7 @@ Several command names gave no clue to what they do. Reading their code showed th
 
 ## Command table
 
-The shell finds a command by name in a fixed table and calls its handler with the rest of the line. This section covers
-the table, how a handler is called and how the OM-5 II's table differs.
+The shell finds a command by name in a fixed table and calls its handler with the rest of the line.
 
 - **Two copies.** Stock 1.7 holds the 58-entry command table twice. Each entry is 8 bytes, a name pointer and a
   handler.[^fw1]

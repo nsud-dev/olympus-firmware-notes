@@ -3,25 +3,23 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 With Olympus lenses, Olympus bodies can combine their in-body stabiliser with the lens's own, which is called Sync IS.
-Panasonic lenses use Panasonic's own scheme, Dual IS, so on an E-M5 III you get one or the other. This page records why
-a simple patch can't switch Sync IS on for Panasonic lenses, and which routes might work.
-
-The study is done, and nothing has been built.[^pol1]
+Panasonic lenses use Panasonic's own way of combining the two, Dual IS, which Olympus bodies don't speak, so on an
+E-M5 III you get one stabiliser or the other. A simple patch can't switch Sync IS on for Panasonic lenses, because the
+lens, not the body, reports whether it can share the work. Having the lens correct some directions of shake and the
+body the rest might work.[^inf1] The study is done, and nothing has been built.[^pol1]
 
 ## Summary
 
-- **Olympus lenses share the work.** With an Olympus stabilised lens, the E-M5 III can run the lens's stabiliser and its
-  own in-body stabiliser together. Olympus calls this Sync IS.[^fw1]
-- **Panasonic lenses get one or the other.** A stabilised Panasonic lens uses Panasonic's own scheme, Dual IS. So the
-  camera uses one stabiliser or the other, never both.[^fw1]
-- **The lens decides.** The lens reports whether it can share the work, so there is no switch in the body to
-  flip.[^fw1]
-- **Splitting the work is the best bet.** The lens would correct up-down and left-right tilt and the body rotation. The
-  body can already hand the lens the whole tilt correction.[^inf1][^fw4]
-- **Studied, not built.** The idea has been studied. Nothing has been built.[^pol1]
+- With an Olympus stabilised lens, the E-M5 III can run the lens's stabiliser and its own in-body stabiliser together.
+  Olympus calls this Sync IS.[^fw1]
+- With a stabilised Panasonic lens the camera uses one stabiliser or the other, never both.[^fw1]
+- The lens reports whether it can share the work, so there is no switch in the body to flip.[^fw1]
+- The best bet is to split the work. The lens's optical stabiliser would correct the camera turning left and right and
+  tilting up and down, and the body would correct rotation around the lens axis. The body can already give the lens the
+  whole of both of those corrections.[^inf1][^fw4][^fix2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 

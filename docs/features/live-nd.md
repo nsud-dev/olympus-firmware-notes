@@ -4,29 +4,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Live ND is a digital ND filter. Instead of one long exposure through dark glass, the camera takes several shorter
 exposures and averages them into one photo, so moving water and clouds blur as they would behind a real neutral density
 (ND) filter, with nothing on the lens. In the firmware it goes by `DIGITAL_ND`, `DigitalNd` and `iseq_nd`.
 
-The OM-5 has Live ND, and the E-M5 III, with the same image chip and sensor, doesn't. Bringing it over was this
-project's main goal. This page covers how Olympus built it on the OM-5, how our port works on the E-M5 III and what we
-learned getting it to run. The research closed with Live ND working on test firmware.[^pol1] These were research builds
-tested on one camera, and nothing is released to install.
+The OM-5 has Live ND, and the E-M5 III doesn't, although it has the same image chip and sensor. Bringing it over was
+this project's main goal, and the research closed with our port working on test firmware.[^pol1] These were research
+builds tested on one camera, and nothing is released to install.
 
 ## Summary
 
-- **Several frames, one photo.** The camera takes N frames at the shutter speed you set and averages them on the image
-  engine. ND8 means 8 frames, so a shot at 1/8 s per frame looks like 1 second through an ND8 filter.[^fw1]
-- **One press, ND2 to ND16.** On our E-M5 III using test firmware, our port of the OM-5's Live ND takes 2, 4, 8 or 16
-  frames and merges them into one photo, at slow and fast shutter speeds and for several presses in a row.[^cam2]
-- **The preview works.** With LV Simulation on, live view shows the blur before you shoot, averaged over up to 240
-  frames as on the OM-5.[^cam2]
-- **Noise reduction works at low ISO.** The camera takes the same number of dark frames after the light ones and
-  subtracts them. A fix for high ISO is built but was never run.[^cam6][^fw9]
-- **Memory sets the limit.** The main photo memory has 20 slots, which hold 16 frames plus spare slots for the stream.
-  That is why ND16 is the limit today.[^fw1][^cam1]
+- The camera takes a set number of frames at the shutter speed you choose and averages them on the
+  [image engine](../hardware/image-engine.md). ND8 means 8 frames, so a shot at 1/8 s per frame looks like 1 second through an ND8 filter.[^fw1]
+- On our E-M5 III using test firmware, our port of the OM-5's Live ND takes 2, 4, 8 or 16 frames and merges them into
+  one photo. It works at slow and fast shutter speeds and for several presses in a row.[^cam2]
+- With LV Simulation on, live view shows the blur before you shoot, averaged over up to 240 frames as on the
+  OM-5.[^cam2]
+- Noise reduction works at low ISO. The camera takes the same number of dark frames (exposures with no light, which record only the
+  sensor's own noise)
+  after the light ones and subtracts them. A fix for high ISO is built but was never run.[^cam6][^fw9]
+- Memory sets today's limit of ND16. The main photo memory has 20 slots, which hold 16 frames plus spare slots for
+  frames still arriving from the sensor.[^fw1][^cam1]
 
 ## Other cameras
 
@@ -49,15 +49,12 @@ source of this port.
 
 ## Terms
 
-A few words recur on this page. The jobs are small programs for the image engine, and "armed" is how our test builds
-stand in for the OM-5's Live ND switch.
-
 | term | meaning |
 |---|---|
 | ND2, ND4 … ND16 | the strength of the effect, 1 to 4 stops. ND8 means 8 frames merged. |
 | job 11, job 12 | image-engine programs from the OM-5. Job 11 merges the frames of a photo and job 12 builds the live-view preview. See [Image engine](../hardware/image-engine.md). |
 | route 4, StlUhs | the burst capture path we use to get frames. See [Shooting sequencer](../firmware/shooting-sequencer.md). |
-| armed | the user has asked for Live ND, by a request file on the card plus S or M mode. Unarmed, every hook falls through to stock behaviour. |
+| armed | our test builds' stand-in for the OM-5's Live ND switch. It means the user has asked for Live ND, by a request file on the card plus S or M mode. Unarmed, every hook falls through to stock behaviour. |
 | Tv | shutter time |
 | N | number of frames |
 

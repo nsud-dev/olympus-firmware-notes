@@ -4,8 +4,8 @@
 dense reference is [Card mods](../features/card-mods.md).*
 
 A card mod is a small file on the SD card that adds or changes something in the camera. The camera has to be flashed
-once with our loader. After that, every mod is just a file you copy to the card. This guide explains what goes into
-such a file, how the loader runs it, and how to make one, starting with the simplest kind.
+once with our loader. After that, every mod is just a file you copy to the card. The simplest mod needs no code. It is a
+list of byte changes, such as the one number that sets the 30-minute movie limit.
 
 [Card mods](../features/card-mods.md) explains the idea for people who only want to use them.
 

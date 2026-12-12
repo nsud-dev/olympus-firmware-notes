@@ -3,29 +3,28 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Running Doom is the traditional way to show that a device can be programmed. It needs a real processor, a few megabytes
 of memory, a picture you can draw into, buttons and files. Doom has run on calculators, printers and at least two
-other cameras. This page explains how we got it running on our E-M5 III using test firmware, and why each part works
-the way it does. Our test firmware is based on the OM-5 II software.
+other cameras, and it runs on our E-M5 III using test firmware. Our test firmware is based on the OM-5 II software.
 
 The port is not the goal in itself. Doom is a demanding, well-known C program, so it makes a good test of the
 camera's processor, memory and screen, and of our [C kit](c-kit.md). Almost every problem we hit on the way was a
-problem any larger camera program would hit. The fixes now help every mod. This page is research notes, not a
+problem any larger camera program would hit, and the fixes now help every mod. The notes here are research, not a
 download. Doom's game data is not ours to share, and the camera side is test firmware.
 
 ## Summary
 
-- **Playable.** Doom runs on our E-M5 III using test firmware, with a doubled 640 × 400 picture over playback, the
-  camera's own buttons as controls and game data read from the card.[^cam1]
-- **Native, not Linux.** The game runs on the camera's main MN103 processor, the same core that runs the camera, at
-  about 200 MHz. The camera's ARM co-processor is not used.[^cam1]
-- **About 16-20 frames a second.** A frame takes about 50-63 ms on the camera. Doom's own cap is 35.[^cam1]
-- **Borrowed memory.** Doom lives in one of the camera's big picture buffers, which it borrows on start and gives back
-  when it quits.[^cam1][^fw1]
-- **Two lessons for every mod.** A one-instruction loop bug left memory full of junk that the emulator never showed,
-  and a hidden "line length" setting scrambled the picture. Both are described below.[^cam1]
+- Doom is playable on our E-M5 III using test firmware, with a doubled 640 × 400 picture over playback, the camera's
+  own buttons as controls and game data read from the card.[^cam1]
+- The game runs on the camera's main MN103 processor, the same core that runs the camera, at about 200 MHz. Doom
+  does not use the camera's small ARM co-processor, which runs Linux for Wi-Fi and Bluetooth.[^cam1]
+- It runs at about 16 to 20 frames a second (50 to 63 ms a frame) on the camera. Doom itself caps at 35 frames a
+  second.[^cam1]
+- Doom lives in one of the camera's big picture buffers, which it borrows on start and gives back when it quits.[^cam1][^fw1]
+- A one-instruction loop bug left memory full of junk that our emulator, om-emu, never showed, and a hidden "line
+  length" setting scrambled the picture. Both would hit any larger camera program.[^cam1]
 
 | part | how the port does it | state |
 |---|---|---|

@@ -3,35 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-Live ND is a newer-body feature that blends many short exposures into one, like a neutral-density filter, and
-[Live ND](../features/live-nd.md) covers the feature and its results. This page covers one specific problem in that
-port. It lists the places where code we brought over from the OM-5 meets the E-M5 III's own code, and what is known at
-each of those seams. It is the page to read when a Live ND build resets and you want to know which call to suspect. The
-guide [Feature ports](../guides/port-anatomy.md) explains the same idea for ports in general.
+Live ND blends many short exposures into one, like a neutral-density filter. Our port runs code brought over from the
+OM-5 (the donor body) on the E-M5 III, and the early resets most likely came from calls between the two.[^fw1] A join
+point is a place where ported code calls a native E-M5 III function, or native code enters ported code. Knowing what is
+known at each one tells you which call to suspect when a Live ND build resets. [Live ND](../features/live-nd.md) covers
+the feature and its results, and the guide [Feature ports](../guides/port-anatomy.md) explains the same idea for ports
+in general.
 
-Terms used here:
-
-- **Port / donor**: we take code from the OM-5 (the donor) and run it on the E-M5 III.
-- **Join point**: a place where ported code calls a native E-M5 III function, or native code enters ported code.
-- **State 35-37**: the sequencer states we added for Live ND (see [shooting sequencer](shooting-sequencer.md)).
-- **F1-F5**: findings from an audit of the ported end-of-capture states, numbered in the order found.
+States 35 to 37 are steps we added to the camera's [shooting sequencer](shooting-sequencer.md), the state machine that
+runs a capture. F1 to F5 are findings from an audit of the ported end-of-capture states, numbered in the order found.
 
 ## Summary
 
-- **Three layers.** The port stacks our glue on ported OM-5 state logic, on top of native E-M5 III code that we only
+- The port has three layers. Our glue sits on ported OM-5 state logic, which sits on native E-M5 III code that we only
   hook into. The OM-5's DigitalNd states 31, 32 and 33 are our states 35, 36 and 37.[^fw3]
-- **The seams are the calls.** The two sides come from different software branches, so a native helper that does the
-  same job can take different arguments.[^fw1]
-- **The audit's findings.** The end-states audit found wrong arguments or event numbers in four calls, among them F1 and
-  F5, and helpers that differ from the donor's (F2 to F4). F1 was a null dereference, likely behind the early
-  resets.[^fw1]
-- **More seams found on the camera.** Live traces over the Wi-Fi debug shell found six more, from the capture start to
-  the button release. With all of them handled, a full Live ND shot runs and ends cleanly on our E-M5 III using test
-  firmware.[^cam1][^fw2]
-- **Compare functions, not only arguments.** Whenever ported code calls an E-M5 III function, compare it with the OM-5
-  function it replaces.[^cam1][^fw2]
+- Ported OM-5 code and native E-M5 III code come from different software branches, so a native helper that does the
+  same job as the OM-5's can take different arguments at each call.[^fw1]
+- The audit of the end states found wrong arguments or event numbers in four calls, among them F1 and F5, and helpers
+  that differ from the donor's (F2 to F4). F1 passed a null pointer, likely behind the early resets.[^fw1]
+- Live traces over the Wi-Fi debug shell found six more join points, from the start of capture to the button release.
+  With all of them handled, a full Live ND shot runs and ends cleanly on our E-M5 III using test firmware.[^cam1][^fw2]
+- Whenever ported code calls an E-M5 III function, compare it with the OM-5 function it replaces, not only the
+  arguments.[^cam1][^fw2]
 
 *Other cameras: Also on the E-M1X. [All cameras](../bodies/cameras.md).*
 

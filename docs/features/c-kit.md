@@ -3,32 +3,32 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 The camera's main processor runs firmware written mostly in C and C++. Until recently our own additions to it were
-written in assembly, one instruction at a time, which is slow to write and hard to review. This page describes a small
-kit that lets us write camera programs and card mods in ordinary C instead, with the standard C library, files on the
-card and a clock.
+written in assembly, one instruction at a time, which is slow to write and hard to review. A small kit now lets us write
+camera programs and card mods in ordinary C instead, with the standard C library, files on the card and a clock.
 
 The kit uses a stock GNU compiler for the camera's MN10300-family processor, not the camera maker's tools. It was first
-built to run Doom and was then split into a camera-independent core and a part for each target. The sections below
-cover the toolchain, the core, the image format, how C calls the firmware, hooks and the tests. This page is research
-notes, not a download. The kit's camera-independent core may be published separately later.
+built to run Doom and was then split into a camera-independent core and a part for each target. The notes here are
+research, not a download. The kit's camera-independent core may be published separately later.
 
 ## Summary
 
-- **Stock GNU toolchain.** Binutils 2.42, GCC 14.2 (C only) and newlib 4.4 for `mn10300-elf`, plus the GDB 15.1 MN10300
-  simulator. No vendor compiler is needed.[^fw3]
-- **Plain MN10300 code.** The kit compiles for the base instruction set. The firmware never uses the AM33 extensions in
-  real code, so we don't either. Floating point is software.[^fw3][^fw1]
-- **Relocatable images.** A program is linked once and packed with a relocation list, so a loader can place it in any
-  memory block it borrows.[^fw3]
-- **Generated firmware bridges.** C calls a firmware function through a generated shim that copies the frame every
-  native caller uses.[^fw3][^emu1]
-- **C hooks.** Resident mods can hook firmware code. A trampoline saves every register, calls C with a pointer to them
-  and returns through the displaced instructions.[^fw3][^emu2]
-- **Proven so far.** Doom runs on our E-M5 III using test firmware. The self-test passes 45 of 45 in the simulator and
-  in om-emu. C mods, including one with two hooks, run on our E-M5 III with the stock 1.7 firmware.[^cam1][^cam2][^emu1]
+- The kit uses a stock GNU toolchain: Binutils 2.42, GCC 14.2 (C only) and newlib 4.4 for `mn10300-elf`, plus the
+  GDB 15.1 MN10300 simulator. No vendor compiler is needed.[^fw3]
+- It compiles for the base MN10300 instruction set. The firmware never uses the AM33 extensions in real code, so we
+  don't either. Floating point is done in software.[^fw3][^fw1]
+- A program is linked once and packed with a list of the addresses to fix up, so a loader can place it in any memory
+  block it borrows.[^fw3]
+- C calls a firmware function through a small generated bridge (a shim), because GCC passes arguments differently from
+  the firmware's own compiler. The shim copies the call frame the firmware's own callers use.[^fw3][^emu1]
+- Resident mods can hook firmware code. The hook replaces a few instructions with a jump to a trampoline, a short piece
+  of generated code that saves every register, calls C with a pointer to them, runs the replaced instructions and jumps
+  back.[^fw3][^emu2]
+- Doom runs on our E-M5 III using test firmware.[^cam1] The self-test passes 45 of 45 in the simulator and in the om-emu
+  camera emulator.[^fw3][^emu1] C mods, including one with two hooks, run on our E-M5 III with the stock 1.7
+  firmware.[^cam2]
 
 ## Toolchain
 

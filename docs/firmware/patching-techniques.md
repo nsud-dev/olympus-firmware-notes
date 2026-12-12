@@ -3,15 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-This page collects the ways we have changed the E-M5 III's firmware and seen them work, one technique per section.
-Each section gives the method in general terms, the pitfalls we hit, how to take it further, and a link to a worked
-example. It ends with a **checked on** table. The table says which camera and firmware the technique has been shown
-on, by whom, and how sure it is.
+The smallest useful change to the firmware is a byte patch, a few bytes changed in place, such as a branch turned into
+a no-op. The largest is a small loader that runs feature code from card files. In between are twenty-one techniques we
+have used on the E-M5 III, most of them seen working on the camera. Each section ends with a **checked on** table that
+says which camera and firmware the technique has been shown on, by whom, and how sure it is.
 
-A method that works on one body is a lead on another, not a result. The addresses, tables and load order differ, so
-each body needs its own row. If you get a technique working on another camera, a new row is welcome.
+If you get a technique working on another camera, a new row in its table is welcome.
 
 For how the camera works underneath, read the [guides](../guides/README.md) first. [Feature ports](../guides/port-anatomy.md)
 walks through one port from start to end. Exact addresses live on the reference pages each section links to.
@@ -35,18 +34,17 @@ their reports, credited and linked. We have not repeated them.
 
 ## Summary
 
-- **Twenty-one techniques.** Each section gives the method, the pitfalls, how to take it further and a worked example.
-  A checked-on table says on which camera and firmware the technique has been shown, and by whom.
-- **Room and hooks.** Our code goes in the slack after a section, which loads with it once the loader's end constant
-  is raised. A hook redirects a native jump or call into our code, which then returns to the original path.
-- **Stock until armed.** Hooks into a section that is not ready yet go through a boot guard, and every feature acts
-  only when armed. A build without a guard boot-looped on our E-M5 III using test firmware.
-- **A way back.** The card updater (hold OK at power-on) runs before the main program's sections, so it still works when
-  a build boot-loops.[^cam3]
-- **Feature code from the card.** A small flashed loader can load feature code from card files. OMKit does this on the
-  OM-5 II, and our own loader runs on our E-M5 III using test firmware.[^cam9][^cam7]
-- **One body is a lead, not a result.** The addresses, tables and load order differ between bodies, so each body needs
-  its own row in the tables.
+- Our code goes in the slack after a section. The loader copies each section up to an end address kept as a constant,
+  so raising that constant makes the slack load with the section. A hook
+  redirects a native jump or call into our code, which then returns to the original path.
+- Hooks into a section that is not ready yet go through a boot guard, and every feature acts only when armed. A build
+  without a guard boot-looped on our E-M5 III using test firmware.
+- The card updater (hold OK at power-on) runs before the main program's sections, so it still works when a build
+  boot-loops.[^cam3]
+- A small flashed loader can load feature code from card files. OMKit, a separate project by necrostaz, does this on the OM-5 II, and our own loader
+  runs on our E-M5 III using test firmware.[^cam9][^cam7]
+- A method that works on one body is a lead on another, not a result. The addresses, tables and load order differ
+  between bodies, so each body needs its own row in the tables.
 
 *Other cameras: Also on the OM-5, OM-5 II, OM-3, OM-1 II, OM-1 and E-M1 II. [All cameras](../bodies/cameras.md).*
 

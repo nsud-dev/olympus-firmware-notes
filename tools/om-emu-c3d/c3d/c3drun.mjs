@@ -181,7 +181,8 @@ for (const k of KEYS) {
     else if (k.startsWith('mode:')) { s.switch_input('mode_dial', Number(k.slice(5))); s.camapp.pump(); s.idle_slice(lab.lab_time() + 1500e6); }
     else if (/^(down|up):/.test(k)) { const [e, kk] = k.split(':'); s.key(kk, e); s.camapp.pump(); s.idle_slice(lab.lab_time() + 150e6); }
     else { s.key(k, 'down'); s.camapp.pump(); s.idle_slice(lab.lab_time() + 150e6); s.key(k, 'up'); s.camapp.pump(); s.idle_slice(lab.lab_time() + 800e6); }
-  } catch (e) { log(`ERROR at ${k}: ${String(e.stack || e).slice(0, 1500)}`); console.log('ERROR', k, String(e).slice(0, 500)); break; }
+  } catch (e) { try { const r = lab.sim.m.getRegs(); const hx = (v) => (v >>> 0).toString(16); log('REGS ' + [...r].map(hx).join(' ')); const sp = r[8] >>> 0; const w = []; for (let i = 0; i < 64; i++) w.push(hx(lab.sim.u32(sp + 4 * i))); log('STACK ' + hx(sp) + ': ' + w.join(' ')); } catch (e2) { log('REGS? ' + e2); }
+    log(`ERROR at ${k}: ${String(e.stack || e).slice(0, 1500)}`); console.log('ERROR', k, String(e).slice(0, 500)); break; }
   console.log(String(n).padStart(2), k, 'calls', st.calls, 'swaps', st.swaps, 'gui', lab.state_names?.get?.(lab.state()) ?? '', 'busy', '0x' + lab.sim.u32(0x61600ba0).toString(16), 'frame', shot(String(n++).padStart(2, '0') + '_' + k.replace(/[^a-z0-9]/gi, '')));
 }
 if (process.env.OSD_PROBE) {   // OSD_PROBE=x,y0,y1: each OSD plane's pixel index and palette word down column x

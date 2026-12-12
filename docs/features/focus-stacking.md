@@ -3,26 +3,28 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 Focus stacking takes a series of shots at different focus distances and merges them in the camera into one picture
 that is sharp from front to back. The stock E-M5 III only allows it with a short list of Olympus lenses. This project's
-first patch removed that lens check, so stacking works with any lens. The page also covers a follow-up study on choosing
-how many shots go into a stack.
-
-**Status: done, working on the camera.**
+first patch removed that lens check, so stacking works with lenses the camera otherwise refuses. It is finished and
+works on our E-M5 III. A follow-up made the number of shots adjustable from 3 to 8.
 
 ## Summary
 
-- **Any lens.** The stock check allows stacking only with a short list of Olympus lenses. One changed branch lets any
-  lens that passes the shared lens-type check stack. It is flashed and working on our E-M5 III.[^fw1][^cam1]
-- **3 to 8 shots.** The stock E-M5 III always takes eight shots. The count is already a camera setting with a saved
-  value, and on our camera it can be set from 3 to 8.[^fw3][^cam2]
-- **No patched firmware needed.** Both changes now load from the SD card at start-up as card mods.[^cam2]
-- **Eight is the limit for now.** The firmware keeps room for nine images, eight frames plus the finished picture. The
+- The stock check allows stacking only with a short list of Olympus lenses. Changing one branch in the firmware lets any
+  lens that passes the general lens-type check use stacking. The patch is flashed and working on our E-M5 III.[^fw1][^cam1]
+- The stock E-M5 III always takes eight shots. The count is already a camera setting with a saved value, and on our
+  camera it can be set from 3 to 8.[^fw3][^cam2]
+- Both changes now load from the SD card at start-up as card mods (changes our mod loader applies in
+  memory), so no patched firmware is needed.[^cam2]
+- Eight is the limit for now. The firmware keeps room for nine images, eight frames plus the finished picture, while the
   merge itself accepts up to 15 frames.[^fw3][^fw4]
-- **Other bodies.** The same one-byte lens change should work on the OM-5, OM-5 II, E-M1 III, OM-1 and OM-1 II. It has
-  not been tried on any of them.[^fw2]
+- The same one-branch lens change should work on the OM-5, OM-5 II, E-M1 III, OM-1 and OM-1 II. It has not been tried on
+  any of them.[^fw2]
+- The stacked picture can only be a JPEG because the camera develops every frame into an 8-bit colour image before it
+  aligns and merges them. No raw frame of the result ever exists. Live ND, Live Composite and High Res Shot keep raw
+  output because they combine frames sample by sample without moving them.[^fw6][^inf3]
 
 ## Other cameras
 
@@ -140,6 +142,79 @@ from the card, with nothing else flashed.[^cam2]
 
 The native menu greys out "Set number of shots" while stacking is on. An OM-5-style row was the next step.[^cam2]
 
+## Why the result is a JPEG
+
+The manuals say the stacked picture is always a JPEG, whatever the image quality setting.[^man1] Live ND, Live
+Composite and High Res Shot also merge several frames, yet they save a raw file. The difference is in what each merge
+does to the pixels.
+
+### What the stack does
+
+The stack runs on developed colour images from start to finish.[^fw6]
+
+1. **Develop.** The image pipe develops each raw frame into a colour image of 4736 × 3616 or 4480 × 3360. It holds
+   brightness (Y) and colour difference (Cb, Cr) at 8 bits per value.
+2. **Measure motion.** The motion detector compares a reduced copy of each frame with the reference frame. It gives a
+   field of 22 × 16 motion vectors.
+3. **Align.** Job 4 warps the frame cell by cell along those vectors and crops it to 4480 × 3360. This also undoes focus
+   breathing, the small change of image size as the focus moves. The crop is why the stacked picture has a narrower
+   view than a single frame.
+4. **Split into detail levels.** Job 5 runs five times and turns the frame into six levels, from full size down to
+   140 × 105. Each level holds the detail of one size range, which is called a Laplacian pyramid.
+5. **Choose the sharpest frame.** Job 3 makes a one-plane weight map for each of the six levels, which says per pixel
+   how much of the new frame to keep.
+6. **Blend.** Job 6 blends each level of the new frame into the running result with its weight map.
+7. **Rebuild.** Job 7 adds the levels back together, coarsest first, into one full-size image. The last pass writes
+   it over the reference frame's buffer.
+
+A frame whose motion estimate fails is skipped. If too many frames are skipped for the shot count, the merge gives up,
+which is the "compositing failed" case in the manual.[^fw6]
+
+This is the classic multi-resolution way to merge focus stacks. It needs full colour at every pixel. A raw frame has
+only one colour per pixel, in a 2 × 2 pattern, so warping it, shrinking it into levels or blending neighbours would
+mix red, green and blue samples. So the camera develops first. After that the result is an 8-bit YCbCr image cropped
+to 4480 × 3360, and the raw compressor that writes the ORF file only takes a 5240 × 3912 sensor frame with 12 bits per
+sample. Nothing in the stack produces such a frame, so the only file the camera can make is a JPEG.[^fw6][^inf3]
+
+### The modes that keep raw
+
+| mode | what the merge does | frames moved? | output |
+|---|---|---|---|
+| Live ND | averages N frames, sample by sample (OM-5 job 11) | no, tripod | 12-bit sensor frame, so raw and JPEG |
+| Live Composite | keeps the brighter sample of the running result and the new frame (job 2) | no, tripod | sensor frame, so raw |
+| High Res Shot, tripod | places 8 frames, shifted by known sensor steps, onto a finer grid (job 9) | only by exact steps, no resampling | raw |
+| High Res Shot, handheld (OM-5) | measures motion and drops each colour sample onto four finer per-colour planes (job 14), then develops (jobs 15-17) | yes, but per colour | raw from the colour planes, JPEG from the developed image |
+| Focus stacking | develops, warps, splits into levels, blends by sharpness (jobs 4, 5, 3, 6, 7) | yes, resampled | JPEG only |
+
+*Multi-frame modes and why their output can or cannot be raw.[^fw6][^inf3]*
+
+Averaging and lightening work on each sample alone, so the colour pattern of the sensor survives. Live ND's merge
+writes a packed 12-bit frame into a normal capture buffer, and the camera then develops and saves it like any
+single shot. Handheld High Res does move frames, but it keeps each colour on its own plane and never blends red with
+green. Focus stacking has to blend neighbouring pixels, and that needs colour first.[^inf3]
+
+### Could a raw stack work
+
+In principle yes, but it would be a large project.[^inf3]
+
+- **The easy part.** Saving a sensor-size frame as raw is proven. Our Live ND port wrote a merged frame into a capture
+  buffer and the camera saved it as a normal shot.
+- **The hard part.** The alignment would have to work on raw. One way is to split the mosaic into four quarter-size
+  colour planes, warp each one with the same vectors, and interleave them again. Job 4 is built for the YCbCr layout,
+  so this needs our own engine program.
+- **The decision can stay in colour.** The weight maps from the native chain could be scaled up to the sensor size and
+  applied to the four raw planes.
+- **A simpler decision.** Sharpness could also be judged on a half-size grey image made by averaging each 2 × 2 Bayer
+  block. Whole blocks are then taken from the sharpest frame, so the pattern stays intact. Once the frames are aligned,
+  a soft weighted mix of blocks keeps the pattern too, because it mixes only samples of the same colour at the same
+  place. A soft mix avoids the seams and the noise-chasing of a hard per-block choice. Alignment stays the hard
+  part, because shifting by whole blocks moves the image in 2-pixel steps.
+- **Limits.** Resampling a mosaic one colour at a time gives colour fringes on fine detail. The edges that warping
+  leaves empty would need filling from the reference frame, or the raw would carry a crop.
+
+A simpler route already exists. Focus bracketing takes each frame as a normal shot in the chosen image quality, so
+raw frames can be stacked on a computer.[^inf3]
+
 ## Older bodies
 
 The two older E-M5 bodies differ. The E-M5 II has stacking code with a differently shaped lens check, and the E-M5
@@ -178,6 +253,9 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-06.
 [^inf2]: Inferred, not traced or tested, 2026-11-06.
 [^fw5]: Read in the firmware of the E-M5 II 4.1 and E-M5 (Mark I) 2.3, 2026-11-21.
+[^fw6]: Read in the firmware, 2026-12-11. The stack's steps, buffer sizes and formats were read in the decompile of the type-5 request handlers. Job 6's blend was run in our emulator on 2026-12-05.
+[^inf3]: Inferred, not traced or tested, 2026-12-11. The names of the job 3, 5 and 7 steps follow from their buffer sizes and order, not from their programs.
+[^man1]: From the OM System manuals for the E-M5 Mark III and OM-5 Mark II.
 
 ## History
 

@@ -1,12 +1,12 @@
 # Any-lens focus stacking patch
 
-This page describes the "focus stacking with any lens" patch. It covers which function decides whether a lens may be
-used for in-camera focus stacking, how to find it, and which instruction we change. The background and the follow-up work are on the focus stacking page of the knowledge base (`features/focus-stacking.md`).
+The E-M5 III only allows in-camera focus stacking with a short list of Olympus lenses. One function makes that
+decision. It first checks the lens type, then checks a per-lens "supports stacking" flag. We turn the branch after the
+second check into two no-op instructions, so any lens that passes the first check is allowed. The patch has been
+flashed and working on our camera since 19 October 2026.
 
-The patch has been flashed and working on our camera since 19 October 2026.
-
-In short: the function first checks the lens type, then checks a per-lens "supports stacking" flag. We turn the branch
-after the second check into two no-op instructions, so any lens that passes the first check is allowed.
+The background and the follow-up work, such as choosing the number of shots, are on the
+[focus stacking](../features/focus-stacking.md) page.
 
 ## The function
 

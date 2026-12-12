@@ -3,26 +3,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
-This page covers two movie questions. The E-M5 III stops recording after 29 minutes 59 seconds while the OM-5 records
-for longer, so where is that limit, and could it be lifted as on the OM-5? The OM-5 also has a flat "OM-Log400" picture
-profile for colour grading, which the E-M5 III lacks. How much of that already exists on the E-M5 III?
-
-In short, the time limit is a single constant. Much of the log-profile plumbing is already there, but the part that
-picks the log curve is missing. This is read-only research, and nothing is built.[^fw2]
+The E-M5 III stops recording a movie after 29 minutes 59 seconds, while the OM-5 records for longer. That limit is a
+single number in the firmware. The OM-5 also has a flat, low-contrast "OM-Log400" picture profile for colour grading, which the
+E-M5 III lacks. Much of the log-profile plumbing is already in the E-M5 III, but the part that picks the log curve is
+missing. This is research from reading the firmware, and nothing has run on a camera yet.[^fw2]
 
 ## Summary
 
-- **The 29:59 limit is one number.** The encoder gets 30 minutes for every normal movie size and two hours only for the
-  two 640-wide sizes. The OM-5 and OM-5 II always pass two hours.[^fw2][^fw3]
-- **A card mod lifts it in the emulator.** It changes that one number to the OM-5's two hours while the camera runs, and
-  restores it when switched off. It has not yet run on the camera.[^emu1]
-- **No Cinema 4K at 30 frames.** The encoder is H.264 only, up to Level 5.1. The same tables are in the E-M1 III, so
-  this looks like a limit of the processor rather than a product decision.[^fw1][^inf1]
-- **OM-Log400 is partly there.** The E-M5 III has the OM-5's picture-mode numbering up to the log mode, its exposure
-  plumbing and its image-engine data. The code that picks the log curve, View Assist and a menu value are
-  missing.[^fw2]
+- The firmware gives the movie encoder a 30-minute limit for every normal movie size, and two hours only for the two
+  640-wide sizes (640 × 480 and 640 × 360). The OM-5 and OM-5 II always give it two hours.[^fw2][^fw3]
+- A card mod (a small change applied while the camera is running, without reflashing) sets that one number to the
+  OM-5's two hours and puts it back at power-off. It works in om-emu, an emulator of the camera, and has not yet run on
+  a real camera.[^emu1]
+- The E-M5 III can't record Cinema 4K (4096 × 2160) at 30 frames a second. The encoder is H.264 only, up to Level 5.1, and the same
+  tables are in the E-M1 III, so this looks like a limit of the processor rather than a product decision.[^fw1][^inf1]
+- The E-M5 III already has part of OM-Log400. It shares the OM-5's picture-mode numbering up to the log mode and its
+  exposure plumbing, and its image-engine data banks match the OM-5's, so any log data stored there is probably present
+  too. The code that picks the log curve, View Assist (the setting that shows a normal-looking picture on screen while
+  the flat log picture is recorded) and a menu setting to choose it are missing.[^fw2]
 
 ## Other cameras
 

@@ -50,7 +50,7 @@ listed in the [address reference](#address-reference).
 So a normal shot doesn't compete for the image engine. Only focus stacking, High Res Shot, Live Composite and
 autofocus use it.[^fw1][^inf1] The [image engine](../hardware/image-engine.md) page covers its jobs.
 
-## One photo through the develop
+## Processing a Photo
 
 `rec_ImgPro_Bayer2Ycc`, in the REC_IMAGE task, does five things in order.[^fw1]
 

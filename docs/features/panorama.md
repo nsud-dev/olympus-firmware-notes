@@ -2,30 +2,31 @@
 
 <!-- one page -->
 
-*Last reviewed 2026-12-08.*
+*Last reviewed 2026-12-11.*
 
 The PEN E-P7 can sweep a panorama. You pan the camera, it takes frames as it moves and it stitches one wide JPEG in the
 camera. Our bodies only have the older guided Panorama scene, which saves up to ten separate frames for a computer to
-join. This page records where the E-P7 keeps its sweep panorama, what the E-M5 III and the OM-5 II still
-carry of it, and which route could bring a stitched panorama to our camera.
+join. The E-M5 III and OM-5 II still carry the image-engine half of the E-P7's sweep panorama, and a mod loaded from
+the memory card (a card mod) could join the guided frames into one panorama inside the camera.
 
 Everything here was read from the firmware files or tested on a PC. Nothing has run on a camera yet.
 
 ## Summary
 
-- **The E-P7 stitches in the camera.** You pick Panorama in AP or SCN mode, choose a direction and pan slowly. The
-  camera ends the shot when the progress bar is full and makes one panorama.[^man1]
-- **The feature is a mix of CPU code and image-engine work.** A C module (`iseq_swpa`) runs the sweep. A motion-detect
-  part tracks the pan with the motion search engines. The image pipeline does the colour conversion, a radial
-  ("spherical") warp and the blending.[^fw1][^fw5]
-- **Our bodies lost the front end.** The E-M5 III 1.7 and OM-5 II 1.1 keep only the names of the sweep functions in a trace
-  table. The sweep code, the motion-detect part, the shooting handlers and the screens are gone.[^fw1]
-- **The image-engine back end is still there.** The image pipeline in both our bodies still handles the three request
-  codes the panorama uses, with the same code as the E-P7. No new image-engine program is needed.[^fw1][^inf1]
-- **Moving the E-P7 code across would be a big job.** About 12,000 instructions of sweep code, plus screens, would
-  have to be moved, and that is OM System's code, not something we can share.[^inf1]
-- **An own stitcher is the better first route.** The native guided Panorama already takes the frames. A card mod could
-  join them in the camera.[^inf1]
+- On the E-P7 you pick Panorama in AP (Advanced Photo) or SCN (scene) mode, choose a direction and pan slowly. The camera ends the shot when the
+  progress bar is full and makes one panorama.[^man1]
+- The feature is a mix of code on the main processor and image-engine work. A C module (`iseq_swpa`) runs the sweep, a
+  motion-detect part tracks the pan with the motion search engines, and the image pipeline does the colour conversion,
+  a radial ("spherical") warp and the blending.[^fw1][^fw5]
+- The E-M5 III 1.7 and OM-5 II 1.1 keep only the names of the sweep functions, in a table of
+  function names used for debug messages. The sweep code, the
+  motion-detect part, the shooting handlers and the screens are gone.[^fw1]
+- The image pipeline in both our bodies still accepts the three panorama jobs from the E-P7 and runs them with the same
+  code, so the image engine needs no new program.[^fw1][^inf1]
+- Moving the E-P7 code across would be a big job, about 12,000 instructions of sweep code plus screens, and that is OM System's
+  code, not something we can share.[^inf1]
+- Our own stitcher is a better first route than moving the E-P7 code. The native guided Panorama already takes the
+  frames, and a card mod could join them in the camera.[^inf1]
 
 | part | E-P7 1.1 | E-M5 III 1.7 | OM-5 II 1.1 |
 |---|---|---|---|

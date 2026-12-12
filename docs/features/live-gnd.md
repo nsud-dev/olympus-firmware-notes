@@ -4,27 +4,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 A graduated ND (GND) filter darkens the sky and leaves the foreground alone. "Live GND" does the same in the camera, by
-shooting several frames and blending them with a gain that changes across the picture. The OM-1 II has a working
-version, while the OM-5 and E-M5 III don't. This page describes how the OM-1 II does it and a proposed design for the
-E-M5 III built on our Live ND work.
-
-So far there is a specification written from the OM-1 II, and nothing is built.[^pol1]
+shooting several frames and blending them with a gain (a brightness multiplier) that changes across the picture. The
+OM-1 II and OM-3 have a working version, while the OM-5 and E-M5 III don't. We have a specification written from the
+OM-1 II and a proposed design for the E-M5 III that builds on our Live ND work. Nothing is built.[^pol1]
 
 ## Summary
 
-- **Many short frames, then a gain.** GND k stops shoots 2^k frames, each k stops shorter, so the sky does not clip.
-  A gain that fades in along the filter line then brings the foreground back up.[^fw1][^inf1]
-- **Only the OM-1 II and OM-3 have it.** The OM-5 II has the menu settings with nothing behind them. The E-M5 III, OM-5
-  and E-M1 III have none.[^fw1][^fw3]
-- **The gain curve can't be ported.** It is in the image-engine microcode of a newer engine, whose programs can't run on
-  the E-M5 III. The MN103 logic, such as the line and gain parameters, can.[^fw1][^fw3][^inf2]
-- **A gain stage already exists.** The Art Effect "Shade Effect" multiplies the image by a stored 160 × 120 gain mask,
-  which could carry a GND of any position and angle at no CPU cost per pixel.[^fw3][^fw4][^inf2]
-- **A design reuses Live ND.** Capture and merge as for Live ND, then apply our own gain pass. GND32 needs 32 frames,
-  which doesn't fit.[^inf1]
+- A Live GND of k stops shoots 2^k frames (8 frames for 3 stops), each k stops shorter, so the sky does not clip. A
+  gain that fades in along the filter line (the edge between the darkened and untouched parts of the picture) then brings the foreground back up.[^fw1][^inf1]
+- Only the OM-1 II and OM-3 have it. The OM-5 II has the menu settings with nothing behind them. The E-M5 III, OM-5 and
+  E-M1 III have none.[^fw1][^fw3]
+- The gain curve can't be ported, because it is in the microcode of a newer image engine whose programs can't run on
+  the E-M5 III. The calculations around it can, such as working out the filter line and gain from the settings. They
+  run on the camera's general-purpose MN103 processor cores.[^fw1][^fw3][^inf2]
+- The E-M5 III already has a gain stage. The Art Effect "Shade Effect" multiplies the image by a stored 160 × 120 gain
+  mask, which could carry a GND of any position and angle at no CPU cost per pixel.[^fw3][^fw4][^inf2]
+- Our design captures and merges as for Live ND, then applies our own gain pass. GND32 would need 32 frames, which
+  doesn't fit.[^inf1]
 
 *Other cameras: Also on the OM-3 and OM-1 II. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 

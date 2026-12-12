@@ -3,11 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card makes
 the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. Nothing
-has to be flashed, because it works on the stock firmware, and taking the file off the card turns it off again. The
+has to be flashed, because it works on the stock firmware, and taking the file off the card turns it off again. A few of its commands can damage the camera (see
+[Risks](#risks)). The
 shell runs alongside normal shooting and has become our main test tool.
 
 We learned about it from fishcu/oly_fw_analysis, and a forum user reports it working on an E-M5 III 1.7.[^inf3] It also
@@ -15,22 +16,20 @@ passed on our own E-M5 III (see [First camera test](#first-camera-test)).[^cam1]
 [card mod loader](card-mods.md) installed it's even easier, since a Wi-Fi shell row on the "K. Mods" menu page starts the
 same network at the next power-on, with no file on the card.[^fw2]
 
-The page covers how the card file starts the network, the shell and its risks, how to try it, the commands we use for
-test runs and how the shell presses buttons. Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in
-[Address reference](#address-reference).
+Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in [Address reference](#address-reference).
 
 ## Summary
 
-- **A card file starts it.** A settings file in the card's `PARAMDT` folder sets one property, and the camera starts an
-  open debug network with a shell on port 23. The setting lasts until power-off.[^fw1][^inf1][^inf3]
-- **58 commands.** The shell answers with the prompt `USR>` and lists 58 commands. It takes one connection per
-  power-on and cuts each line at 31 characters.[^cam1][^cam2]
-- **Only reading commands are safe.** Some commands write flash or settings. `flash running` erases the factory
+- A settings file in the card's `PARAMDT` folder sets one internal camera setting, and the camera starts its own Wi-Fi
+  network with no password and a text console on network port 23. The setting lasts until power-off.[^fw1][^inf1][^inf3]
+- The shell answers with the prompt `USR>` and lists 58 commands. It takes one connection per power-on and cuts each
+  line at 31 characters.[^cam1][^cam2]
+- Only commands that just print information are safe. Some commands write flash or settings, and `flash running` erases the factory
   calibration, which no update file restores.[^fw5][^fw6]
-- **Our main test tool.** `take dbgmode 1` streams the shooting sequencer's trace to the laptop. It has been used on
-  every armed Live ND test run, and the camera shoots normally while a laptop is connected.[^cam1][^cam3]
-- **Remote button presses.** `ui key skey` presses and releases any button through the same path the real buttons use.
-  This is read in the firmware and not yet tried on the camera.[^fw8]
+- The command `take dbgmode 1` makes the camera report each step of a shot to the laptop as it happens. We used it on
+  every [Live ND](live-nd.md) test run, and the camera shoots normally while a laptop is connected.[^cam1][^cam3]
+- `ui key skey` presses and releases any button through the same path the real buttons use. It has not been tried
+  on the camera yet.[^fw8]
 
 ## Start-up from the card file
 
@@ -63,6 +62,11 @@ The same Wi-Fi starter is reachable from a shell command with the sub-commands `
 The setting lasts until power-off. On the PEN-F the import is a RAM override, and no flash write was found on that
 path. The E-M5 III uses the same import and callback pattern.[^inf1] Removing the file and power-cycling should undo
 it. The test plan checks this.[^inf1]
+
+A stock-camera user reports two things we have not checked. The last import stays active after a power cycle with no
+file on the card, and with the shell file on the card the camera cannot shoot (switching to shooting over Wi-Fi times
+out after 30 s).[^inf6] In the code a new import is the only thing that rebuilds the override table
+([settings and menus](../firmware/settings-and-menus.md#property-hash-layout)).[^fw11]
 
 The forum report describes an open Wi-Fi network and a debug console on port 23.[^inf3] OI.Share still connects. The
 camera sometimes needs a brief battery pull before boot.[^inf3]
@@ -510,6 +514,7 @@ work, and amber for a correction.
 [^fw8]: Read in block0, 2026-11-17. Not tried on the camera.
 [^fw9]: Read in the block0 disassembly, 2026-11-19.
 [^fw10]: Read in the firmware, 2026-11-21.
+[^fw11]: Read in the decompile, 2026-12-11.
 [^cam1]: Seen on our E-M5 III, 2026-11-12.
 [^cam2]: Seen on our E-M5 III, 2026-11-19.
 [^cam3]: Seen on our E-M5 III on every armed Live ND test run since 2026-11-12, recorded 2026-11-19.
@@ -518,6 +523,7 @@ work, and amber for a correction.
 [^inf3]: Reported by a forum user on the E-M5 III 1.7, 2026-11-01. Not checked by us.
 [^inf4]: Inferred, 2026-11-19.
 [^inf5]: Inferred, 2026-11-21.
+[^inf6]: Reported by a stock E-M5 III 1.7 user in caduceus-ep7 issue 45, 2026-12-10 and 2026-12-11. Not checked by us.
 
 ## History
 

@@ -3,30 +3,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-11.*
 
 The PEN-F and E-P7 have a front dial for Color Profile Control and Monochrome Profile Control. These are picture modes
 where you set the saturation of 12 hue sectors (colour) or the filter, grain and shading (mono), and each keeps three
 saved slots, so you can build your own looks and switch between them.
 
-The E-M5 III doesn't offer them, yet its firmware already contains the processing and saved settings for both. Only the
+The E-M5 III doesn't offer them, yet its firmware already contains the processing and saved settings for both.[^fw2] Only the
 way to select and edit them was missing, and our test builds add it.[^pol1] Both modes can be picked in Picture Mode and
 edited on the camera with a colour wheel (see [On-camera editor](#on-camera-editor)), and the edits show in live view
-and in photos. Nothing is released. We found the back end first.[^fw2]
+and in photos. Nothing is released to install.
 
 ## Summary
 
-- **The back end is already there.** The E-M5 III 1.7 has the settings, the mode loader and the processing for both
-  profiles, with the same picture-mode ids (11 and 12) as the E-P7.[^fw2]
-- **Three stock gaps.** There was no way to select the modes, no editor screen, and the E-M5 III's own wheel
-  renderers are stubs.[^fw2][^fix1]
-- **A working editor in test builds.** Both modes, three slots each, can be picked in the Picture Mode list. An
-  on-camera editor with a colour wheel and a side bar changes them, and the edits show in live view and in
-  photos.[^cam1][^cam2]
-- **Borrowed parts.** The wheel renderers come from the E-M1 III, which never uses them, and the wheel pictures from
-  the PEN-F.[^cam1]
-- **Still in progress.** A free tone curve works in the emulator. On the camera the photo fix is built and live view is
-  still being traced. Nothing is released to install.[^emu1][^cam4]
+- The E-M5 III 1.7 already has the settings, the code that loads each mode and the processing for both profiles, and it
+  numbers the two modes the same way the E-P7 does (11 and 12).[^fw2]
+- The stock camera had three gaps. There was no way to select the modes, no editor screen, and the E-M5 III's own
+  colour-wheel drawing routines are stubs that only print "not supported".[^fw2][^fix1]
+- In our test builds both modes, three slots each, can be picked in the Picture Mode list. An on-camera editor with a
+  colour wheel and a side bar changes them, and the edits show in live view and in photos.[^cam1][^cam2]
+- The wheel drawing routines come from the E-M1 III, where they are unused, and the wheel pictures come
+  from the PEN-F.[^cam1]
+- A free tone curve, with five movable points from black to white, works in the om-emu emulator. On the camera, a
+  change that applies it to photos is built, and its live-view path is still being traced.[^emu1][^cam4]
 
 *Other cameras: Also on the OM-3, E-P7 and PEN-F. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
