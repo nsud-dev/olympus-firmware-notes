@@ -317,7 +317,7 @@ the start behaves after an `ALARM` wake, still need a camera check.[^inf1]
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 9 other cameras. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P5 and 9 other cameras. Mostly the same on the E-PL7. [All cameras](../bodies/cameras.md).*
 
 The OM-5 and OM-5 II programs use the same sleep and power-off code. One shared flag means different things in the
 E-M5 III program and in the OM-5 and OM-5 II programs.
@@ -369,7 +369,7 @@ The page is read in the firmware and partly confirmed on the camera. The 5-minut
 and a long sleep, and Sleep Off are confirmed. A long sleep ends in a real power-off, and a half-press still wakes the
 camera, through a fresh start. With auto power-off set to 30 minutes, the camera shut down on its own, though the time
 since the last action was not logged.[^cam3] The console log of one sleep is still to check. Checks 1 and 4 ran on our
-E-M5 III using test firmware based on the OM-5 II software, which has the same sleep code. Checks 3 and 5 ran on the
+E-M5 III using XF2 test firmware. XF2 is the OM-5 II software, which has the same sleep code. Checks 3 and 5 ran on the
 stock 1.7 software.
 
 1. Done. `sdk power_info` read `ReturnSleep` 300000, which matches the initialised-data

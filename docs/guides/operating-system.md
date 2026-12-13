@@ -299,7 +299,7 @@ picture:
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5, TG-7 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
 

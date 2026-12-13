@@ -23,8 +23,8 @@ reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
 - The checksum is a plain sum. The header, decoded payload and trailer add up to 0. One sub-block of block 2 has its
   own checksum, which also has to be fixed after a change.[^fw1]
 - The first bytes of each block name the camera model, so a tool can tell the bodies apart.[^fw1]
-- The camera accepted every repacked image we gave it, including ones with the same version number as the installed
-  firmware.[^cam1]
+- Our E-M5 III accepted the repacked images in this test, including ones with the same version number as the
+  installed firmware.[^cam1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 
@@ -44,7 +44,7 @@ The file is a series of blocks placed back to back. Each block has this layout.[
 - **Nested sub-blocks.** Block 2 contains nested sub-blocks with the same header format, but they aren't obfuscated a
   second time. Only one E-M5 III sub-block has its own checksum, which has to be fixed too after a change.[^fw1] Its
   address is in the [address reference](#address-reference).
-- **Repacked images.** The camera accepted every repacked image we gave it, including ones with the same version
+- **Repacked images.** Our E-M5 III accepted the repacked images in this test, including ones with the same version
   number as the installed firmware.[^cam1]
 
 ## Which camera a file is for

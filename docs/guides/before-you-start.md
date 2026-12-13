@@ -70,7 +70,14 @@ scale where one step is one stop of light:
 The firmware stores each as APEX × 256, so 256 is one stop. For example, a Tv of `0x600` is APEX 6, which is 1/64 s
 (shown as 1/60).
 
+## Test firmware
+
+Some results come from our E-M5 III running XF2, our test firmware. XF2 is the OM-5 II 1.1 software running on the
+E-M5 III. We don't share XF2 builds or installation instructions. Installing firmware meant for another camera model
+can leave a camera unable to start. Results on stock firmware say so, and results on XF2 say "using XF2 test firmware".
+
 ## Evidence tags
+
 
 The reference pages say how each fact is known in a footnote, and its colour shows the kind of evidence, for example
 seen on a camera, read in the firmware or inferred. The guides use tags instead, in their "Where in the firmware" boxes.

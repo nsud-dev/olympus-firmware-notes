@@ -11,7 +11,7 @@ The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, bu
 processor, image engine and sensor and nearly the same board run through all three. The software grew newer menus and
 features with each body, while the hardware changed in only a few places.
 
-We know this in more detail than a desk comparison can give, because our test firmware is based on the OM-5 II software
+We know this in more detail than a desk comparison can give, because our XF2 test firmware is the OM-5 II 1.1 software running on the E-M5 III
 and has run on our E-M5 III since late November 2026. Every place where the two bodies really differ showed up as
 something that didn't work at first. This page collects those differences and what each one taught us. It is research
 notes, and it doesn't describe how to build or install such firmware.
@@ -131,7 +131,7 @@ work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-23 to 2026-11-30.
 [^fw2]: From our board comparison of the three firmware versions, 2026-11-29.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-23 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-23 to 2026-12-06.
 [^inf1]: Inferred from the camera's logs, 2026-11-30.
 
 ## History

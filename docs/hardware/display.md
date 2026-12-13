@@ -35,7 +35,7 @@ Functions, buffers and pools are in the [Address reference](#address-reference).
 - Our first live-view probe reset the camera about 1 s after it became active. The prime suspect is that it read frame
   pixels inside the display-update path, so code there should not.[^cam1][^inf1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5, E-PL9 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Display controller (VSC)
 

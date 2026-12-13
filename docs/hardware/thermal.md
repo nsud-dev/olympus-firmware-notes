@@ -344,7 +344,7 @@ display, the sensor, the image engine or the stabiliser draws. A power profile h
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 2 other cameras. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
 
 The same heat monitor turns up in every body from the E-M5 II on, which makes the limits easy to compare. The bigger
 E-M1X and E-M1 III give their first notice later but shut down at about the same point. The OM-1 line runs a little
@@ -468,7 +468,7 @@ work, and amber for a correction.
     both and compared with addresses masked out.
 [^fw7]: Checked 2026-12-06 against the current test firmware (byte compare with the program it is built from) and every
     card-mod source in our repository.
-[^cam1]: Measured on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
+[^cam1]: Measured on our E-M5 III using XF2 test firmware, 2026-12-04.
 [^cam2]: Seen on our E-M5 III, 2026-12-06. The logger ran as a card mod during the sleep checks.
 [^ext2]: E-M5 Mark III instruction manual, specifications of the BLS-50 battery.
 [^ext1]: E-M5 Mark III instruction manual (OM Digital Solutions), sections on the temperature warning and noise reduction.

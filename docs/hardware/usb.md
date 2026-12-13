@@ -27,7 +27,7 @@ through numbered operations. The firmware calls its USB personality classes TPC.
 - A USB firmware update is no rescue. The main program starts it itself, so it can't help a camera that won't
   start.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. Mostly the same on the E-PL7 and E-P5. The E-PL7 uses a different USB controller with another register layout, not the Synopsys DWC3 of the E-M5 III. [All cameras](../bodies/cameras.md).*
 
 ## Controller
 

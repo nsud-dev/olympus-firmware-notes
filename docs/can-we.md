@@ -29,7 +29,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | answer | meaning |
 |---|---|
 | **Stock** | the camera already does it, with no changes |
-| **Works** | worked on our E-M5 III with the stock 1.7 firmware and a small change, such as a card mod |
+| **Works** | worked on our E-M5 III with the stock 1.7 firmware and a small change, such as a card mod. Card mods need the mod loader, which is flashed once |
 | **Works in test firmware** | worked on our E-M5 III using test firmware. It isn't something you can install |
 | **Possible** | no blocker found. It is a desk study or an unfinished build |
 | **Hard** | possible in principle, but large, risky or both |
@@ -117,7 +117,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | see the shutter count? | **Stock.** The camera keeps it as counter R on a hidden maintenance page. The `sdk dbgall` command of the stock [Wi-Fi debug shell](features/wifi-debug-shell.md) prints that page, read in the firmware but not yet tried on a camera. | [Shutter](hardware/shutter.md#shutter-count-and-the-other-counters) |
 | run our own code on the camera? | **Works.** After one flash, small programs load from the card at start-up, and they can be written in C. | [Card mods](features/card-mods.md), [C mod kit](features/c-kit.md) |
 | play Doom? | **Works in test firmware**, at about 16 to 20 frames a second. | [Doom](features/doom.md) |
-| run OM-5 II software on an E-M5 III? | **Works in test firmware.** Our test firmware is based on the OM-5 II software. The page lists the few hardware differences that mattered. We don't share test builds. | [E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md) |
+| run OM-5 II software on an E-M5 III? | **Works in test firmware.** Our test firmware, XF2, is the OM-5 II 1.1 software running on the E-M5 III. The page lists the few hardware differences that mattered. We don't share test builds. | [E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md) |
 | recover a camera after a bad flash? | **Usually.** Holding OK at power-on starts a card updater below the main program. A power cut while the main program is written is the dangerous moment. | [Recovery](firmware/recovery.md) |
 | do any of this on another body? | **Partly.** The notes hold to different degrees on 24 other cameras. | [Cameras](bodies/cameras.md) |
 | remap buttons beyond the stock options? | **Not studied.** | |

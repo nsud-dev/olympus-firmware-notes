@@ -5,10 +5,10 @@
 
 *Last reviewed 2026-12-13.*
 
-EMS1 is a small fixed-function unit in the camera's system-on-chip that matches blocks of a picture between two
-live-view frames. It does one job very fast and cannot run a program. Tracking autofocus depends on it, and so do
-several other clients, so anyone who wants to improve tracking or follow a subject between network passes needs to know
-what it reports and where.
+The motion search unit is a small fixed-function unit in the camera's system-on-chip that matches blocks of a picture
+between two live-view frames. It does one job very fast and cannot run a program. Tracking autofocus depends on it, and
+so do several other clients, so anyone who wants to improve tracking or follow a subject between network passes needs to
+know what it reports and where.
 
 Most of what we know comes from reading the OM-5 II firmware, and a first log on our E-M5 III using test firmware
 checked part of it.
@@ -18,8 +18,9 @@ Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come f
 
 ## Summary
 
-- EMS1 is a fixed-function block-matching unit. It compares blocks of a small picture between two frames. For each block
-  it returns a motion vector, a match cost and flags.[^fw1] "Match cost" is our reading of the field.[^inf1]
+- The motion search unit (EMS1 in the firmware) is a fixed-function block-matching unit. It compares blocks of a small
+  picture between two frames. For each block it returns a motion vector, a match cost and flags.[^fw1] "Match cost" is
+  our reading of the field.[^inf1]
 - One driver queue serves several clients, among them flicker, scene detection, tracking, subject detection and the
   motion-AF helper. Jobs run one at a time from a FIFO, and each carries a complete register image.[^fw1]
 - The unit has five channels and two block-compare passes (interrupts `BC1`, `BC11`–`BC14`, `BC2`, `BC21`–`BC24`), plus
@@ -31,7 +32,7 @@ Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come f
 - EMS1 sits at the same base address, `0x9b500000`, in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II firmware, where the
   literal appears 4, 6 and 4 times.[^fw4]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-1, E-P7 and E-M10 IV. Mostly the same on the E-M1X. [All cameras](../bodies/cameras.md).*
 
 ## Users
 
@@ -486,7 +487,7 @@ work, and amber for a correction.
 [^fw5]: Read in the OM-5 II 1.1 firmware, 2026-11-30.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred from the first camera log, 2026-11-26.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-26, first card log of the client mask and the tracker variables. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26, first card log of the client mask and the tracker variables.
 [^cam2]: Measured on our camera, see the SoC overview's subject-detection section.
 [^fix1]: Corrected 2026-11-25. A non-zero 4-bit value means the set is not usable.
 [^fix2]: Corrected 2026-11-26. Moving object detection had been thought missing in the OM-5 II firmware.

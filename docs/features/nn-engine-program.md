@@ -333,11 +333,11 @@ work, and amber for a correction.
 [^ext1]: atx's field model of the instruction word, verified on the E-M10 II (fenykl, branch `feat-dsp`).
 [^fw1]: Read in our own code and simulator, 2026-11-24 to 2026-11-27.
 [^fw2]: Modelled in our simulator with the measured timing, 2026-11-25.
-[^cam1]: Measured on our E-M5 III using test firmware, timing card TIM1 and our first runs, 2026-11-25. Our test firmware is based on the OM-5 II software.
-[^cam2]: Measured on our E-M5 III using test firmware, runs SEQ2 to SEQ4, 2026-11-25. Our test firmware is based on the OM-5 II software.
-[^cam3]: Measured on our E-M5 III using test firmware in live view, 2026-11-26. Our test firmware is based on the OM-5 II software.
-[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-11-26. Our test firmware is based on the OM-5 II software.
-[^cam5]: Measured on our E-M5 III using test firmware, timing run TIM2a, 2026-11-28. Our test firmware is based on the OM-5 II software.
+[^cam1]: Measured on our E-M5 III using XF2 test firmware, timing card TIM1 and our first runs, 2026-11-25.
+[^cam2]: Measured on our E-M5 III using XF2 test firmware, runs SEQ2 to SEQ4, 2026-11-25.
+[^cam3]: Measured on our E-M5 III using XF2 test firmware in live view, 2026-11-26.
+[^cam4]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24 to 2026-11-26.
+[^cam5]: Measured on our E-M5 III using XF2 test firmware, timing run TIM2a, 2026-11-28.
 [^inf1]: Inferred from the measurements above, not tested.
 [^fix9]: Read in the firmware, 2026-11-30. The causes named are inferred. Corrects an earlier reading (see [History](#history)).
 

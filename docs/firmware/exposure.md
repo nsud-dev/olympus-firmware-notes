@@ -29,7 +29,7 @@ E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
 - The OM-5 II has the same tasks and byte-identical live-view tables, and adds four tables for dark scenes that slow
   live view to 1/8 s.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P7, E-M10 IV and E-M1 II. Mostly the same on the E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

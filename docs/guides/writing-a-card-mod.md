@@ -4,9 +4,16 @@
 dense reference is [Card mods](../features/card-mods.md).*
 
 A card mod is a small file on the SD card that adds or changes something in the camera. Our test loader reads these
-files at start-up. Once the loader is in the firmware, changing a test feature means changing a card file. The guide
-describes the module interface, and we don't share test builds. The simplest mod needs no code. It is a list of byte
-changes, such as the one number that sets the 30-minute movie limit.
+files at start-up and is strict about what it runs. It refuses a file built for another camera or firmware, a file whose
+checksum fails and anything that would land outside its memory window, and it logs the reason to the card. Holding OK at
+power-on skips every mod, as long as there is no update file on the card. A byte-change mod first checks that each place
+it changes still holds the stock bytes, and writes nothing if one doesn't. This guide describes those checks and the
+module interface. We don't share test builds.
+
+> [!WARNING]
+> We are not OM Digital Solutions or Olympus, and this project has no connection with them. We test carefully but not
+> exhaustively, and we haven't tried every camera. Things can go wrong, including a camera that won't start. You use the
+> loader and any mod at your own risk.
 
 [Card mods](../features/card-mods.md) explains the idea for people who only want to use them.
 
@@ -40,45 +47,19 @@ limit mod works this way. Its row puts the stock bytes back the moment it is swi
 A third flag marks a mod that patches deep in the firmware, below the range the loader normally allows. Such rows are
 listed last with a "!" after the name.
 
-## The simplest mod: a list of byte changes
+## Byte-change mods
 
-Many useful changes are a few bytes in the firmware. The 30-minute movie limit is one number, for example. For these
-there is no need to write any code. A builder wraps a ready-made patch body around a list of sites described in a small
-JSON file.
+Many useful changes are a few bytes in the firmware, and these need no code of their own. A byte-change mod lists each
+place it changes, with the stock bytes and the new bytes, and it is careful about them.
 
-```json
-{"tag": "REC2", "file": "MOD10.BIN", "load": "0x617c0000", "slot": "0x10000", "version": 1,
- "flags": ["on", "live"], "name": "Movie limit 2 h", "poll": 500,
- "sites": [["ADDRESS", "STOCK BYTES", "NEW BYTES"]]}
-```
+- At load it checks every place still holds its stock bytes, or already holds the new ones. If any place differs, it
+  writes nothing and logs which one failed.
+- Each change goes through the loader's patch helper. That helper writes through the uncached view of memory, writes
+  the first byte last and reads the result back.
+- Row On applies every change. Row Off puts the stock bytes back.
 
-Each site gives an address, the stock bytes and the new bytes. In this case the site is the middle of the number
-1,800,000 (30 minutes in milliseconds), and the new bytes make it 7,200,000. The public notes leave out the bytes
-themselves. Read them from your own copy of the firmware. The builder checks every site against that copy.
-
-The generated mod is careful.
-
-- At load it checks every site still holds its stock bytes, or already holds the new ones. If any site differs, it
-  writes nothing and logs which site failed.
-- Each patch goes through the loader's patch helper. That helper writes through the uncached view of memory, writes the
-  first byte last and reads the result back.
-- Row On applies every site. Row Off puts every site back.
-
-Build it with `build_patchmod.py SPEC.json BASE.BIN OUTDIR`. The base is the flashed firmware the mod will run on,
-because the builder checks each site against it.
-
-Pick sites that only run at a clear moment, such as the start of a recording. A row can only change in the menu, so a
+Good places only run at a clear moment, such as the start of a recording. A row can only change in the menu, so a
 switch never lands in the middle of a shot.
-
-<details><summary>Where in the firmware</summary>
-
-| what | where | known from |
-|---|---|---|
-| movie limit number | 0x603ecdb3 (`mov 1800000,d0`) | [code] |
-| patch helper | API word 14, range 0x60298000-0x61478000 | [code] |
-| patch-list builder and body |, `patcher.s` | [code] |
-
-</details>
 
 ## A mod with its own code
 
@@ -122,14 +103,6 @@ appears in stock code. A mod is not handed over without a pass.
 There is no linker for this target, so a small script does the job. Mods are linked at a fixed address with no
 relocation, which is why each mod has its own slot.
 
-```sh
-python3 link.py blink.s SLOT blink.bin
-python3 mkmod.py blink.bin MOD05.BIN --tag BLNK --version 1 --load SLOT --entry SLOT --name "Blink test"
-```
-
-`SLOT` is the start of a free range in the mod window, taken from the slot table in the
-[memory map](../hardware/memory-map.md). Record the new slot there before building. Add `--live` for a live mod and
-`--default-on` if the row should start On.
 
 `mkmod.py` writes the 64-byte header. That header holds the magic word `EMOD`, the tag, the firmware the mod is for,
 the load address, the size, the entry point, a checksum over the image and the name shown in the menu.

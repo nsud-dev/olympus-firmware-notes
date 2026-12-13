@@ -21,7 +21,7 @@ body the rest might work.[^inf1] The study is done, and nothing has been built.[
   tilting up and down, and the body would correct rotation around the lens axis. The body can already give the lens the
   whole of both of those corrections.[^inf1][^fw4][^fix2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, OM-3, OM-1 II, OM-1 and E-M1 II. Mostly the same on the E-PL7. [All cameras](../bodies/cameras.md).*
 
 ## Patch limits
 

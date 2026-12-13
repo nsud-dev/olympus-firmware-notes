@@ -34,7 +34,7 @@ builds tested on one camera, and nothing is released to install.
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 The OM-5 is the closest match to the E-M5 III, so it is the
 source of this port.

@@ -20,7 +20,7 @@ same flash code and adds a little to it.[^fw4]
   different signals.[^fw1][^fw2]
 - The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. Mostly the same on the E-P5. The E-P5 powers the shoe through other pin codes and a different routine instead of pin 103. [All cameras](../bodies/cameras.md).*
 
 ## Parts
 
@@ -395,7 +395,7 @@ The OM-5 II uses the same flash code, timing block and hot shoe link as the E-M5
 pre-flash metering can ignore areas that are already too bright, and its shoe microphone support adds recording
 commands.[^fw4]
 
-We have seen the flash side of this on the camera. Our test firmware is based on the OM-5 II software, and at first
+We have seen the flash side of this on the camera. Our XF2 test firmware is the OM-5 II software running on the E-M5 III, and at first
 the FL-LM3 did not fire on our E-M5 III. The shoe power code is the same in both programs. The difference is the
 boot-time pin set-up. The OM-5 II sets the shoe's two power pins and one control pin the way it sets unused pads, so the
 shoe never gets power. With those three pins set up the E-M5 III way, the FL-LM3 fires. It now works first time.[^fw5][^cam1]
@@ -530,7 +530,7 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-28, comparing the E-M5 III 1.7 and OM-5 II 1.1 programs. No camera runs.
 [^inf2]: Inferred, 2026-11-28.
 [^fw5]: Read in the E-M5 III 1.7 and OM-5 II 1.1 programs, 2026-11-28 and 2026-12-04.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-12-04 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04 to 2026-12-06.
 
 ## History
 

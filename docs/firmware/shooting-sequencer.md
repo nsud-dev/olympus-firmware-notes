@@ -32,7 +32,7 @@ Terms used here:
 - States can be added. Copying the table to a free area with extra entries worked on our E-M5 III in a state test. Our
   Live ND builds have 38 entries.[^cam1][^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5, E-P7 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## The state table
 

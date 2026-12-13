@@ -26,7 +26,7 @@ before the image engine turns it into a picture.
   crop, about 1.27 times narrower than the full sensor, and C4K uses the full width.[^fw2][^fw3][^inf2]
 - The E-M5 III's sensor code already handles the request the OM-5 sends for Live ND's long frames.[^cam1][^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Works differently on the E-PL7. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7, E-M10 IV and E-M1 II. Works differently on the E-PL7. The E-PL7 has a different mode set and geometry, with only 11 mode ids (0 to 10) and no 4K modes. [All cameras](../bodies/cameras.md).*
 
 ## Common modes
 

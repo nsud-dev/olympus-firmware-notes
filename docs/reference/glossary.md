@@ -112,6 +112,7 @@
 | **M block** | Live ND's RAM log/state area 0xa07b4800 |
 | **LNDM3.ARM / LND3B7** | Live ND request file on card / log file written by the next silent single |
 | **armed** | our gate: request file + S/M mode; hooks do nothing unless armed |
+| **XF2** | our test firmware: the OM-5 II 1.1 software running on the E-M5 III. We don't share XF2 builds or installation instructions. Installing firmware meant for another camera model can leave a camera unable to start |
 | **Take lease** | our name for holding the ARM powered via the camera's CA9 power manager (owner "Take") |
 | **[camera] / [code] / [inferred]** | how a fact is known: seen on the camera / read in the firmware / follows from evidence but not tested |
 

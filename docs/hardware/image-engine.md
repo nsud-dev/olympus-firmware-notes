@@ -608,8 +608,8 @@ work, and amber for a correction.
 [^cam2]: Seen on our E-M5 III, 2026-11-19.
 [^cam3]: Seen on our E-M5 III. The meaning is inferred, 2026-11-19.
 [^cam5]: Seen on our E-M5 III using test firmware, 2026-11-12 (Live ND camera runs). Source [Live ND](../features/live-nd.md). Reconciled with the small-run timing on 2026-12-06. Our test firmware is based on the stock 1.7 software.
-[^cam-addec]: Seen on our E-M5 III using test firmware, 2026-12-09, from a crash log read over the Wi-Fi shell. Our test firmware is based on the OM-5 II software.
-[^cam6]: Seen on our E-M5 III using test firmware, 2026-12-04. Slot 0 alone 13.90 ms, slot 1 alone 13.91 ms, both at once 14.54 and 14.45 ms. Source compute budget. Corrects the earlier open question (see [History](#history)). Our test firmware is based on the OM-5 II software.
+[^cam-addec]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09, from a crash log read over the Wi-Fi shell.
+[^cam6]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04. Slot 0 alone 13.90 ms, slot 1 alone 13.91 ms, both at once 14.54 and 14.45 ms. Source compute budget. Corrects the earlier open question (see [History](#history)).
 [^inf5]: Inferred, not tested directly, 2026-11-19.
 [^fw7]: Read in the firmware, E-M5 III and OM-5 II 1.1, 2026-11-30.
 [^fw8]: [code] Read in the OM-5 II 1.1 block0, 2026-12-04. Source

@@ -1,8 +1,9 @@
 # Docs map
 
 Most Olympus and OM System cameras of the last ten years share one firmware design, and these notes explore it. How a shot runs from the half-press to the card, how the image engine merges frames, how settings
-and menus are stored and how autofocus finds a subject are the kind of things we explore here. Most of the work was done on an E-M5 Mark III, and a check against 24 other cameras
-in the family shows how far each page holds ([Cameras](bodies/cameras.md)). Along the way the research has also
+and menus are stored and how autofocus finds a subject are the kind of things we explore here. The E-M5 Mark III is our main research body. [Cameras](bodies/cameras.md) shows where firmware desk checks on 24 other
+bodies found the same design, differences or gaps, and each page says under its summary which cameras share it. [Pages by camera](bodies/by-camera.md) lists every page for one body. Mod
+results name the camera and firmware used for each test. Along the way the research has also
 produced working mods, such as a Mods menu loaded from the SD card, neural network subject detection on the E-M5 III, stock menu alterations, and other small utilities.
 
 **This is a research wiki.** It explains how the cameras work and gives advice on making mods. It doesn't ship mods,

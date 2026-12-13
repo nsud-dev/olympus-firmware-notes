@@ -28,7 +28,7 @@ like the chip itself.[^inf2]
 - The OM-5 II is nearly the same. 34 of the 37 lists are identical. It adds USB audio for the webcam mode and a check of
   which audio formats a connected HDMI screen accepts.[^fw2][^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, OM-3, OM-1 II and OM-1. Mostly the same on the E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

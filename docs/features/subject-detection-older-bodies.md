@@ -9,7 +9,7 @@ The E-M5 III has no subject detection, but its image engine is the same kind of 
 E-M1X. We are running detection on it with an image-engine network program of our own (the "NN player") and detection
 models we trained, and feeding the results to the camera's autofocus and tracker. No Olympus or OM System code or
 trained network data (weights) is part of either. The research is in progress, and every camera result here is from our E-M5 III using test
-firmware based on the OM-5 II software.
+firmware, XF2, which is the OM-5 II 1.1 software running on the E-M5 III.
 
 How the cameras that have detection do it is on [Subject detection](subject-detection.md) and
 [Subject tracking](subject-tracking.md).

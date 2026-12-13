@@ -37,7 +37,7 @@ E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
 - The smaller bodies follow the larger ones. After the E-M1 line and the OM-5, the E-M5 III's closest relatives are the
   E-M10 IV (69%) and the E-P7 (67%).[^fw3]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](cameras.md).*
+*Other cameras: Also on the OM-5 and OM-5 II. Mostly the same on the E-M1 III and E-M1X. [All cameras](cameras.md).*
 
 ## Method
 

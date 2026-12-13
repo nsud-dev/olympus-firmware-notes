@@ -217,7 +217,7 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in our own code and training runs, 2026-11-24 to 2026-11-27.
-[^cam1]: Measured on our E-M5 III using test firmware, 2026-11-25. Our test firmware is based on the OM-5 II software.
-[^cam2]: Measured on our E-M5 III using test firmware, 2026-11-24, and checked against our decode model. Our test firmware is based on the OM-5 II software.
+[^cam1]: Measured on our E-M5 III using XF2 test firmware, 2026-11-25.
+[^cam2]: Measured on our E-M5 III using XF2 test firmware, 2026-11-24, and checked against our decode model.
 [^inf1]: Planned, not yet built.
 

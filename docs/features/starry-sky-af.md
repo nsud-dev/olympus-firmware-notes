@@ -27,7 +27,7 @@ needs a rebuild before it can be tested alongside current builds.[^pol1]
 - The main risk is the table of infinity positions for each lens. On the OM-5 it lives in a flash area that holds lens
   data on the E-M5 III, so the plan keeps it in RAM first.[^fw1][^pol2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Bodies
 

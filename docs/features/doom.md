@@ -7,7 +7,7 @@
 
 Running Doom is the traditional way to show that a device can be programmed. It needs a real processor, a few megabytes
 of memory, a picture you can draw into, buttons and files. Doom has run on calculators, printers and at least two
-other cameras, and it runs on our E-M5 III using test firmware. Our test firmware is based on the OM-5 II software.
+other cameras, and it runs on our E-M5 III using test firmware. Our test firmware, XF2, is the OM-5 II 1.1 software running on the E-M5 III.
 
 The port is not the goal in itself. Doom is a demanding, well-known C program, so it makes a good test of the
 camera's processor, memory and screen, and of our [C kit](c-kit.md). Almost every problem we hit on the way was a

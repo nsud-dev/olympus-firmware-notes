@@ -35,7 +35,7 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 - Everything else here is the same in the OM-5 II 1.1 firmware, with the same channel map and the same eye-sensor and
   touch tables. The exceptions are the charger code, which the OM-5 II extends, and the dial table.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P5, E-P7 and E-M10 IV. Mostly the same on the E-PL7. The E-PL7 uses 15 logical channels on 6 ports instead of 13 on 8, with no port 6 and 20-byte table entries instead of a 2-byte map. [All cameras](../bodies/cameras.md).*
 
 ## Serial channels
 

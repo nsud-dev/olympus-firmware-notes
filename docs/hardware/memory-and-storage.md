@@ -36,7 +36,7 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 - The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool. Its write guard allows `0x46c40000`
   to `0x50000000`.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-PL7 and 7 other cameras. Mostly the same on the E-M1X and E-P5. The E-M1X uses a different flash controller with 64 KB units, so the NAND driver, bad-block table and spare pool are not in block0. [All cameras](../bodies/cameras.md).*
 
 ## Address views
 

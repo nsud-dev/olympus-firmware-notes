@@ -18,8 +18,7 @@ Terms used here:
 - **OSD**: the layers the GUI draws into, shown on top of the picture.
 - **VSC**: the display controller that mixes layers and drives the rear screen (TFT), the EVF and HDMI.
 - **Live view**: the moving picture from the sensor before a shot.
-- **om-emu**: a third-party emulator that runs the E-M5 III GUI. We use facts from it only, never its code. "E144"
-  marks OM-5 facts that om-emu applies to the E-M5 III through its port. "E137" is the E-M5 III.
+- **om-emu**: a third-party emulator that runs the E-M5 III GUI. We use facts from it only, never its code.
 
 ## Summary
 
@@ -161,7 +160,7 @@ The engine draws into three layers of 8-bit pixels. Each pixel is a colour numbe
 means "transparent", so the live picture shows through.
 
 - The three GUI layers are pools `0x0b00`, `0x0c00` and `0x0d00`, with four `0x83400`-byte buffers each. `0x83400` is
-  896 × 600 bytes at 8 bits per pixel.[^fw1] om-emu reads the same layout for E137. It reads a GUI screen of
+  896 × 600 bytes at 8 bits per pixel.[^fw1] om-emu reads the same layout for the E-M5 III. It reads a GUI screen of
   800 × 1200 that spans two buffers, with front and back pairs synced by COPY.[^emu1]
 - Pixels are 7-bit palette indices. **Index 127 is transparent**, so live view shows through.[^emu1]
 - Each OSD plane has a 128-entry palette in VSC space. It is double-buffered, and the bank flips at commit.[^emu1]
@@ -309,7 +308,7 @@ The VSC sees it as IMGPLANE2 = `0x301100`. That is **format 3** (bits 20-23), pe
 So "basic" (steps 1-2) was estimated at about 3-5 working days, gated by the c3d entry-point mapping. A faithful match
 (step 3) has no estimate. om-emu is MIT-licensed, so these can be our own patch set on top of it.[^inf2]
 
-**IMG plane registers.** The VSC writes when stock Color Creator opens in om-emu give the kind-2 IMG plane
+**IMG plane registers.** The VSC writes when stock Color Creator opens in om-emu (E-M5 III) give the kind-2 IMG plane
 registers. Plane p is 0 for IMG1 up to 2 for IMG3.[^emu4][^cam1]
 
 | register | for plane p | IMG2 value |
@@ -362,7 +361,7 @@ and each key redraws it. Each of these was found on the way.[^emu4]
 - **Frame done.** `c3d_main` answers the GUI's command 46 late. It saves the request and replies on command 48.
   `c3d_sub` posts command 48 when it gets command 3 (the GPU's frame-done) while `c3d_exe`'s draw flag is set. Without
   a GPU, post command 3 to `c3d_sub` after each draw that swapped.
-- **Sprite sheets** come from the resource reader (category `0x8006`). om-emu runs no resource loader on E137, so serve
+- **Sprite sheets** come from the resource reader (category `0x8006`). om-emu runs no resource loader for the E-M5 III, so serve
   them from block2.
 - **GPU registers.** Treat the DMP GPU registers as plain stub memory. The DMP memory manager is given two pools
   (`0xa46ce6c0` + `0x80000`, `0xa474e6c0` + `0x680000`), and allocations come from the second.
@@ -438,7 +437,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | status (write 1 to clear), enable | `+0x04`, `+0x08` |
 | command-list base, start (1 = run list) | `+0x18`, `+0x24` |
 | FIFO mode, sync trigger mask | `+0x28`, `+0x30` |
-| command list in the E137 emulator run | `0xaf8c2840` |
+| command list in the E-M5 III emulator run | `0xaf8c2840` |
 | VSC registers, per channel | `0x9c000000` + ch × `0x4000` |
 | VSC latched copies (`*_VL`) | register + `0x400` |
 | VSC OSD palettes | `+0x800` + `0x800` × plane |
@@ -497,7 +496,7 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-20, by a string scan of each body's block0.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^fw4]: Read in the firmware, 2026-11-22.
-[^emu1]: om-emu's reading of the firmware, for the OM-5 family unless E137 is named, facts only, 2026-11-05.
+[^emu1]: om-emu's reading of the firmware, for the OM-5 family unless the E-M5 III is named, facts only, 2026-11-05.
 [^emu2]: Seen in an om-emu run on the E-M5 III image, 2026-11-06.
 [^emu3]: om-emu's reading for the E-M5 III, 2026-11-05.
 [^emu4]: Seen in om-emu with our patches, 2026-11-21.

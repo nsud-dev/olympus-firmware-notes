@@ -38,7 +38,7 @@ Related pages: [face and eye detection](face-detect.md) (face and eye slots, tar
 - Two tiny functions in the focus code decide whether subject detection can steer AF. They return 0 on the OM-5 II
   and every OM-5-line body, and are real code only on the E-M1X.[^fw2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on 16 cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Older form on 16 cameras. The E-M1X has an older tracker with a 297-value tuning table instead of 274 and no phase-detect depth tracker strings. [All cameras](../bodies/cameras.md).*
 
 ## The parts
 

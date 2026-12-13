@@ -11,8 +11,12 @@ to mean flashing the whole firmware again, but now the camera is flashed once wi
 starts them, and each test feature after that is just a file on the card. The notes here are research, not a download.
 
 Mods are written against our E-M5 III 1.7 card mod loader. The guide
-[Writing a card mod](../guides/writing-a-card-mod.md) walks through making one, and the method behind the loader is
-technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
+[Writing a card mod](../guides/writing-a-card-mod.md) explains how a mod is put together, and the method behind the loader is technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
+
+> [!WARNING]
+> We are not OM Digital Solutions or Olympus, and this project has no connection with them. We test carefully but not
+> exhaustively, and we haven't tried every camera. Things can go wrong, including a camera that won't start. You use the
+> loader and any mod at your own risk.
 
 This page describes the fixed-slot loader built on the E-M5 III 1.7, version L5 with API version 4. It is flashed once
 as part of a test firmware, and later test loaders differ in places. Addresses are E-M5 III 1.7 block0 addresses (base
@@ -35,11 +39,11 @@ as part of a test firmware, and later test loaders differ in places. Addresses a
 
 ## Overview
 
-The flashed firmware carries only the loader, and everything else comes from the card. That is also what makes card
-mods safer than flashing. Flashing writes the whole firmware, and if the result does not boot, recovery depends on a
-small part of the firmware that is never rewritten. Card mods leave that alone. A broken mod file is caught by the
-checks and ignored. A mod that behaves badly is switched off from the menu, or by deleting the file. The loader itself
-is still flashed, so it goes through the same pre-flash checks as any other build.
+The flashed firmware carries only the loader, and everything else comes from the card. The loader was installed as part
+of a firmware update on our test camera. After that, we could change individual mods on the card without rewriting the
+firmware. A mod can still disrupt camera operation. A broken mod file is caught by the checks and ignored. A mod that
+behaves badly is switched off from the menu, or by deleting the file. The loader itself is still flashed, so it goes
+through the same pre-flash checks as any other build.
 
 ```mermaid
 flowchart TD
@@ -358,7 +362,7 @@ work, and amber for a correction.
 [^emu2]: Seen in om-emu, 2026-12-05. A C port of a logging mod and a C hook test both ran. Neither has run on a camera yet.
 [^ext1]: OMKit by necrostaz, the card-loader pattern on the OM-5 II. Credited on [Card mods](#credits).
 [^inf1]: Inferred, 2026-11-22.
-[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24 to 2026-12-06.
 [^emu3]: Screens from om-emu, 2026-12-06, with the loader on our test firmware.
 [^cam3]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06 ([C mod kit](c-kit.md)).
 

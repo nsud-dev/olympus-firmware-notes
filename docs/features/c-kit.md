@@ -13,6 +13,11 @@ The kit uses a stock GNU compiler for the camera's MN10300-family processor, not
 built to run Doom and was then split into a camera-independent core and a part for each target. The notes here are
 research, not a download. The kit's camera-independent core may be published separately later.
 
+> [!WARNING]
+> We are not OM Digital Solutions or Olympus, and this project has no connection with them. We test carefully but not
+> exhaustively, and we haven't tried every camera. Things can go wrong, including a camera that won't start. You use the
+> loader and any mod at your own risk.
+
 ## Summary
 
 - The kit uses a stock GNU toolchain: Binutils 2.42, GCC 14.2 (C only) and newlib 4.4 for `mn10300-elf`, plus the
@@ -222,7 +227,7 @@ work, and amber for a correction.
 [^emu1]: Seen in om-emu, 2026-12-04 and 2026-12-05.
 [^emu2]: Seen in om-emu, 2026-12-05. Not yet run on a camera.
 [^emu3]: Checked in the GDB MN10300 simulator, 2026-12-05.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
 [^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06.
 
 ## History

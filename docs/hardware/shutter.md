@@ -25,7 +25,7 @@ addresses (base `0x60021020`) unless the OM-5 1.2 or OM-5 II 1.1 is named. OM-5 
 - The OM-5 and OM-5 II use the same steps. Their step table is one group of 8 shorter, and that group is an unused
   duplicate in the E-M5 III table.[^fw1][^inf2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. Mostly the same on the E-P5. The E-P5 has no request descriptor table, no damage state and no release counter. [All cameras](../bodies/cameras.md).*
 
 ## Layers
 

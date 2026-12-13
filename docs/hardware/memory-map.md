@@ -31,7 +31,7 @@ memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
 - The general memory allocator (the heap) is small. It serves blocks up to 16 KB from about 786 KB, in three size
   classes. Anything big must come from the frame pools.[^fw8]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P7, E-M10 IV and TG-7. Mostly the same on the E-P5. The E-P5 has a different flash map and no 924 MB buffer map. [All cameras](../bodies/cameras.md).*
 
 ## How much memory each camera has
 

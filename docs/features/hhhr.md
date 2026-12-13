@@ -27,7 +27,7 @@ proven on the camera.
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Not on most other cameras. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 Handheld High Res needs an ARM helper, the motion-detection hardware and four engine programs. This table shows which
 bodies have it.
@@ -305,7 +305,7 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III, 2026-11-05.
 [^cam2]: Seen on our E-M5 III.
 [^cam3]: Seen on our E-M5 III, 2026-11-06.
-[^cam4]: Seen on our E-M5 III using test firmware, 2026-11-23. Our test firmware is based on the OM-5 II software.
+[^cam4]: Seen on our E-M5 III using XF2 test firmware, 2026-11-23.
 [^cam5]: Seen on our E-M5 III, 2026-11-05 and 2026-11-06.
 [^inf1]: Read in the firmware for the ids, inferred for the layout.
 [^inf2]: Inferred from the firmware, 2026-11-21.

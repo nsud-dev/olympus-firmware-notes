@@ -38,7 +38,7 @@ addresses are in the [Address reference](#address-reference).
 - Two view assists work on the camera. A red night view and an RGB clipping view run as card mods. Zebras need more
   work, because the camera keeps rewriting the registers involved.[^cam1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and TG-7. Not on the E-P5. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and TG-7. Mostly the same on the E-PL7. Not on the E-P5. The E-PL7 has no panel serial engine and a single display channel with no TFT or EVF selector. [All cameras](../bodies/cameras.md).*
 
 ## Address space
 

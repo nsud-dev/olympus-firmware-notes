@@ -10,7 +10,7 @@ and each has its own On/Off row on a Mods page in the camera menu. Removing the 
 How the loader works is on [Card mods](card-mods.md). This page lists the mods we have built so far, what each one
 does and how far it has got.
 
-Most of these mods run on our E-M5 III using test firmware. Our test firmware is based on the OM-5 II software. A few
+Most of these mods run on our E-M5 III using test firmware. Our test firmware, XF2, is the OM-5 II 1.1 software running on the E-M5 III. A few
 also ran on the stock E-M5 III 1.7 firmware, and the table says which. Some mods are finished features. Others are
 probes that log what the camera does, so that a later feature can be built on facts.
 

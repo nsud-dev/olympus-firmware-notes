@@ -42,7 +42,7 @@ camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1
   MakerNote header, a Rating tag, ambient-condition tags and more MakerNote tags. It uses the folder `100OMSYS`. Its
   EXIF parameter block is 3,788 bytes larger.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 4 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. Mostly the same on the E-P5. The E-P5 has no CIC raw compressor, so raw files are not made through a 5240 x 3912 CIC step. [All cameras](../bodies/cameras.md).*
 
 ## Tasks and cores
 

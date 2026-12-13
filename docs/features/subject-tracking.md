@@ -30,7 +30,7 @@ and this page starts where detection hands over its boxes. Our tests feeding our
 - Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
   [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III and 5 other cameras. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 
@@ -740,8 +740,8 @@ work, and amber for a correction.
 [^fw5]: Counted in our function lineage tables for OM-1 1.9, OM-1 II 1.3 and OM-5 II 1.1, 2026-11-26.
 [^fw6]: Read in the stock E-M5 III 1.7 and E-M1X firmware, 2026-11-25.
 [^fw7]: Read in the E-M1X firmware, 2026-11-25.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-25. Our test firmware is based on the OM-5 II software.
-[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-26. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
+[^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
 [^cam3]: Seen on an OM-1, in screenshots and a video frame, 2026-11-26. The advice is OM System's own.
 [^inf1]: Inferred, not tested, 2026-11-25.
 [^inf2]: Inferred, not tested, 2026-11-26.

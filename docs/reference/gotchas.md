@@ -26,7 +26,7 @@ the end are the beliefs we held and later corrected, and the dead ends not worth
 - 26 corrected beliefs and the approaches we dropped are listed with the reason, so nobody repeats them without a new
   idea.
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7, E-M10 IV and TG-7. [All cameras](../bodies/cameras.md).*
 
 ## Addresses
 
@@ -492,12 +492,12 @@ work, and amber for a correction.
 [^pol2]: The OM-5 1.2 has been the donor since 2026-10-22.
 [^fix1]: A retracted reading. See [History](#history).
 [^cam-lad]: Camera runs LAD0-LAD4, 2026-12-04,.
-[^cam-addec2]: Seen on our E-M5 III using test firmware, 2026-12-09. Our test firmware is based on the OM-5 II software.
+[^cam-addec2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09.
 [^tool-word]: Found in our MOD15 decode tables, 2026-12-09,.
-[^cam16]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
-[^cam-fp2]: Seen on our E-M5 III using test firmware, 2026-12-10. Our test firmware is based on the OM-5 II software.
+[^cam16]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
+[^cam-fp2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-10.
 [^inf-fp]: Inferred from the firmware, 2026-12-10.
-[^cam-fp]: Seen on our E-M5 III using test firmware, 2026-12-09, camera runs TRS4b and TRS4d,. Our test firmware is based on the OM-5 II software.
+[^cam-fp]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09, camera runs TRS4b and TRS4d,.
 
 ## History
 

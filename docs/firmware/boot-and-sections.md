@@ -27,7 +27,7 @@ A hook that jumps into code in a later section must first check that the section
   own, which runs without block0 when OK is held at power-on and an always-on bit is clear
   ([Recovery](recovery.md#the-boot-area-loader)). The boot paths stay stock either way.[^fw1][^fw8]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 6 other cameras. Mostly the same on the E-PL7. The E-PL7 has no section loader, ready bits or access monitor, because the image is one contiguous block. [All cameras](../bodies/cameras.md).*
 
 ## Addresses
 

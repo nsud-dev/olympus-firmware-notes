@@ -283,7 +283,7 @@ build uses.[^fw5]
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
+*Also on the OM-5, OM-5 II and E-M1 III. Mostly the same on the E-M1X. The E-M1X uses the OM-5 level function, with three live levels and 27 values. [All cameras](../bodies/cameras.md).*
 
 The bc host is nearly the same on the OM-5. The OM-5 drops command 23, the level gauge and horizontal correction state,
 which is E-M5 III only. Its packet table keeps 22, the ICT log.[^fix1] It adds body/lens ratio, per-axis maximum and

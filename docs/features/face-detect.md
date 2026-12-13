@@ -30,7 +30,7 @@ the [address reference](#address-reference).
   DL). Face, touch-face and eye each have a slot, and the AF target chooser tries the subject-detection slots first and
   face or eye later.[^fw1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 13 other cameras. Older form on the TG-7, TG-5 and TG-4. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 13 other cameras. Mostly the same on the E-P5. Older form on the TG-7, TG-5 and TG-4. The E-P5 uses an older face detector driver with a 23-byte parameter record and 14-byte results. [All cameras](../bodies/cameras.md).*
 
 ## Target order
 

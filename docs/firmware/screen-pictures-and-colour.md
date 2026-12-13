@@ -26,7 +26,7 @@ tone table was also watched on our E-M5 III using test firmware while the tone s
 - Every key press, release and dial step passes one function, the app-event post function, so a mod that hooks its entry
   sees every input. The entry can take a 5-byte jump without splitting an instruction.[^fw5][^inf1]
 
-*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
+*Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. Mostly the same on the E-P5. The E-P5 has no Color Creator, Midtone strings or live-view tone table. [All cameras](../bodies/cameras.md).*
 
 ## Picture table
 
@@ -296,7 +296,7 @@ work, and amber for a correction.
 [^fw4]: Read in the E-M5 III 1.7 firmware and checked against four other bodies, 2026-11-19 and 2026-11-21.
 [^fw5]: Read in the E-M5 III 1.7 firmware, 2026-12-06.
 [^cam1]: Seen on our E-M5 III using test firmware, 2026-11-23. Shadow, Midtone and Highlight were set to 0 and +7 in live view while a card mod read memory. Our test firmware is based on the stock 1.7 software.
-[^cam2]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
+[^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
 [^emu1]: Seen in om-emu, 2026-11-19.
 [^ext1]: From OMKit's public documentation (SDK, architecture and OM-5 II platform notes), read 2026-12-06. Credit: necrostaz.
 [^emu2]: Seen in om-emu, 2026-12-04. Key presses, releases and dial steps were traced through the post function.
