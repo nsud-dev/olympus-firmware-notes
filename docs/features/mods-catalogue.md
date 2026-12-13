@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 A card mod is a small program the camera loads from the memory card at start-up. Each one adds or changes one thing,
 and each has its own On/Off row on a Mods page in the camera menu. Removing the file from the card removes the mod.

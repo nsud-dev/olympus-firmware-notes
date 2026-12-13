@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The E-M5 III has no separate power processor. Power-on, power-off, the clock and the watchdog are handled by a small
 always-on block of the system-on-chip (SoC), driven by the main CPU through registers. That block keeps running on a

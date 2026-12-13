@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 A cache is a small, fast copy of recently used memory, kept next to a processor so it doesn't have to wait for main
 memory every time. Caches make the camera fast, and they also cause some of the hardest bugs in firmware patching,

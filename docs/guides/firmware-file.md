@@ -4,25 +4,23 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
+Holding OK as the E-M5 III powers on can start a card updater before the camera loads its main program. On firmware
+1.7, that updater can read the same five-block update file as the updater inside the main program. The two paths
+matter when the main program cannot start.
+
 ## Key points
 
-- The firmware file is a handful of blocks, each in a plain-text wrapper with a simple checksum.
-- The contents are scrambled but neither encrypted nor signed, so a correctly checksummed file we build is accepted.
-- The updater lives inside the main program, checks the whole file before writing anything, and writes the main program last.
-- A patch that crashes the camera early in every boot can leave it without a rescue from the card.
-
-Olympus ships the firmware update as one file, `OLY_E_137_1700_0000_0000.BIN` for the E-M5 III 1.7. This guide follows
-how the file is put together, how the camera checks and installs it from an SD card, and what happens when the firmware
-on the camera is broken. Anyone patching their camera needs all three, and most of it applies, with different numbers,
-to the other bodies in the family.
-
-The file format and the updater are mapped from the code and confirmed by flashing our own builds. What runs before
-the main program, and whether there is any rescue path that doesn't need it, are not known.
+- Each block has a readable header and trailer around a scrambled payload. A checksum covers the decoded block.
+- Holding OK at power-on runs an updater in the boot area, which works even when the main program cannot start, as
+  long as the boot area is intact.
+- The main-program updater’s server starts late in boot. Its validator checks the outer blocks before the writer runs.
+- Both writers put the main program last. The AF lamp reports the updater's result, and recovery after a power cut
+  during that last write remains untested.
 
 ## 1. File layout
 
-The file is a handful of **blocks** placed back to back. Each block is one thing the camera stores in its flash, such
-as the main program, the menu graphics or the image-engine programs. The E-M5 III file has five.
+The E-M5 III 1.7 update file, `OLY_E_137_1700_0000_0000.BIN`, contains five **blocks** packed back to back. Each
+holds one part that the updater writes to its own place, such as the main program or the graphics.
 
 | block | what it holds | size |
 |---|---|---|
@@ -30,11 +28,11 @@ as the main program, the menu graphics or the image-engine programs. The E-M5 II
 | 1 | user-interface graphics and the language files | 30 MB |
 | 2 | resources: image-engine programs, the settings key table, the ARM's Linux image, and more | 50 MB |
 | 3 | very likely the stabiliser sub-processor's program ("LUKE") | 256 KB |
-| 4 | sample images and other data | 9 MB |
+| 4 | high-entropy data | 9 MB |
 
 *The five blocks of the E-M5 III 1.7 file.*
 
-Other bodies have four to six blocks. The OM-1 and E-M1 III carry a sixth (on the OM-1, the power sub-processor's
+The block count varies by body. The OM-1 and E-M1 III carry a sixth (on the OM-1, the power sub-processor's
 program).
 
 <details><summary>Where in the firmware</summary>
@@ -52,27 +50,14 @@ Sources: [container format](../firmware/container-format.md).
 
 ## 2. Block wrappers
 
-Every block has the same wrapper. It is a 32-byte header in plain text, then the payload, then a 32-byte trailer.
+To read a block, start with its 32-byte header. It identifies the camera and tells you where the payload goes, how
+large it is and what it contains. Skip that many payload bytes to reach the 32-byte trailer, which repeats the header
+fields and supplies the checksum.
 
-- The **header** says which camera the block is for (a 4-byte "magic", `OE 13 70` for the E-M5 III), where in flash it
-  goes, how big it is, and what kind of block it is.
-- The **trailer** repeats the header and adds a checksum.
-- The **payload** is scrambled, but not encrypted. Every byte is inverted, and the bytes in each group of 16 are put in a
-  fixed different order. There is no key. Anyone who knows the pattern can undo it.
+The payload uses a fixed shuffle within each group of 16 bytes and inverts each byte. Decoding needs only the shuffle
+pattern. A simple additive checksum over the decoded block, stored in the trailer, guards against corruption.
 
-The checksum adds up the whole block (header, unscrambled payload and trailer) as 32-bit words. The
-total must come to zero. The last word of the trailer is chosen to make that true.
-
-```
-unscramble one 16-byte group (base = 0, 4, 8, 12 within the group):
-    order = {0: [2,0,3,1], 4: [1,3,0,2], 8: [3,2,1,0], 12: [2,0,1,3]}
-    scrambled[base + j] = NOT plain[base + order[base][j]]
-
-checksum: sum of all 32-bit words (header + plain payload + trailer) == 0 (mod 2^32)
-```
-
-That's all the protection there is. There is no signature, so a file we build and checksum correctly is accepted like
-an Olympus one. That is how all our test builds get onto the camera.
+The format has no signature field.
 
 <details><summary>Where in the firmware</summary>
 
@@ -80,8 +65,8 @@ an Olympus one. That is how all our test builds get onto the camera.
 |---|---|---|
 | header and trailer layout (8 words) | [container format: blocks](../firmware/container-format.md#blocks) | [code] |
 | scramble pattern and checksum | same | [code] |
-| repacked files accepted, also with the same version number | every build we flashed | [camera] |
-| our tool | `olyfw.py` lists and unpacks the blocks and checks the checksums | [code] |
+| repacked files accepted, also with the same version number | repacked files in the tests cited below | [camera] |
+| our tool | `olyfw.py info` and `unpack` inspect the blocks and checksums | [code] |
 
 *The wrapper, the scrambling and the checksum.*
 
@@ -90,9 +75,9 @@ Sources: [container format](../firmware/container-format.md), tools.
 
 ## 3. Compressed sections
 
-The E-M5 III's main program is stored as is. The E-M1 III, OM-5 and OM-5 II compress two large stretches of theirs
-with LZ4. Each is unpacked in place at boot, at the same address it occupies. This matters when you compare bodies.
-Analyse the unpacked image, or half the code looks missing.
+The E-M5 III's main program is stored as is. The E-M1 III, OM-5 and OM-5 II compress two large stretches of theirs with
+LZ4. Each is unpacked in place at boot, at the same address it occupies. A read of the stored file sees compressed data
+in those ranges. The instructions become visible in the expanded image.
 
 <details><summary>Where in the firmware</summary>
 
@@ -108,63 +93,50 @@ Sources: [container format: compressed sections](../firmware/container-format.md
 
 ## 4. Card updates
 
-To update, you put the file on the card as `DCOLYMP/E137xxxx.BIN` (we use `e1379999.bin`), hold **OK** and switch the
-camera on. There is no screen. The AF lamp stays lit while the camera works and blinks when it's done.
+At power-on the first stage of the boot-area loader sets up memory, reads the board straps and loads the flash
+bad-block table before it checks OK. If OK is held and bit 9 of an always-on control word
+is clear, the loader starts its second stage in RAM. If that bit was set, stage 1 clears it and takes the normal boot
+path. The second stage has its own card and flash drivers. It can fall through to the main program if there is no
+matching update file or if mounting, finding or loading the file fails.
 
-The updater is not a separate program. It is a pair of tasks (a client and a server) inside the main program in
-block 0. So the camera starts the main program as usual, the updater sees OK held and the file on the card, and takes
-over.
+For an ordinary firmware container, stage 2 checks component type, model and decoded checksum before writing. It also
+recognises other card file kinds. For the ordinary five-block file, its writer puts the stabiliser component first, then
+block 4, resources, graphics and the main program. An update that includes a boot-area component puts that component
+before the others. Stage 2 reads back after a write without comparing the data, and its lamp result reflects the status
+of the last write.
 
-Before it writes anything, the updater **checks the whole file**: every block's camera model, header against trailer,
-and checksum. A corrupt, truncated or wrong-camera file is rejected with nothing written, and the lamp blinks fast. It
-doesn't check the version number, which is why going back to an older or the same version works.
-
-Then it writes the blocks one by one, each as erase, program, read back. The main program goes **last**.
-
-1. Stabiliser program (block 3).
-2. Sample data (4).
-3. Resources (2).
-4. Graphics (1).
-5. Main program (0).
-
-There is no rollback. If the power fails while the main program is being written, the camera is left without one.
-
-| lamp | meaning |
-|---|---|
-| solid | working |
-| slow blink | done; switch off |
-| fast blink | file rejected; nothing written |
-
-*What the AF lamp shows during a card update.*
+The AF lamp is steady while the updater works. A slow blink reports success and a fast blink reports failure. Neither
+blink tells you which blocks were written correctly.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
-| updater tasks | FIRMUP_CLI 0x60c3a1b3, FIRMUP_SRV 0x60c3a638, FIRMUP_LED | [code] |
-| file name pattern | `E137????BIN` in `DCOLYMP` | [code] |
-| validator | 0x60c3aa36, run in om-emu: flipped byte, wrong model, truncation all rejected with 0 writes | [code] |
-| write order and erase/program/verify | camera's writer run in om-emu on the stock file | [code] |
-| lamp states | FIRMUP_LED 0x601fca3a (255 / 250 / 100) | [code]; solid and blink [camera] |
+| boot-area path and skip condition | stage 1 checks OK and bit 9 before entering stage 2 | [code] 2026-11-23 and 2026-11-30, OK pin [camera] 2026-11-23 |
+| ordinary file name pattern | `E137????BIN` in `DCOLYMP` | [code] 2026-11-30 |
+| stage 2 container checks, write order and read-back | [stage 2](../firmware/recovery.md#stage-2) | [code] 2026-11-30 |
+| lamp states | steady / slow blink / fast blink | [code] in the main-program updater, steady and blink [camera] on OK-held runs |
 
-*The updater tasks, the validator and the lamp.*
+*The boot-area updater and its status signal.*
 
-Sources: [recovery: the card updater](../firmware/recovery.md#the-main-program-updater).
+Sources: [boot](boot.md#1-before-the-main-program), [recovery](../firmware/recovery.md#the-boot-area-loader),
+[update file kinds](../firmware/update-files.md#card-file-kinds).
 </details>
 
 ## 5. Updater requirements
 
-Because the updater lives inside the main program, the camera has to boot most of the way to run it. That means the
-boot copy, all ten sections of the program, the start-up stages, the file system and the resource reads from the other
-blocks. The updates over USB and Wi-Fi need even more, namely the USB stack, the user interface and the ARM.
+Holding OK runs the boot-area updater, not this one. The separate updater inside block 0 reads the same kind of file but
+needs the boot stub, all ten program sections, the file system and resource reads. Its server task starts in the last
+user start-up stage. The exact start of its client is less clear. The camera app's firmware-update sub-state is the
+likely entry. USB and Wi-Fi updates depend on more of the running system, including the USB stack, interface and ARM.
 
-So a card update can fix almost any problem **except** one that stops the camera before the updater starts. A patch
-that crashes every boot early enough can leave the camera without a card-based rescue. That is the most important
-fact in this guide for anyone patching, and it shapes every rule our builds follow.
+The main-program validator checks the model, file type, matching wrapper fields and decoded checksum of each outer
+block before the writer runs. It does not check version or nested sub-block checksums. In the emulator, the tests
+with a flipped byte, wrong model and truncated file were rejected with zero writes.
 
-The flash itself is also guarded while the camera runs normally. Only a few data windows, such as settings and logs,
-may be written. A write anywhere else resets the camera. The boot area at the start of flash is written only by a special
-kind of update that our files never contain.
+The main-program writer also erases, programs and reads back each flash component, with the main program last. It
+has no rollback. Outside updates, the running program allows flash writes only in certain data windows and resets
+the camera when the guard catches a write elsewhere. The boot area is written only by a separate boot-area update kind.
 
 <details><summary>Where in the firmware</summary>
 
@@ -173,34 +145,27 @@ kind of update that our files never contain.
 | flash | 128 MB at 0x40000000 | [code] |
 | writable windows in normal operation | 0x40060000-0x40780000, 0x41f60000-0x42160000, 0x47a80000-0x48000000; guard 0x600c463a | [code] |
 | boot area | 0x40000000-0x40060000, written only by update kind BOOT | [code] |
-| what runs before block 0 | not known | open |
+| main-program updater tasks | FIRMUP_CLI 0x60c3a1b3, FIRMUP_SRV 0x60c3a638, FIRMUP_LED 0x601fca3a | [code] 2026-11-07 |
+| main-program validator | 0x60c3aa36 | [code] and emulator 2026-11-07, nested checksum test 2026-11-21 |
+| main-program writer | stock file run in om-emu, main program last | [code] and emulator 2026-11-07 |
 
 *The flash map and its guard.*
 
-Sources: [recovery: flash map](../firmware/recovery.md#flash-map-and-what-an-update-writes), [boot](boot.md).
+Sources: [flash map](../firmware/recovery.md#flash-map-and-what-an-update-writes),
+[main-program updater](../firmware/recovery.md#the-main-program-updater), [boot](boot.md).
 </details>
 
 ## 6. Broken firmware
 
-The camera protects itself with a **watchdog**, a timer in an always-on part of the main chip ([power block](../hardware/power-block.md)) that resets the camera unless a task kicks
-it every few seconds. Any serious fault (an exception, a deliberate "reboot") sets the watchdog to its shortest time
-and stops, so the camera resets about a second later. A fault that happens on every start becomes a **bootloop**.
+A fault can restart the camera through the **watchdog**, a timer in the always-on part of the main chip. In the
+fault paths traced so far, the firmware sets a short timeout and stops, so the watchdog resets the camera about a
+second later. If the fault recurs on each normal start, the resets form a bootloop. A hung task can instead leave
+the camera frozen if the watchdog task is still running and keeps resetting the timer.
 
-A task that hangs without faulting is different. The watchdog task keeps running, so the camera stays in that state
-frozen until the battery comes out.
-
-Roughly, this is what can be fixed.
-
-| problem | way out |
-|---|---|
-| bad file | rejected, camera unchanged |
-| crash only when a feature is used | battery out, start normally, flash the stock file |
-| crash on every normal start, in shooting, live view, lens or USB code | hold OK at power-on with the stock file; the update start shouldn't reach that code |
-| boot fails only sometimes | keep trying with OK held |
-| crash early in the boot chain | no card rescue; service or a flash programmer |
-| power lost while the main program is written | camera without a main program |
-
-*Failures and the way out of each. Details are on the recovery page.*
+For a crash in the main program, including one during start-up, the boot-area updater can still read a stock file
+from the card if stage 1 enters update mode and stage 2 can read the file. Damage to the boot-area loader itself
+removes that route. A power cut while writing block 0 can leave the main program incomplete. The boot-area updater
+is independent of block 0, but that specific interruption has yet to be tested on the camera.
 
 <details><summary>Where in the firmware</summary>
 
@@ -208,7 +173,7 @@ Roughly, this is what can be fixed.
 |---|---|---|
 | watchdog | always-on power block (2026-11-23), set via 0x600226e1; kicked every 3 s by PER_WDT | [code] |
 | fault → short watchdog → reset | "COMMON Reboot" 0x6005849f, NMI handler 0x60069f5a | [code] |
-| a hang doesn't reset | Live ND test build | [camera] |
+| a hang doesn't reset | the camera froze and needed a battery pull in a test firmware run | [camera] |
 | recovery table | [recovery](../firmware/recovery.md#which-failures-are-recoverable) | [code] + [camera] + [inferred] |
 
 *The watchdog and the reset path.*
@@ -216,37 +181,23 @@ Roughly, this is what can be fixed.
 Sources: [recovery](../firmware/recovery.md).
 </details>
 
-## Our builds
-
-- **Builds are shipped as deltas.** We keep a small binary difference against the stock file in the repository, never
-  the firmware itself, and rebuild the full file from it.
-- **Every build passes a pre-flash check** before it reaches the camera. The check covers the wrapper and checksums,
-  the camera's own validator (run in an emulator), that the boot path is unchanged, that every new address is backed
-  by stock code, and an emulated boot.
-- **Nothing of ours runs during boot.** Hooks stay switched off until the camera is up and the user arms the feature, so
-  the update start always runs stock code and a card rescue stays possible.
-- **A spare card** with only the stock file on it is the first line of recovery.
-
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and TG-5. [All cameras](../bodies/cameras.md).*
 
-Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
+| step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 |
+|---|---|---|---|---|---|---|
+| block wrapper, scrambling and checksum | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
+| blocks | 5 | **confirmed** 5 | **different**: 6 | **confirmed** 5 | **different**: 6 (block 5 = sub-CPU) | **different**: 4 |
+| compressed parts of block 0 | none | **different**: 2 LZ4 sections | **different**: 2 | **different**: 2 | none | none |
+| card updater in block 0 (FIRMUP_CLI, `DCOLYMP`) | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
+| card file name | `E137????BIN` | `E144????BIN` | `E139????BIN` | `E148????BIN` | `E143????BIN` | `E122????BIN` |
+| main-program validator checks outer blocks before writing | yes (emulator) | not checked | not checked | not checked | not checked | not checked |
+| main-program writer puts block 0 last | yes (emulator) | not checked | not checked | not checked | not checked | not checked |
 
-| step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 | other projects |
-|---|---|---|---|---|---|---|---|
-| block wrapper, scrambling and checksum | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** | — |
-| blocks | 5 | **confirmed** 5 | **different**: 6 | **confirmed** 5 | **different**: 6 (block 5 = sub-CPU) | **different**: 4 | — |
-| compressed parts of block 0 | none | **different**: 2 LZ4 sections | **different**: 2 | **different**: 2 | none | none | — |
-| card updater in block 0 (FIRMUP_CLI, `DCOLYMP`) | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** | E-P7 (caduceus): same task design |
-| card file name | `E137????BIN` | `E144????BIN` | `E139????BIN` | not found (in a compressed part?) | `E143????BIN` | `E122????BIN` | — |
-| validator checks everything before writing | yes (emulator) | not checked | not checked | not checked | not checked | not checked | — |
-| write order, block 0 last | yes (emulator) | not checked | not checked | not checked | not checked | not checked | — |
+*Desk checks of file layout and main-program updater details by camera. Emulator runs are marked separately.*
 
-*Each step on other bodies. The last column holds what other projects report.*
-
-Sources: [container format](../firmware/container-format.md), [recovery](../firmware/recovery.md),
-Atlas-linked projects.
+Sources: [container format](../firmware/container-format.md), [recovery](../firmware/recovery.md).
 
 ## Further reading
 

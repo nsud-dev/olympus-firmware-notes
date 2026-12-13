@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The XZ-2 of 2012 followed the XZ-1 as Olympus's premium compact. From the outside it looks like a successor, with art
 filters and Olympus branding. Inside, it is a different camera. It runs a partner's camera platform on an ARM

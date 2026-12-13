@@ -4,22 +4,22 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
+During a high-speed burst on the E-M5 III (firmware 1.7), the frame-completion handler runs in interrupt context and,
+for each frame after the first, posts events to the shooting sequencer. The sequencer task is blocked on an event flag.
+When the pending-event bit is set, the task takes the event and runs the handler for its current shooting state.
+
 ## Key points
 
-- The main program runs on a μITRON real-time kernel, wrapped in a thin Olympus layer of task, flag, queue and
-  semaphore calls.
-- The 144 tasks of the main core come from a table compiled into the program, and nearly all of them spend their time
-  waiting.
-- Interrupt handlers must never wait, so they hand work to tasks, and hooks must know which context they run in.
-- Each control core runs its own copy of the kernel, and every object id says which core it belongs to.
+- Each MN103 core runs its own μITRON kernel, and a CPU-qualified id names the core that owns the requested object.
+- The CPU0 kernel schedules 144 tasks from a static table, and nearly all of them spend their time waiting on a flag
+  or queue.
+- An interrupt handler runs on the core that receives the interrupt and can notify a task through an interrupt-safe
+  call. The task runs later under the scheduler.
+- Generated OXF components and the hand-written shooting sequencer follow the same pattern. A task waits for an event,
+  then runs the handler for its current state.
 
-The main program runs on the μITRON real-time operating system, with a thin Olympus layer over it. The tasks it
-schedules pass work to each other through flags, queues and semaphores, and each control core runs its own copy of the
-kernel. On top sits a generated-code framework (Rhapsody OXF), and debug commands let you look at all of this on a
-running camera.
-
-Most of the structure is clear from the code. The scheduler's own details (time slicing, the idle task, how interrupts
-are entered) are not traced yet.
+The interrupt entry path and CPU0's time slicing at priority 55 are mapped. The idle task's behaviour remains open,
+as does the link from a compiled OXF active object to its queue and kernel task.
 
 ## 1. Overview
 
@@ -29,20 +29,21 @@ kernel to it. Which kernel Olympus used isn't known. Its error codes match versi
 
 A μITRON kernel offers a fixed menu of **objects**, and the camera has all the usual ones:
 
-- **Tasks**: threads with a fixed priority and their own stack.
+- **Tasks**: threads with an assigned priority and their own stack.
 - **Semaphores** and **mutexes**: counting locks and ownership locks.
 - **Event flags**: a word of bits a task can wait on ("wake me when bit 0 or bit 3 is set").
 - **Data queues**, **mailboxes** and **message buffers**: three ways to hand data from one task to another.
 - **Memory pools**: fixed-size and variable-size blocks a task can borrow and return.
 - **Cyclic handlers** and **alarm handlers**: short functions the kernel calls on a period or once after a delay.
 
-Every object has a small number, its **id**, and system calls name objects by id (`wai_sem(5)`: wait on semaphore 5).
+System calls interpret each **id** within the object type they operate on (`wai_sem(5)`: wait on semaphore 5).
 Calls that can be made from an interrupt handler have their own `i`-prefixed versions (`iloc_cpu` instead of
 `loc_cpu`). The usual style is to create the objects once at start-up from a configuration table, which is what this
 firmware does for its tasks (section 3).
 
-Scheduling is pre-emptive by priority. The highest-priority task that is ready runs, and it keeps the processor until it
-waits for something or a more urgent task becomes ready. In μITRON a **lower number means more urgent**.
+The scheduler picks from ready tasks by priority. In μITRON a **lower number means more urgent**, so a task that
+becomes ready can pre-empt a less urgent one. On CPU0 the kernel tick rotates the priority-55 ready queue, giving
+tasks at that priority 1 ms time slices.
 
 <details><summary>Where in the firmware</summary>
 
@@ -51,11 +52,12 @@ waits for something or a more urgent task becomes ready. In μITRON a **lower nu
 | object types (`od` command list: tsk stk sem flg dtq mbx mtx cnd mbf mpf mpl cyc alm, plus `1`/`2` per CPU) | strings 0x600771c4 | [code] |
 | μITRON 4.0 error legend (E_RLWAI, E_DLT, E_CLS, E_WBLK, ...), printed by `oserr` | 0x61443c20 | [code] |
 | kernel call names in error messages (`wai_sem`, `sig_sem`, `tslp_tsk`, `act_tsk`, `get_tim`, `loc_cpu`/`iloc_cpu`) | strings | [code] |
-| lower number = more urgent | μITRON rule, not traced in this kernel | [inferred] |
+| CPU0 priority-55 rotation | kernel tick calls `irot_rdq(55)` | [code] |
 
 *Kernel object types, error codes and call names found in the firmware.*
 
-Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table).
+Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table),
+[kernel timer tick](../hardware/interrupts-timers-dma.md#timers).
 </details>
 
 ## 2. Olympus's layer
@@ -63,11 +65,10 @@ Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-t
 Application code rarely calls the kernel directly. Olympus wrapped it in a small API whose names are two-letter
 abbreviations: `OlyTaSt` (task start), `OlySmWt` and `OlySmSi` (semaphore wait and signal), `OlyEvSt`, `OlyEvWt` and
 `OlyEvCl` (event flag set, wait and clear), `OlyQeRd` and `OlyQeWr` (queue read and write), and a `Dl` (delete) for
-each. Each has a `...Cpu` version that takes an id which also says which core the object belongs to (section 7).
+each. The eight identified `...Cpu` wrappers take an id that also names the owning core (section 7).
 
-The ids themselves are kept as 16-bit constants in one block of the program, so a call usually looks like "load
-the id from a fixed address, then call `OlyEvWtCpu`". That makes the ids easy to follow in the disassembly. Two pieces
-of code that load the same constant are talking to the same object.
+The ids are 16-bit constants kept in one block, so a call usually loads an id from a fixed address. Two pieces of code
+that load the same constant use the same object.
 
 <details><summary>Where in the firmware</summary>
 
@@ -88,70 +89,43 @@ Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-t
 
 ## 3. Task table
 
-The tasks for the main core are not created one by one in code. They are listed in a table compiled into the program,
-with one 28-byte record per task. A record holds the function the task runs, its priority and its stack size. There are 144 of them. Task
-id N is record N, so starting a task is "start id 25" and the kernel finds the rest in the table. Start-up
-(see [boot](boot.md#4-the-operating-system-and-the-first-tasks)) walks through its stages starting tasks by id.
+The CPU0 kernel has a table of 144 tasks. Each 28-byte record holds the task id, entry function, priority, stack size
+and other start-up settings. The boot code starts tasks by id as it brings the camera up
+([boot](boot.md#4-the-operating-system-and-the-first-tasks)).
 
-Some things the table shows:
-
-- **Priorities cluster.** Most tasks (82) run at priority 55, a large group (28) at 25, and a few elsewhere between 1
-  and 66. The shooting sequencer runs at 25, so it can interrupt the many ordinary tasks at 55. Two tasks run far above
-  everything else (priorities 1 and 15). What they do isn't identified yet.
-- **Stacks are small.** 1 to 4 KB each, about 416 KB for all 144. Code that runs on a task's stack (a patch's hook, for
-  instance) has little room to spare.
-- **Names live elsewhere.** The table has no names. Names such as PER_WDT, STB_SEQ or FCS come from log strings printed
-  next to the code that starts the task, which is how most of the task names on the reference pages were found.
+The shooting sequencer runs at priority 25. When it becomes ready, it can pre-empt the many tasks at priority 55.
+CPUCONN runs at priority 15 on all three cores. The function of CPU0’s priority-1 task remains open. The table gives
+each task a small stack of 1 to 4 KB. The table has no names. Names such as PER_WDT and STB_SEQ come from log strings
+printed next to the code that starts each task.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
-| static task table (main core) | 0x60038b68, 28-byte records {entry, priority, stack, word, u16, 0, 0}, 144 records then zero | [code] |
+| static task table (main core) | 0x60038b5c, 144 records of 28 bytes. 0x60038b68 is the first entry field (corrected 2026-11-25) | [code] |
 | id N = record N | checked: 25 → 0x600741c0 (PER_WDT), 142 → 0x6019c924 (Tsk_USHL), 143 → 0x6005f871 | [code] |
-| record +16 | mostly N+1, not the id; meaning unknown | [code] |
+| +16 from the entry field | next record’s id (corrected 2026-11-25) | [code] |
 | sequencer task | 0x602a0f90, record 117, priority 25, 4 KB | [code] |
 | system shell task S_SHELL | 0x600570bd, record 141, priority 65, 4 KB | [code] |
-| priority 1 and 15 tasks | 0x60052147 (record 1), 0x6005365e (record 139) | [code] |
+| priority 1 task | 0x60052147 (record 1), role open | [code] |
+| CPUCONN, priority 15 | 0x6005365e (CPU0 record 139, entry shared by all cores) | [code] 2026-11-25 |
 | total stack | 0x67e88 bytes | [code] |
 
 *The main core's task table and some of its records.*
 
-Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table).
+Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table),
+[CPU1 and CPU2](../hardware/cpu1-cpu2.md#task-tables).
 </details>
 
 ## 4. Task states
 
-Almost every task has the same shape. It is a loop that waits for something, handles it, and waits again. While it waits, it
-uses no processor time. This is what makes a camera with 144 tasks practical. At any moment nearly all of them are
-blocked on a queue, a flag or a semaphore.
+Almost every task is a loop that waits, handles one thing and waits again. A waiting task uses no processor time, which
+is why 144 tasks are practical.
 
-Two examples from the main core:
-
-The **watchdog task** (PER_WDT) blocks reading a queue, and kicks the watchdog every 3 seconds.
-
-The **shooting sequencer** waits on an event flag. Other parts of the camera set a bit in that flag when they have an
-event for it (a button half-pressed, a frame finished). The sequencer then takes the event and hands it to the
-handler for its current state:
-
-```
-pseudocode in our own words, summarised from the disassembly (0x602a0f90), simplified
-
-sequencer_task:
-    loop forever:
-        wait on the sequencer's event flag, no timeout
-        if the "event pending" bit is set:
-            take the pending event
-            find the record for the current state in the state table
-            run that state's handler for this event
-```
-
-This one pattern, "wait on a flag or queue, then dispatch by state", covers a large part of the firmware. The
-[sequencer's state tables](../firmware/shooting-sequencer.md) are one instance. The generated components in section 6
-are another.
-
-If a handler gets an event its state has no entry for, the sequencer logs it and prints a history of recent events
-(this is how our Live ND work found its missing handlers, see the end section).
+The CPU0 watchdog task (PER_WDT) blocks on a queue and kicks the watchdog every 3 seconds. The shooting sequencer
+blocks on an event flag without a timeout. Once the kernel schedules it again, the sequencer checks the returned
+bits. If the pending-event bit is set, the task takes the event and looks up the handler for its current shooting
+state. If the state has no handler for the event, the sequencer logs it and prints its recent event history.
 
 <details><summary>Where in the firmware</summary>
 
@@ -166,23 +140,20 @@ If a handler gets an event its state has no entry for, the sequencer logs it and
 *Where the sequencer and the watchdog task wait.*
 
 Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table),
-[shooting sequencer](../firmware/shooting-sequencer.md), [recovery](../firmware/recovery.md).
+[shooting sequencer](../firmware/shooting-sequencer.md#how-the-stluhs-burst-streams-frames),
+[recovery](../firmware/recovery.md).
 </details>
 
 ## 5. Interrupts
 
-Code runs in one of two contexts. **Task context** is ordinary code on a task's stack. It may wait, take locks and call
-anything. **Interrupt context** is code run by a hardware interrupt, borrowing whatever was running at the time. It
-must finish quickly and must never wait, because nothing else on that core can run until it returns. That rules out
-semaphores, file access and anything that might block.
+Code runs in one of two contexts. **Task context** is ordinary code on a task's stack, and it may wait. **Interrupt
+context** is code a hardware interrupt runs on top of whatever was running. It must return quickly without waiting,
+because nothing else on that core runs until it does. A handler can set an event flag or post to a queue through an
+interrupt-safe kernel call. The task that gets the notification does the slow work later, where waiting is allowed.
 
-The usual way out is to do the minimum in the interrupt (note what happened, set an event flag bit or post to a
-queue with the `i`-prefixed calls) and let a task do the real work. The camera follows this widely. A few completion
-routines do more than that inside the interrupt, which matters when you hook them. The burst-capture frame completion,
-for example, runs in interrupt context.
-
-The firmware has a function that tells the two apart (it returns 0 in task context). Native code calls it in 163
-places, including inside the Olympus layer, which appears to use it to pick the interrupt-safe kernel call.
+The high-speed burst completion routine is one example. For frames after the first, it posts sequencer events for the
+frame entry and record while still in interrupt context. The sequencer task later handles the events in task context.
+The Olympus wrappers call a check for interrupt context, and appear to use it to pick the interrupt-safe kernel call.
 
 <details><summary>Where in the firmware</summary>
 
@@ -193,53 +164,54 @@ places, including inside the Olympus layer, which appears to use it to pick the 
 | current task id | 0x600317b4 | [code] |
 | interrupt vectors | written to 0x8000-0x801c at boot, handlers 0x60030020-0x60030080 | [code] (see [boot](boot.md#2-the-first-instructions)) |
 | burst frame completion runs in an interrupt | StlUhs completion | [camera] |
+| frame-entry and record event posts | StlUhs completion, frames 2 and later | [code] |
 
 *The interrupt check, the current task id and the interrupt vectors.*
 
-Sources: [useful routines](../hardware/mn103-cpu.md), [patching techniques](../firmware/patching-techniques.md).
+Sources: [useful routines](../hardware/mn103-cpu.md), [interrupt entry](../hardware/interrupts-timers-dma.md#cpu-side-vectors-groups-and-entry),
+[shooting sequencer](../firmware/shooting-sequencer.md#how-the-stluhs-burst-streams-frames),
+[patching techniques](../firmware/patching-techniques.md).
 </details>
 
 ## 6. Rhapsody OXF
 
-Much of the application layer is C++ generated by IBM Rhapsody from state diagrams
-([background](rhapsody-and-oxf.md)). That code runs on Rhapsody's small runtime, OXF, and OXF reaches the kernel
-through one adapter file, `itronos.h`, which maps its threads, queues and timers onto μITRON objects.
+[Rhapsody](rhapsody-and-oxf.md) generates much of the application C++ from state diagrams. Its runtime, the Object
+eXecution Framework (OXF), uses a μITRON adapter for threads, queues and timers.
 
-In OXF terms, an **active object** is a task with an event queue, and it owns a number of **reactive objects**, each a
-state machine that handles one event at a time. So the generated components follow the same "wait, then dispatch by
-state" pattern as the hand-written sequencer, only produced by a tool. `CapThr_ThroughImage` (live view) is a readable
-example. It has a state word, and tables of {state, handler} pairs for each trigger such as Start or Pause.
+In the OXF framework design, an active object pairs a queue with a task. That task takes events off the queue and
+dispatches them to the reactive objects it owns. Each reactive object holds its current state and handles one event at a
+time. For example, the live-view component `CapThr_ThroughImage` has a state word and handler tables for triggers such
+as Start and Pause. The compiled active object's layout and its connection to a specific queue and task remain open.
 
-How exactly a generated active object is laid out once compiled (where its queue is, which task runs it) has not been
-traced yet.
+The hand-written shooting sequencer also dispatches by state. When the generated capture component
+`CapTak_Take` requests a shot, the C recording interface posts to the sequencer's queue. The sequencer handles the
+request later on its own task.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | OXF OS adapter | string `base_framework/include/rhapsody/oxf/itronos.h` | [code] |
-| reactive-object pool limit | "overflow in OMREactive too many active" | [code] |
+| reactive-object pool limit | pool overflow diagnostic | [code] |
 | live-view state machine | `CapThr_ThroughImage`, state word 0x61e9cd1c, handler tables 0x60b30808-0x60b30f38 | [code] |
 
 *The OXF adapter and the live-view state machine.*
 
-Sources: [OS and framework](../firmware/os-and-framework.md#the-framework-rhapsody-oxf).
+Sources: [OS and framework](../firmware/os-and-framework.md#the-framework-rhapsody-oxf),
+[Rhapsody and OXF](rhapsody-and-oxf.md),
+[C++ shooting layer](../firmware/cpp-shooting-layer.md#how-a-take-picture-reaches-the-c-sequencer).
 </details>
 
 ## 7. Kernels per core
 
-The system-on-chip has several MN103 cores, and each runs its own copy of the kernel with its own tasks and objects.
-The debug commands show this directly. Every object type exists three times, plain for the main core (CPU0) and with a
-`1` or `2` suffix for CPU1 and CPU2.
+CPU0, CPU1 and CPU2 each run a μITRON kernel with their own tasks and objects. An id holds its core in the top bits and
+the object's index below them (id = core × 4096 + index), so task 4120 is task 24 on CPU1. Each core uses its core
+number to find its kernel data through a shared pointer table.
 
-An id says which core it belongs to. The core number sits in the top bits (id = core × 4096 + index). That is why the
-API has `...Cpu` versions. During start-up the main core starts tasks 4120 and 8213, which are task 24 on CPU1 and task
-21 on CPU2. Each core finds its own kernel data through a small table in memory shared by all cores, indexed by a
-word at a fixed low address that holds the core's number.
-
-How the cores pass messages to each other, and to the ARM, is the subject of
-[Core communication](cores.md). What CPU1 and CPU2
-run, and where their task tables are, is still open (research gaps).
+During start-up CPU0 starts task 24 on CPU1 and task 21 on CPU2. The other cores have static tables
+of 73 and 29 tasks respectively. Their task groups include CPU1's image-engine workers and CPU2's movie recorder.
+When a task uses `OlyEvStCpu` to set a flag owned by another core, that core's CPUCONN task runs the
+operation and returns the result. [Core communication](cores.md) explains that handoff.
 
 <details><summary>Where in the firmware</summary>
 
@@ -252,20 +224,16 @@ run, and where their task tables are, is still open (research gaps).
 
 *The core number, the per-core kernel data and the cross-core task starts.*
 
-Sources: [OS and framework](../firmware/os-and-framework.md#debug-consoles) (task table route).
+Sources: [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table),
+[CPU1 and CPU2](../hardware/cpu1-cpu2.md#how-they-talk-to-cpu0).
 </details>
 
 ## 8. Live inspection
 
-The firmware keeps μITRON's debugging aids. The system shell, which reads the serial port, has `ps` (list the tasks
-and their states), `od` (dump any kernel object, or all of one type), `oserr` (print the error-code legend) and
-`chgpri` (change a task's priority). A second, user-level shell carries most of the camera's own commands. On a retail
-camera the user shell is reachable through a stock card-file switch that brings up a Wi-Fi network with the shell on
-port 23. We use it on our camera: `take dbgmode 1` streams the sequencer's states and events live to a laptop, which
-is how the Live ND runs are traced. A `:` prefix should reach the system shell from there. That part hasn't been
-tried.
-
-`ps` writes its rows straight to the serial port, so its output can't be read back from the console log.
+The system shell exposes kernel state. Its `ps` command writes the task list and task states directly to the
+serial port, and `od` inspects kernel objects. The separate user shell carries camera commands, including a
+sequencer trace, and can run over Wi-Fi. Forwarding commands from that Wi-Fi session to the system shell remains
+unverified.
 
 <details><summary>Where in the firmware</summary>
 
@@ -275,7 +243,7 @@ tried.
 | `ps` and the task-id list it walks | 0x6005991e, 0x60038b5c | [code] |
 | task query | 0x60034bab | [code] |
 | user shell Tsk_USHL, 58-command table | 0x6019c924, 0x601fbe38 | [code] |
-| Wi-Fi shell switch | a `PARAMDT/CP??????.CSV` line that sets property 63857 (`0xf971`) to 1, exact line on [Wi-Fi debug shell](../features/wifi-debug-shell.md); camera at 192.168.0.10, port 23 | [code] + [camera] (2026-11-12) |
+| user shell over Wi-Fi | camera connection and sequencer trace | [camera] (2026-11-12) |
 
 *The two shells and their commands.*
 
@@ -284,40 +252,28 @@ Sources: [debug consoles](../firmware/os-and-framework.md#debug-consoles), [Wi-F
 
 ## Patching notes
 
-The rules our builds follow (see [patching techniques](../firmware/patching-techniques.md)) come straight from this
-picture:
-
-- **Know which context a hook runs in.** A hook in an interrupt-context completion may not take locks or touch files.
-  Our hooks check the "am I in an interrupt?" function and the core number before touching native objects.
-- **Use the native objects, don't invent new ones.** Patches post to the sequencer the same way native code does, so
-  its event tables decide what happens. When Live ND sent the sequencer an event its current state had no entry for,
-  the result was the history dump from section 4, which is how the missing handlers were found.
-- **Mind the stack.** Tasks have 1 to 4 KB stacks. Hook code copies the native call frame exactly and keeps its own frame
-  small.
-- **Don't hold up a fast task.** The sequencer runs at priority 25 above most of the camera. Work done in its handlers
-  delays everything at 55.
+An interrupt-context completion routine needs calls that return without blocking. A hook running there also
+needs to know which core owns the kernel object it touches. Task hooks share the task's stack. Work done in a
+priority-25 sequencer handler can delay ready tasks at priority 55 on CPU0.
 
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5, TG-7 and E-M1 II. [All cameras](../bodies/cameras.md).*
 
-Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
+| step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 |
+|---|---|---|---|---|---|---|
+| μITRON 4.0 error legend and `od` object list (3 CPUs) | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
+| `Oly*Cpu` API names | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
+| 28-byte task records | table base 0x60038b5c | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at block0 offset 0x180b0 | pattern at 0x600396d0 |
+| S_SHELL and Tsk_USHL shells | yes (Wi-Fi shell used on camera) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) |
+| OXF runtime names (`omreactive.cpp`) | found in strings | not found | not found | not found | found in strings | found in strings |
+| sequencer task waits on an event flag | yes | not checked | not checked | not checked | not checked | not checked |
+| task id N = record N | yes | not checked | not checked | not checked | not checked | not checked |
 
-| step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 | other projects |
-|---|---|---|---|---|---|---|---|
-| μITRON 4.0 error legend and `od` object list (3 CPUs) | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** | — |
-| `Oly*Cpu` API names | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** | — |
-| static task table, 28-byte records | 0x60038b68 | **confirmed** 0x60038b68 | **confirmed** 0x60038b68 | **confirmed** 0x60038b68 | **confirmed** (block0 offset 0x180b0) | **confirmed** 0x600396d0 | — |
-| S_SHELL and Tsk_USHL shells | yes (Wi-Fi shell used on camera) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | E-M5 III: Wi-Fi shell reported (oly_fw_analysis) |
-| OXF runtime names (`omreactive.cpp`) | yes | not found | not found | not found | **confirmed** | **confirmed** | — |
-| sequencer task waits on an event flag | yes | not checked | not checked | not checked | not checked | not checked | — |
-| task id N = record N | yes | not checked | not checked | not checked | not checked | not checked | — |
-
-*The operating-system facts of this guide checked against other bodies' firmware.*
+*Firmware desk checks by camera. String-only matches are marked in the table.*
 
 "Not found" means the string search found nothing. The framework may still be there under other strings.
-[OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table),
-oly_fw_analysis notes.
+[OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table).
 
 ## Further reading
 
@@ -325,4 +281,4 @@ oly_fw_analysis notes.
   shells.
 - [Core communication](cores.md), the guide to how the cores and the ARM talk.
 - [Rhapsody and OXF](rhapsody-and-oxf.md), the background on the generated code.
-- [Patching techniques](../firmware/patching-techniques.md), the rules our builds follow.
+- [Patching techniques](../firmware/patching-techniques.md), the technical reference for hooks.

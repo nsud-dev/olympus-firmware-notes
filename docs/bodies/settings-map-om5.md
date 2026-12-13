@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The OM-5 is the E-M5 III's successor and runs almost the same firmware. This page maps the menu settings and saved
 properties of the E-M5 III 1.7 and the OM-5 1.2 id by id, and gives the rules for converting a saved user-settings

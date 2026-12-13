@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The E-M5 III has two kinds of memory. The flash chip keeps the firmware and the settings while the camera is off, and
 the DRAM is the working memory while it runs. Each has its own controller inside the main chip.

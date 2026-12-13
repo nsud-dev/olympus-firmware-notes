@@ -2,25 +2,26 @@
 
 <!-- house style -->
 
-*Primer for the [guides](README.md). Short definitions of everything else are in the
-[glossary](../reference/glossary.md).*
+When you press the shutter on an E-M5 III, a Panasonic MN103 core running a small real-time operating system decides
+what happens next. It asks the sensor for its still readout mode, lands the frame in a buffer from a fixed pool and
+hands it to the image pipe. The guides assume you know embedded systems in general, but not this camera. Short
+definitions of everything else are in the [glossary](../reference/glossary.md).
 
 ## Key points
 
-- The guides assume you know embedded systems in general, but not this camera.
 - The main program runs on Panasonic MN103 control cores under a μITRON real-time operating system.
-- Image memory comes from fixed pools of same-size buffers, and a programmable image engine does the pixel work.
+- Image memory comes from fixed pools of same-size buffers.
+- A normal photo is developed by the fixed-function image pipe. The programmable image engine runs jobs for
+  multi-frame modes, Live Composite and autofocus.
 - The firmware stores shutter time, sensitivity and aperture as APEX values, where 256 is one stop.
-
-The guides assume you know embedded systems in general, but not this camera, and a handful of ideas come up in every
-one of them.
 
 ## The hardware
 
 The camera is built around one system-on-chip that Olympus calls TruePic VIII (internally "dc13", designed with
 Panasonic). It contains several **MN103** control cores, a 32-bit Panasonic CPU family. One of these runs the main
 program, which is what we disassemble and decompile. It also has an **ARM Cortex-A9** that runs Linux for Wi-Fi and
-Bluetooth, and a programmable **image engine**. A separate small processor drives the sensor-shift stabiliser.
+Bluetooth, a fixed-function **image pipe** and a programmable **image engine**. A separate small processor drives the
+sensor-shift stabiliser.
 
 See also: [Chip overview](../hardware/soc-overview.md).
 
@@ -44,19 +45,24 @@ See also: [Chip overview](../hardware/soc-overview.md).
 
 ## Memory
 
-- **Image memory comes from pools.** The camera never allocates image buffers freely. It keeps pools of same-size
-  buffers, one pool per kind, and code borrows one by id and gives it back. The main pool holds 20 full-size raw frames
-  of 32.8 MB each ([frame pools](../hardware/memory-map.md#frame-pools)).
+- **Image memory comes from pools.** As far as we have seen, the camera doesn't allocate image buffers freely. It
+  keeps pools of same-size buffers, one pool per kind, and code borrows one by id and gives it back. The main pool
+  holds 20 full-size raw frames of 32.8 MB each ([frame pools](../hardware/memory-map.md#frame-pools)).
 - **Cached and uncached views.** The same RAM can be read through a cached or an uncached address range. Code that
-  shares data with the image engine or another core uses the uncached one.
+  shares data with the image engine or another core is expected to use the uncached one.
 
-## The image engine
+## Image pipe and image engine
 
-The image engine is a programmable pixel processor (the firmware treats it as a "DSP"). It runs small programs that we
-call **jobs**. Each job is loaded into RAM and started with a record of parameters. Jobs develop a raw frame, resize
-or merge frames, for example. The CPU starts a job and is told when it finishes. It never touches the pixels itself.
+Two different pieces of hardware do the pixel work, and the guides keep them apart.
 
-See also: [image engine](../hardware/image-engine.md).
+- The **image pipe** is fixed-function. Software sets its registers, and it turns raw sensor data into a YC image,
+  which the JPEG encoder then compresses. It develops every normal photo.
+- The **image engine** is a programmable pixel processor (the firmware treats it as a "DSP"). It runs small programs
+  that we call **jobs**. Each job is loaded into RAM and started with a record of parameters. Jobs merge or align
+  frames for focus stacking, High Res Shot and Live Composite, and serve autofocus. The CPU starts a job and is told
+  when it finishes.
+
+See also: [still develop](../firmware/still-develop.md) and [image engine](../hardware/image-engine.md).
 
 ## Exposure units
 
@@ -77,7 +83,6 @@ E-M5 III. We don't share XF2 builds or installation instructions. Installing fir
 can leave a camera unable to start. Results on stock firmware say so, and results on XF2 say "using XF2 test firmware".
 
 ## Evidence tags
-
 
 The reference pages say how each fact is known in a footnote, and its colour shows the kind of evidence, for example
 seen on a camera, read in the firmware or inferred. The guides use tags instead, in their "Where in the firmware" boxes.

@@ -2,101 +2,97 @@
 
 <!-- house style -->
 
+*New to these guides? Read [Drawing to the screen](drawing-to-the-screen.md) first.*
+
+
+Open the E-M5 III shooting screen and the focus frame and grid sit over the preview. They are drawn into GUI
+overlays, so the camera can move or clear them without changing the preview pixels. On the emulated shooting
+screen running stock 1.7 firmware, the same drawing calls can put a box and a label into a spare overlay.
+
 ## Key points
 
-- The firmware's own drawing calls put boxes, lines, pictures and text on the rear screen, and a touch can be answered the same way.
-- Every draw call goes between a start and an end call, and nothing shows until the display is updated.
-- A pixel is a palette entry, and the palette changes with each kind of screen.
-- Every recipe here ran in an emulator on the stock firmware, and none has run on the camera yet.
-
-This guide shows how to put your own boxes, lines, curves, pictures, text and moving things on the E-M5 III's rear
-screen with the firmware's own drawing calls, and how to react to a touch. It follows on from
-[Drawing to the screen](drawing-to-the-screen.md), which explains the hardware. Read that first if "layer", "palette"
-or "2D draw engine" are new to you.
-
-Every recipe here was run in the om-emu emulator (by the om-emu contributors, MIT licence) on the stock 1.7 firmware. The emulator
-runs the camera's own code, so the firmware draws, not a copy of it. None of it has been run on the camera yet. That
-is the next step. The facts and addresses for each section are on the reference page
-[Drawing on the GUI layers](../hardware/osd-drawing.md).
+- Drawing calls queue work for the 2D engine. The display update makes the resulting buffers visible.
+- Each overlay pixel selects a palette entry. A screen change can replace the palette and change what that pixel looks
+  like.
+- Your drawing disappears when the GUI redraws that buffer, so it must be drawn again.
+- The direct drawing examples ran in om-emu with stock 1.7 firmware. Their timing and behaviour on the camera are
+  still open.
 
 ## Overview
 
-A drawing goes through these steps in order.
+Choose an overlay buffer the current screen leaves available, then pick a palette entry that is visible in that
+layout. Open a draw batch, fill a small rectangle, close the batch and request a display update. Once the box
+appears, open a new batch for a label or picture. If a redraw clears the box, add the drawing to the screen's
+redraw path so it returns with the rest of the interface.
 
-1. Your code calls `drawOsdStart`.
-2. It calls `gpiDrawOsdRectangle` and its siblings for lines, dots, block copies and bitmaps, and `DrawText`. These
-   are queued, not drawn yet.
-3. `drawOsdEnd` makes the 2D draw engine run the queue into a layer buffer in memory.
-4. `gpiUpdateDisplay` makes the display controller show that buffer from the next frame.
-5. The rear screen shows live view, the c3d layer, then three graphical user interface (GUI) layers on top.
-
-Four rules cover most of it.
-
-1. Every draw call goes between **start** and **end**. Outside that bracket the calls are refused.
-2. You draw into a **buffer of a layer**. Nothing changes on screen until you **update**.
-3. A pixel is a **palette index**, not a colour. The layer's palette turns it into a colour and an opacity.
-4. The engine fills, copies and draws pictures. It has **no diagonal line, curve or circle**. Those are built from
-   dots or short bars.
+Three rules matter throughout. A pixel is a palette number, not a colour. Nothing shows until the display update. The
+engine has no diagonal line, curve or circle, so build those from dots or short bars.
 
 ## 1. Draw batches
 
-A batch starts with `drawOsdStart` and ends with `drawOsdEnd`. In between, each draw call becomes a request in a
-list. `drawOsdEnd` turns the list into engine commands and starts the engine. Then `gpiUpdateDisplay` tells the display
-controller which buffers to show. The switch happens at the next frame, so there is no tearing.
+A batch starts with `drawOsdStart`. The calls inside it queue requests for shapes, pictures or text. At
+`drawOsdEnd`, the drawing library turns the requests into engine commands and starts the 2D engine. Then
+`gpiUpdateDisplay` asks the display task to show the chosen buffers. With display sync enabled, the GUI update
+waits for the next live-view frame. The controller latches the new plane settings at a frame boundary so the
+buffer does not change partway through a scan.
 
-Starting a second batch before the first has ended is refused with a log line ("called twice"). The GUI uses the same
-bracket for its own drawing, so your code should draw from the GUI's own task (for example from a screen's draw
-handler or a GUI timer), not from an interrupt.
+Calls outside a batch are refused, and so is a second start while a batch is open. The GUI draws through the same
+bracket, so draw from the GUI task (a screen's redraw handler or a GUI timer), not from an interrupt.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | start / end | `drawOsdStart` 0x607f6de0 / `drawOsdEnd` 0x607f6e55 | [code] + [emu] |
-| show | `gpiUpdateDisplay` 0x60c9588b; d0 0 shows the current buffer, otherwise it flips | [code] + [emu] |
+| show | `gpiUpdateDisplay` 0x60c9588b; d0 0 selects the current index, nonzero selects index xor 2 | [code] + [emu] |
 | refused outside the bracket | queue 0x60c1db46, error 303 | [code] + [emu] |
 
 *Draw batches in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#the-draw-calls).
 </details>
 
 ## 2. Layers and buffers
 
-The GUI has three 8-bit layers, each 896 × 600 pixels with four buffers. The rear screen shows 720 × 480 of that area.
-The default order puts **layer 2 on top**, then layer 1, then layer 0, and all three above the c3d layer and live view.
+The GUI has three layers, each with four 896 × 600 buffers and one byte per pixel. The rear screen shows a
+720 × 480 window. The default layout puts layer 2 above layer 1 above layer 0, with the live picture below
+them. A screen with a c3d wheel puts it on the second image plane, beneath the GUI overlays in the tested layout.
 
-- **Layer 1** holds most of the GUI: icons, menus, the shooting info.
-- **Layer 0** holds dimming boxes and is empty on many screens.
-- **Layer 2** is empty on the shooting screen. It is the natural place for your own overlay. You can clear it freely
-  without touching the GUI's drawing.
+- **Layer 1** carries most of the icons, menus and shooting information.
+- **Layer 0** carries dimming boxes and can be empty.
+- **Layer 2** is empty on the emulated shooting screen, which makes it a place to try an overlay there. Check who
+  owns it on the screen you are drawing into before clearing it.
 
-Each call takes a "vinfo", the address of a small record describing one buffer of one layer. Pass the record for the
-buffer you want to draw in. Six order codes swap the layers around if you need one in front of another.
+Each draw call takes a **vinfo**, a record that describes the destination buffer's address, format and dimensions.
+Select the record for the buffer you intend to change. Six order codes restack the GUI layers. The camera has confirmed
+only the default order and the GUI over the wheel. The other five orders have been drawn only in the emulator.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
-| buffer records, 16 bytes {address, plane, 896, 600} | layer 0: 0x621d9674 + 16 × buffer; layer 1: 0x621d96b4 + 16 × buffer; layer 2: 0x621d9634 + 16 × buffer | [code] + [emu] |
+| buffer records, 16 bytes {address, format, …, width 896 at +8, height 600 at +10} | layer 0: 0x621d9674 + 16 × buffer; layer 1: 0x621d96b4 + 16 × buffer; layer 2: 0x621d9634 + 16 × buffer | [code] + [emu] |
 | layer order | `GPISetOsdOrder` 0x60c95b1b, codes 0-5; default 3 (2 over 1 over 0) | [code] + [emu], code 3 [camera] |
 
 *Layers and buffers in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#the-three-gui-layers).
 </details>
 
 ## 3. Colours and transparency
 
-Each layer has a palette of 128 entries. An entry holds a colour (as YCbCr) and an opacity from 0 (invisible) to 31
-(solid). Entry 127 is transparent in every layer, so drawing with 127 erases.
+The low seven bits of each byte select one of 128 palette entries. An entry holds brightness and colour (YCbCr)
+and an opacity from 0 (invisible) to 31 (solid). Drawing with entry 127 clears the overlay pixels to transparent.
 
 Opacity blends a layer with the layers under it, not with what you drew earlier on the same layer. A half see-through
 box drawn over another box on the same layer replaces those pixels.
 
-The GUI loads a fresh palette for each kind of screen (shooting, menus, playback, Super Control Panel), so a colour
-that is white on one screen can be something else on another. You can set your own entries with `GPISetPalette`. Pick
-entries the current screen does not use. On the shooting screen, setting layer 1's entries 120 to 126 also recoloured the
-AF frame and the grid lines, because they use those entries. Layer 0 accepts only its first 32 entries, layer 2 its
-first 64, and layer 1 all of them.
+The GUI loads a fresh palette for each kind of screen (shooting, menus, playback, Super Control Panel), so a colour that
+is white on one screen can be something else on another. You can set your own entries with `GPISetPalette`. Pick entries
+the current screen does not use. On the shooting screen, setting layer 1's entries 120 to 126 also recoloured the AF
+frame and the grid lines, because they use those entries. `GPISetPalette` accepts only the first 32 entries on layer 0
+and the first 64 on layer 2. On layer 1 it accepts all 128. A palette change reaches the controller on the next display
+update.
 
 <details><summary>Where in the firmware</summary>
 
@@ -107,6 +103,7 @@ first 64, and layer 1 all of them.
 
 *Palette calls in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#colours-and-transparency).
 </details>
 
 ## 4. Shapes
@@ -115,15 +112,14 @@ first 64, and layer 1 all of them.
 - **Line.** `gpiDrawOsdLine` takes the same arguments and also fills a box. A horizontal line is a box one pixel high.
 - **Dot.** `gpiDrawOsdDot` sets one pixel.
 - **Curves and circles.** Compute the points yourself and draw dots, or short bars for thick lines. A sine curve of
-  150 dots drew cleanly. For smooth, antialiased round shapes the c3d GPU is the better tool (see
-  [Drawing to the screen](drawing-to-the-screen.md) section 5). The GPU reference has a how-to for your own drawing
-  in a free draw kind. TG gives a 480 × 480 surface shown at 638 × 480 from x = 160 under the GUI layers
-  ([c3d GPU](../hardware/c3d-gpu.md) section 9).
+  150 dots drew cleanly in the emulator. For smooth edges, the c3d vector path is a separate option. Its renderer
+  draws into a surface owned by the c3d execution task. See [Using the vector GPU](vector-gpu.md).
 - **Copy.** `gpiDrawOsdBlockCopy` copies an area from one buffer to another, which is how you save and restore what was
   under something you draw.
 
-Coordinates are in the 896 × 600 layer. A shape must fit inside 800 × 1200 after the GUI's draw offset is added, or
-the call does nothing.
+The 896 × 600 buffer size describes storage. The GUI checks shapes against its 800 × 1200 drawing canvas, which
+spans two buffers. After adding the draw offset, the right and bottom edges must satisfy `x + width ≤ 800` and
+`y + height ≤ 1200`. Keep the shape within the visible window if you want the whole thing on screen.
 
 <details><summary>Where in the firmware</summary>
 
@@ -136,63 +132,65 @@ the call does nothing.
 
 *The shape calls and their arguments. All [code] + [emu].*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#the-draw-calls).
 </details>
 
 ## 5. Pictures
 
-Every icon on the camera's screens is a stored picture, and there are about 8,000 of them. You draw one with
+The camera has about 8,000 stored pictures, including screen icons. You draw one with
 `gpiDrawBitmap`, at any position on a layer.
 
-To find a picture, look up its number in the picture table. That gives you a 24-byte header. The draw call wants the
-address just after the header, where the compressed pixels start. You don't pass a size, because the picture data
-carries its own.
+To find a picture, start from the stored table base and look up the slot at base + 4 × picture number. The
+slot holds a pointer to the 24-byte picture header. Pass header + 24 to the draw call. That points at the picture
+stream, which starts with its own dimensions.
 
 You can also pass a colour table, which swaps each of the picture's colours for a palette entry you choose. Mapping
-every colour to white turned the "640" icon into a white silhouette. This is how the camera uses one icon for its
-normal, highlighted and greyed-out states.
+every colour to white makes a silhouette. Remapping lets the GUI reuse an icon for its normal, selected and disabled
+appearances.
 
-Pictures are stored in one of two compressed formats. Both start with a small header that gives the width, the height
-and the format.
+Pictures are stored in one of two compressed formats. Both start with a four-byte stream header. It stores height minus
+one and width minus one in 12 bits each, followed by the format byte.
 
 - **4 bit** (format 0x0a). Each byte is one run of pixels. The top four bits pick one of 16 colours, and the bottom
-  four give the length of the run, from 1 to 16 pixels. A run never crosses the end of a row. Large plain shapes,
-  such as the grid behind the tone curve, use this format because long runs pack well.
+  four give the run length minus one. Add one to this low nibble to get 1 to 16 pixels. A run never crosses the end of
+  a row. Large plain shapes, such as the grid behind the tone curve, use this format because long runs pack well.
 - **12 bit** (format 0x0b). Small tokens are packed five to a 64-bit word. Detailed icons, such as the "640" icon,
   use this format.
 
 The colour table is optional. The tone-curve grid is drawn without one, so its colour numbers 0 to 15 go straight
 into the layer and pick the layer's first 16 palette entries.
 
-To make your own 4-bit picture, cut each row into runs of at most 16 pixels and write one byte per run. Put the
-4-byte format header in front of the runs, and the 24-byte picture header in front of that. The picture can live at
-any address. Section 3b of [Drawing on the GUI layers](../hardware/osd-drawing.md) has the details.
+To make your own 4-bit picture, cut each row into runs of at most 16 pixels, one byte per run, then put the four-byte
+stream header and the 24-byte picture header in front. Nobody has drawn a picture made this way yet, in the emulator or
+on the camera. [Drawing on the GUI layers](../hardware/osd-drawing.md) has the details.
 
-The standard om-emu skips 4-bit pictures that arrive without a colour table. Our om-emu patch 0004 draws them, and
-the tone-curve grid then looks as it does on the camera. We haven't yet drawn a 4-bit picture of our own.
+Stock om-emu skips 4-bit pictures that arrive without a colour table. The patched model draws the stock grid.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | `gpiDrawBitmap` | 0x60c95576: d0 x, d1 y, a0 vinfo, a1 header + 24; stack: 0, 0, 0, colour table or 0, layer | [code] + [emu] |
-| picture table | word at 0x61eb7628, + 4 × number = the header's address (lookup 0x60c934bb) | [code] + [emu] |
+| picture table | table base stored at 0x61eb7628; slot at base + 4 × number holds the header pointer (lookup 0x60c934bb) | [code] + [emu] |
 
 *Picture calls in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#pictures).
 </details>
 
 ## 6. Text
 
 `DrawText` is the function the menus use. It takes a style (colour, edge colour, alignment), a string in UTF-16 and a
 box, and draws the string in the camera's own antialiased font. Given the GUI's menu text context, it draws on
-layer 2. Four lines of our own text drew on the shooting screen this way.
+layer 2. Four lines of custom text drew on the emulated shooting screen this way.
 
 Two things to know. The font's edges use a run of palette entries next to the colour you choose, so on layer 2 some
-colours come out with odd fringes. Colour 5 drew clean. And the English font has no accented letters or arrows (Ä, ß
-and → did not draw). Text in other scripts needs the matching language font loaded.
+colours come out with odd fringes. Colour 5 drew with clean edges in that setup. The tested accented characters and
+arrow (Ä, ß and →) did not draw with the loaded English font. Text in other scripts needs the matching language font
+loaded.
 
-Under `DrawText`, each character is rendered into a glyph cache and drawn with `gpiDrawCharactor`, one call per
-character. Use `DrawText`. The per-character call needs a cached glyph.
+Under `DrawText`, each character’s drawn shape, or glyph, goes into a cache and is drawn with `gpiDrawCharactor`, one
+call per character. Use `DrawText`. The per-character call needs a cached glyph.
 
 <details><summary>Where in the firmware</summary>
 
@@ -205,16 +203,20 @@ character. Use `DrawText`. The per-character call needs a cached glyph.
 
 *Text calls in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#text).
 </details>
 
 ## 7. Animation
 
-Animation is double buffering. Draw the next frame into a buffer that is not on screen, update to show it, and use the
-other buffer for the frame after. To move something, erase it in its old place (draw colour 127 there, or copy back
-what was under it) and draw it in the new place. A box moving along a sine path in twelve steps ran smoothly this way.
+For animation, draw the next frame into a buffer that is off screen, then ask the display task to show it. When
+reusing a buffer, erase the shape at its old position in that buffer with entry 127 or copy back the saved
+background. Drawing and showing alternate buffers is called **double buffering**.
 
-The flip happens at the next display frame, so you cannot go faster than the screen (60 frames a second on the rear
-screen). A GUI timer is the right clock for it. The looks editors used one for a live histogram.
+On the emulated shooting screen, the current buffer index is 0 and its partner is 2. The flip selects the
+partner by applying `index xor 2`. The update switches all three GUI layers together, so check that each layer's
+paired buffers hold the intended content before flipping. With display sync enabled, the update waits for the
+next live-view frame. A GUI timer can schedule redraws. The rate the drawing path can sustain on the camera is
+still open.
 
 <details><summary>Where in the firmware</summary>
 
@@ -226,6 +228,7 @@ screen). A GUI timer is the right clock for it. The looks editors used one for a
 
 *Animation in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#showing-it-double-buffering-and-animation).
 </details>
 
 ## 8. Touch and buttons
@@ -236,7 +239,7 @@ screen pixels (720 × 480).
 
 The GUI then looks the point up in the current screen's list of touch areas. An area is a rectangle with an action
 number. When the point is inside it, the GUI sends that action on. Posting a touch at the Wi-Fi icon in the emulator
-lit the icon's box, exactly as a finger does.
+lit the icon's box.
 
 A button of your own is a box and a label on layer 2, and either an area in your screen's list (the GUI
 does the hit test) or your own handler for the touch message that checks the point against the box. Keys and dials
@@ -253,13 +256,13 @@ arrive as control events in the same way (UP, DOWN, the two dials, OK).
 
 *Touch and key input in the firmware.*
 
+Sources: [OSD drawing](../hardware/osd-drawing.md#input).
 </details>
 
 ## 9. Emulator testing
 
-om-emu can call any firmware function on a running emulated camera and take a screenshot afterwards. Our small Python
-driver wraps the calls above (`start`, `rect`, `dot`, `bitmap`, `text`, `touch`, `update`), so a test is a few lines that
-open a batch, draw, end, update and take a screenshot. The driver is in these notes' `tools/osdlab/` folder.
+om-emu can call the firmware's drawing functions and capture the resulting screen. Our small Python driver for om-emu
+opens a batch, submits the drawing, ends the batch and updates the display before taking a screenshot.
 
 <p class="shot">
 <a href="../images/own-2d-overlay.webp"><img src="../images/own-2d-overlay.webp" alt="Our own overlay on the shooting screen" width="480"></a>
@@ -267,44 +270,48 @@ open a batch, draw, end, update and take a screenshot. The driver is in these no
 
 *An overlay drawn with the camera's own GUI calls: a text box, a tone curve, a histogram and a dial. Emulator screenshot.*
 
-The emulator also runs the stock c3d vector layer under the GUI layers. The Color Creator wheel draws and redraws
-on each key, so a c3d drawing can be checked the same way (see
-[graphics pipeline](../hardware/graphics-pipeline.md) section 6a).
+Stock om-emu leaves the E-M5 III's live view and image planes out of its compositor. A patched compositor can show IMG2,
+and a JavaScript OpenVG stand-in lets Color Creator redraw its wheel or run a custom renderer. A separate mode captures
+native commands without rendering them on a GPU. See [Graphics
+pipeline](../hardware/graphics-pipeline.md#showing-the-c3d-layer-in-om-emu).
 
-The emulator does not tell you how long the engine takes on the real chip, or whether a hook that draws
-from your own code is safe on the camera. Both need a camera run.
+A screenshot shows what the emulator drew. Engine timing and how an overlay shares the real camera's redraw path still
+need camera checks. The picture widgets in the profile editors, by contrast, have run on the camera ([Drawing to the
+screen](drawing-to-the-screen.md#8-example-the-profile-editors)).
 
 ## 10. Limits
 
-- Three GUI layers, four buffers each, 8 bits per pixel, 128 palette entries per layer (fewer settable on layers 0
-  and 2).
+- Three GUI layers, four buffers each, 8-bit storage and 7-bit palette indices. Layers 0 and 2 accept fewer custom
+  palette entries.
 - No diagonal, curve or circle primitive.
 - No blending inside a layer.
 - Palettes change with the screen, so your colours can change under you.
 - Text only in the loaded language font.
 - Updates at most once per display frame.
 - Drawing done once is not kept. When the screen redraws itself (on a timer, a key or a status change), its next
-  update replaces your drawing, sometimes within 100 ms. Draw from the screen's own redraw path, or draw again after
-  each GUI update.
+  update replaces your drawing. In one emulator test, a panel on the profile editor was gone 300 ms later. Draw from
+  the screen's own redraw path, or draw again after each GUI update.
 
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 
-| step | E-M5 III 1.7 | OM-5 1.2 | OM-5 II 1.1 | OM-1 1.9 | E-M5 II 4.1 | PEN-F 4.1 | E-M5 (Mark I) 2.3 |
+| step | E-M5 III 1.7 | OM-5 1.2 | OM-5 II 1.1 | OM-1 1.9 | E-M5 II 4.1 | PEN-F | E-M5 (Mark I) 2.3 |
 |---|---|---|---|---|---|---|---|
-| boxes on all three layers | confirmed | confirmed (rect 0x60d52e49) | confirmed (rect 0x60d54d22) | layer 0 only seen | confirmed (rect 0x60baf748) | confirmed (rect 0x60bccf1b) | not in the emulator |
-| start / end bracket | confirmed | confirmed | confirmed | confirmed | confirmed | confirmed | names present |
-| update call | confirmed | confirmed | confirmed | confirmed | different: draws straight into the shown buffer | different, as the E-M5 II | not checked |
-| pictures, text, touch | confirmed | not checked | not checked | not checked | not checked | not checked | not checked |
+| boxes | 3 layers drawn | 3 layers drawn (rect 0x60d52e49) | 3 layers drawn (rect 0x60d54d22) | layer 0 seen | 3 layers drawn (rect 0x60baf748) | 3 layers drawn (rect 0x60bccf1b) | emulator unavailable |
+| start / end bracket | used for drawing | used for drawing | used for drawing | used for drawing | used for drawing | used for drawing | names found in firmware |
+| update call | used for drawing | used for drawing | used for drawing | used for drawing | draw into the shown buffer | draw into the shown buffer | not checked |
+| pictures, text, touch | exercised in om-emu | not checked | not checked | not checked | not checked | not checked | not checked |
 
-*Each step checked on other bodies.*
+*Drawing and display checks in om-emu, with firmware name checks identified separately.*
+
+Sources: [OSD drawing on other cameras](../hardware/osd-drawing.md#other-cameras).
 
 ## Credits
 
-The emulator is om-emu, by the om-emu contributors (MIT licence). Its notes on the OM-1's text, touch and display paths gave us the names and
-the shape of the text and touch calls, which we then found on the E-M5 III. The picture format and the palette
-lessons come from our looks editor work.
+The emulator is om-emu, by the om-emu contributors (MIT licence). Its notes on the OM-1's text, touch and display paths
+gave us the names and the shape of the text and touch calls, which we then found on the E-M5 III. The picture format and
+the palette lessons come from our looks editor work.
 
 ## Further reading
 

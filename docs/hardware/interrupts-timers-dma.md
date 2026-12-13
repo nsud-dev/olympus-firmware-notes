@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Each of the main chip's three MN103 cores has its own interrupt controller, one timer block gives each of them a regular
 heartbeat, probably every 1 ms, and each block that moves a lot of data has its own copy engine (DMA). Anyone who hooks

@@ -1,4 +1,4 @@
-# Boot, a walk-through
+# Boot
 
 <!-- house style -->
 
@@ -9,20 +9,20 @@
 - The main program runs from RAM, but only a small always-ready part is copied there before the operating system starts.
 - The other ten sections load in the background, and code that needs a section waits for its ready bit.
 - A patch that jumps into a section before it is loaded fails now and then, which is why our hooks carry a boot guard.
-- The card updater starts only near the end of the boot, so a build that can't boot that far can't be fixed from the card.
+- The main program's card updater starts late. A separate updater in the boot-area loader can run without the main program
+  when the boot area is intact and OK is held at power-on.
 
-This guide follows the main program from the moment it gets control until the camera is up. The way this camera boots is
-the main reason a patch can work most of the time and still fail now and then.
+The boot-area loader hands control to the main program, which starts the camera in stages while the rest of itself is
+still loading. That is the main reason a patch can work most of the time and still fail now and then.
 
-The early part (first instructions, copies, first tasks, section loading) is mapped from the code. What runs before
-the main program, and the last stretch up to the first live-view frame, are not.
+The loader in the boot area and the main program's start-up are mapped from the code, up to the end of section loading.
+The path from the late start-up stages to the first live-view frame is still untraced.
 
 ## Overview
 
-The main program (block 0 of the firmware file, about 24 MB) runs from RAM, not from flash. But it is not copied into
-RAM all at once. The boot code copies a small part straight away, starts the operating system from that part, and
-leaves the rest to a loader task that brings it in as ten **sections** while the camera is already starting up.
-Every later stage waits for the sections it needs.
+The main program (block 0 of the firmware file, about 24 MB) runs from RAM. The boot code copies a small part from flash
+and starts the operating system from it. A loader task brings in the rest as ten **sections** while the camera starts
+up. Each later stage waits for the sections it needs.
 
 ```mermaid
 flowchart TD
@@ -40,8 +40,8 @@ flowchart TD
 *Boot runs in two tracks. Solid arrows show start-up order, the dotted arrow shows waiting. The loader tasks have a bold outline.*
 
 Stage 0 starts the drivers, the watchdog, power control, the battery check and the buttons. Stages 2 to 5 start the
-sequencer and exposure tasks after section 2, and focus, recording and USB after section 4. The card updater becomes
-available after section 10.
+sequencer and exposure tasks after section 2, and focus, recording and USB after section 4. The main program's card
+updater becomes available after section 10.
 
 ## 1. Before the main program
 
@@ -105,7 +105,7 @@ Source: [what the boot stub does](../firmware/boot-and-sections.md#boot-stub).
 The boot stub copies everything that every later step depends on from flash into RAM, then starts the operating
 system. It runs four steps.
 
-1. **Memory and clock set-up**, by writing hardware registers.
+1. **Debug serial port set-up**, by writing hardware registers.
 2. **The copy.** Six blocks go from flash to RAM:
    - the **always-ready code**, 642 KB, which holds the operating system, the section loader, the interrupt handlers
      and the start-up stages
@@ -184,8 +184,8 @@ on CPU2 ([CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up)). Earlier notes gave
 cache for it, and then sets the section's **ready bit**. Code that needs a section waits on that bit.
 
 While a section is still loading, the loader also programs a hardware access monitor over the address range of the
-sections not yet loaded, and turns it off after the last one. What exactly it traps isn't known, but it is one more
-reason never to touch a later section before it is ready.
+sections not yet loaded. After the last section, the monitor's driver loads a permanent guard table for the address
+ranges that hold no memory or device. The monitor is one more reason never to use a later section before it is ready.
 
 Each section ends in a stretch of unused space, filled with `0xff` bytes, up to the next one. That slack is where our own code goes:
 raising a section's end value in the loader table makes the loader copy our code along with the section.
@@ -198,7 +198,7 @@ raising a section's end value in the loader table makes the loader copy our code
 | loader task | entry 0x60045513 (tags `M_0`, `M_e`, `M_*`) | [code] |
 | ready / loaded bits | 0xa26565c0 / 0xa26565c4; section n is bit n-1 | [code] |
 | wait for a section / test it | 0x60045eb3(n) / 0x60045d92(n) | [code] |
-| access monitor | 0x99700040.., driver 0x60065a6a, built at 0x60045f0c..0x60045f40, off at 0x60065f63 | [code] |
+| access monitor | 0x99700040.., driver 0x60065a6a, built at 0x60045f0c..0x60045f40, permanent table loaded via 0x60065f63 | [code] |
 | section ranges | table on the reference page | [code] |
 
 *The section loader, its ready bits and the access monitor.*
@@ -220,7 +220,8 @@ the tasks whose code lives there.
 5. Sections 7 to 10.
 
 The "user start" steps (USRSTART2 to USRSTART5) run along the way. The card updater's server task starts in USRSTART5,
-after all ten sections are ready, so updating from the card needs almost the whole boot.
+after all ten sections are ready, so the main program's updater needs almost the whole boot. The boot-area updater,
+described under [Before the main program](#1-before-the-main-program), starts on its own.
 
 How the camera gets from here to the first live-view frame on the screen is not traced yet.
 
@@ -242,11 +243,11 @@ Sources: [boot order](../firmware/boot-and-sections.md#boot-order-and-why-hooks-
 
 ## 7. Failures
 
-**Racing the loader.** A patch that sits in an early section and jumps into code in a later section can run before
-that code is in RAM. On our Live ND builds this gave intermittent "dead at power-on" and "live view, then reset" failures.
-The stock firmware never does this. The fix is a **boot guard**: a few instructions in the always-ready code that test
-the target section's ready bit and fall back to the original instructions if it isn't set. With guards, ten out of ten
-boots succeeded.
+**Racing the loader.** A patch that sits in an early section and jumps into code in a later section can run before that
+code is in RAM. On our Live ND builds this gave intermittent "dead at power-on" and "live view, then reset" failures. We
+have not seen stock code do this. The fix is a **boot guard**: a few instructions in the always-ready code that test the
+target section's ready bit and fall back to the original instructions if it isn't set. With guards, ten out of ten boots
+succeeded.
 
 **Faults turn into boot loops.** Any fault (a bad address, an illegal instruction) raises a non-maskable interrupt.
 The handler sets the watchdog to one second and spins, so the camera resets about a second later and leaves no trace.
@@ -258,9 +259,10 @@ E-P7 and OM-5 II, and kept restarting them if the change was saved as a setting.
 image.
 
 **Recovery and the boot.** The main program's own card updater starts late, so it can't rescue a build that fails before
-then. Holding OK at power-on runs a second updater in the boot-area loader instead, which needs no main program as long
-as the boot area is intact. We still keep the boot path stock and run a pre-flash check suite on every build
-([recovery](../firmware/recovery.md)).
+then. Holding OK at power-on can run a second updater in the boot-area loader instead, which needs no main program as
+long as the boot area is intact. The loader skips it in some cases, listed in the [recovery
+notes](../firmware/recovery.md#the-boot-area-loader). We still keep the boot path stock and run a pre-flash check suite
+on every build ([recovery](../firmware/recovery.md)).
 
 <details><summary>Where in the firmware</summary>
 

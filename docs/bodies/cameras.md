@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-09.*
+*Last reviewed 2026-12-13.*
 
 *Other camera pages: every page for one camera in [Pages by camera](by-camera.md), which features each body has in [Camera comparison](comparison.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 

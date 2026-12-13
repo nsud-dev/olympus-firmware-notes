@@ -8,17 +8,15 @@
 
 - A shooting sequencer, a state machine of 34 states, runs each shot from half-press to cleanup.
 - After a shot the sequencer goes back to waiting for the full press, so a second shot with the button held half-way doesn't refocus.
-- The exposure lands as a raw frame in the main frame pool, and the image engine develops it as a series of jobs.
+- The exposure lands as a raw frame in the main frame pool, and the fixed-function image pipe develops it.
 - How the exposure state runs inside is the biggest gap in what we know of this path.
 
 You press the shutter button half-way, then fully, and a moment later the photo is on the card. In the stock firmware
 one state machine with 34 states runs that whole shot, from the half-press to the cleanup. The exposure lands as a raw
-frame in the main frame pool, and the image engine develops it in a series of jobs before it is saved. This guide
-follows one photo along that path. How Live ND changes it comes at the end.
+frame in the main frame pool, and the fixed-function image pipe develops it before the camera saves the picture.
 
-The middle of the path, the state machine and the exposure set-up, is well mapped. The two ends are not. Focusing
-details and everything after development are only partly known, and the exposure state itself is the biggest gap.
-Each section ends with a collapsed **Where in the firmware** box holding the addresses and how each fact is known.
+The state machine and the exposure set-up are well mapped, and the JPEG and card-writing paths have a reference page of
+their own. Focusing details, how the exposure state runs inside, and parts of the back end are still open.
 
 ## Roles
 
@@ -28,13 +26,13 @@ Four layers of the main program take part:
   view of shooting, such as "take a picture", "take a continuous burst" or "take a dark frame". The class `CapTak_Take`
   has a method for each kind of shot. It hands a shot to the sequencer by putting a request into the sequencer's
   message queue ([C++ shooting layer](../firmware/cpp-shooting-layer.md)).
-- **The shooting sequencer** (C). A state machine of 34 states that runs one shot from half-press to cleanup. Most of
-  this guide is about it.
+- **The shooting sequencer** (C) runs one shot from half-press to cleanup through a state machine with 34 states.
 - **Recording** (C). Prepares the photo's metadata, drives the image processing and hands the result on.
 - **Files and card** (C). Chooses the folder and file number and writes to the SD card.
 
 Two pieces of hardware are steered along the way. The **sensor** is switched into a different readout mode for each
-phase, and the **image engine** does all the pixel work.
+phase. For an ordinary still, the fixed-function **image pipe** does the pixel work. The programmable image engine is
+not used for a normal photo (section 5).
 
 <details><summary>Where in the firmware</summary>
 
@@ -208,9 +206,9 @@ The raw frame is the sensor's data before any processing: 12 bits per pixel in a
 10 pixels to 16 bytes, 5240 × 3912 pixels read out (the picture is 5184 × 3888), and stored upside down relative to the
 picture.
 
-How StlTake runs internally is the biggest gap in this guide. We have not traced when the shutter is fired, which interrupt reports that
-the frame is in memory, and how it is handed on. The high-speed stream path (StlUhs) is much better mapped, because Live
-ND uses it. It is described in the Live ND section below, but it is a different path from an ordinary single shot.
+Inside StlTake, we have yet to trace when the shutter fires, which interrupt signals that the frame is in memory, and
+how the frame moves to the next stage. The high-speed stream path (StlUhs) is much better mapped, because Live ND uses
+it. It is described in the Live ND section below, but it is a different path from an ordinary single shot.
 
 <details><summary>Where in the firmware</summary>
 
@@ -261,18 +259,19 @@ send_to_development(frame):
 *The development hand-over and the develop request.*
 
 Sources: [image engine](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10),
-[sensor](../hardware/sensor.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot).
+[sensor](../hardware/sensor.md#how-a-raw-frame-is-stored-in-ram-one-main-pool-slot),
+[still develop](../firmware/still-develop.md).
 </details>
 
 ## 6. JPEG and card writing
-
-These steps are mapped in [Still image back end](../firmware/still-backend.md). That page covers the develop
-destinations, the CIC raw block, the EXIF header writer, the DCF and FAT layers and the SD host.
 
 The recording layer hands the finished image to a media layer. A group of modules chooses the DCIM folder and file
 number, and the SD driver writes the card. The JPEG comes out of the same develop request as the thumbnail and the
 preview. The JPEG codec block encodes it with the standard tables, scaled by the quality factor. One function writes
 the EXIF header. The FILECLBK task does the card writes.
+
+[Still image back end](../firmware/still-backend.md) traces the develop destinations, the CIC raw block, the EXIF
+header writer, the DCF and FAT layers and the SD host.
 
 <details><summary>Where in the firmware</summary>
 
@@ -305,7 +304,8 @@ merge them before development. It changes the path in three places.
    frame goes on to development.
 
 The details, and every place where our code joins the native code, are in [Live ND](../features/live-nd.md) and
-[Live ND port layers](../firmware/live-nd-port-layers.md). Guide 9 (planned) will tell that story properly.
+[Live ND port layers](../firmware/live-nd-port-layers.md). [Feature ports](port-anatomy.md) uses Live ND as its worked
+example.
 
 <details><summary>Where in the firmware</summary>
 
@@ -347,4 +347,5 @@ Sources: [shooting sequencer](../firmware/shooting-sequencer.md), [memory map](.
 - [Shooting sequencer](../firmware/shooting-sequencer.md), the detailed reference for this guide.
 - [Still image back end](../firmware/still-backend.md), from development to the card.
 - [C++ shooting layer](../firmware/cpp-shooting-layer.md), the layer that hands shots to the sequencer.
-- [Image engine](../hardware/image-engine.md), the jobs that develop the frame.
+- [Still develop](../firmware/still-develop.md), the fixed-function image pipe and the passes that develop a still.
+- [Image engine](../hardware/image-engine.md), the programmable engine and its jobs.

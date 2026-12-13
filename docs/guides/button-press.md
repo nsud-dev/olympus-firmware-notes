@@ -4,17 +4,17 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [Operating system](operating-system.md) first.*
 
+Half-press the shutter on an E-M5 III and the first code to run is a short interrupt handler. It records the new state
+in the key image and wakes the UI_IN task. UI_IN turns that change into the app event "key 0x100 pressed" and posts it
+to a queue, where the HLS_EVENT task picks it up and hands it to whatever screen is open. The firmware also has a stock
+way to press buttons over Wi-Fi, which we use for testing.
+
 ## Key points
 
-- A key press goes from an interrupt to the UI_IN task, then through the app event queue to the HLS_EVENT task and the application.
+- A press reaches the application through two tasks, UI_IN and HLS_EVENT, joined by the app event queue.
 - The interrupt only records the new key state and wakes UI_IN, which turns every changed bit into an app event.
 - If a full press of the shutter button arrives without a half-press, the decoder sends the half-press first.
 - A stock shell command can press keys over Wi-Fi by setting the same key image the interrupt sets.
-
-This guide follows a button from the moment its contact closes to the moment the camera's application code hears about
-it. On the way the press goes through an interrupt, a key image, a task that decodes the key image into an event and a
-queue that carries the event to the application. The firmware also has a stock way to press buttons over Wi-Fi, which we
-use for testing.
 
 The path up to the application's event queue is traced in the code. What happens after that depends on the screen
 you're on, and the step from "half-press event" to the shooting sequencer is still open.
@@ -68,7 +68,8 @@ the function that was registered for that channel. For the push buttons, that fu
 (called UI_IN). It updates the group's bit image and sets a bit in UI_IN's event flag.
 
 That is all it does. The interrupt doesn't decide what the key means, doesn't log, and doesn't wait for anything. It
-records the new state and wakes the task that will deal with it (see [interrupt context](operating-system.md#5-interrupts)).
+records the new state and wakes the task that will deal with it (see [interrupt
+context](operating-system.md#5-interrupts)).
 
 The analogue keys and the power switch use their own drivers, but they end the same way. A callback updates the
 group's image and sets UI_IN's flag. Registering the power-switch callback takes one of the
@@ -144,8 +145,8 @@ Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-pr
 
 ## 5. The app event queue
 
-Every app event, from keys, dials or elsewhere, goes out through one function. It packs the event into a small
-12-byte message and writes it to the **app event queue**, an operating-system queue. A task called HLS_EVENT reads that queue
+Every app event, from keys, dials or elsewhere, goes out through one function. It packs the event into a small 12-byte
+message and writes it to the **app event queue**, an operating-system queue. A task called HLS_EVENT reads that queue
 and hands each event to the application layer.
 
 From here the meaning depends on what the camera is doing. In a menu, `Up` moves the cursor. In playback, it may step
@@ -179,13 +180,14 @@ Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-pr
 
 ## 6. After a half-press
 
-In shooting mode, the half-press is where [Taking a photo](taking-a-photo.md) begins. The shooting sequencer leaves Idle,
-runs the focus and exposure states, and then waits in **RdyTrig2Wait** for the full press, which moves it on to the
-capture.
+In shooting mode, the half-press is where [Taking a photo](taking-a-photo.md) begins. The shooting sequencer leaves
+Idle, runs the focus and exposure states, and then waits in **RdyTrig2Wait** for the full press, which moves it on to
+the capture.
 
-The route from the generated C++ layer to the sequencer is known for a take-picture request. The C++ code
-calls a C interface, which puts a message into the sequencer's own queue. See [C++ shooting layer](../firmware/cpp-shooting-layer.md).
-Whether the half-press takes the same route, and which component sends it, hasn't been checked yet.
+The route from the generated C++ layer to the sequencer is known for a take-picture request. The C++ code calls a C
+interface, which puts a message into the sequencer's own queue. See [C++ shooting
+layer](../firmware/cpp-shooting-layer.md). Whether the half-press takes the same route, and which component sends it,
+hasn't been checked yet.
 
 <details><summary>Where in the firmware</summary>
 
@@ -227,8 +229,8 @@ Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-pr
 ## Our features
 
 - **Live ND quick tap.** An armed Live ND shot that was released too early hung in the capture-prep state. The release
-  arrived before the "full press seen" event the port expected. The fix handles the release events in that state. Lesson:
-  any feature that hooks the shutter path must handle a press that ends sooner than expected.
+  arrived before the "full press seen" event the port expected. The fix handles the release events in that state.
+  The lesson is that a feature hooking the shutter path must handle a press that ends sooner than expected.
 - **Loading on the first half-press.** The planned looks feature loads its card file on the first half-press after
   power-on, in the HLS_EVENT task's event loop, where blocking on a file is allowed.
 - **Our own settings page** receives the menu key events through the screen's handlers, the same way a stock menu page

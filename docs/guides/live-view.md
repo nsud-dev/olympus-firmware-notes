@@ -4,30 +4,30 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) first.*
 
+Switch on an E-M5 III running firmware 1.7 and the sensor starts sending small raw frames, about 60 a second in our
+measured run, to the movie-recorder task. At the other end, the display driver supplies picture addresses to the display
+controller. The frame notification and display update are traced. The exact hand-off from the image pipe's output to the
+display request is still open.
+
 ## Key points
 
-- In live view the sensor reads out a much smaller raw frame, and the CPU never copies any of its pixels.
-- The image engine turns the raw frame into a display-size picture, and this middle step is the least mapped part of the path.
-- The display controller mixes the picture with three overlay layers that a small 2D engine draws for the menus and icons.
-- The histogram, the highlight and shadow warning and focus peaking are done by the display controller on the displayed picture.
-
-This guide follows one live-view frame. The sensor reads it out, it lands in memory as a small raw frame, the image
-engine turns it into a picture, and the display controller lays the menus and shooting information over it and sends
-it to the rear screen or the viewfinder (EVF). It describes the stock firmware. How our Live ND preview changes the
-path is in its own section at the end.
-
-The two ends are well mapped. They are the raw frame in memory (measured on the camera) and the display side (registers,
-layers, drawing engine). The middle, where the raw frame becomes a picture, is not.
+- In our measured run, live view reached the frame task about 60 times a second, and about 30 times a second during
+  continuous autofocus.
+- The stock preview appears to come from the fixed-function image pipe, not a programmable image-engine job. Our Live
+  ND port adds such a job, which averages raw frames before the image pipe sees them.
+- The display driver sets the addresses for the first image plane. The display controller combines that picture with
+  separate GUI overlays.
+- The final picture writer, the choice of display buffer and the picture stride in each mode are still open.
 
 ## Components
 
 - **The live-view component.** Olympus calls live view the "through image", so this component is named
-  `CapThr_ThroughImage`. It is generated C++. It decides when live view starts, stops, pauses and restarts, for
-  example around a shot or when a menu opens.
-- **The live-view module** (C). It is the movie-recorder task, which runs on the third CPU core (CPU2). Runs once per frame. It takes the new raw frame, starts its processing, and does the
-  per-frame bookkeeping.
-- **The image engine.** Turns the raw frame into a picture (YC, the brightness-and-colour format displays use) at
-  display size. The CPU never touches the pixels.
+  `CapThr_ThroughImage`. It is generated C++. It manages live-view start, stop and pause. The exact triggers and their
+  hand-off to the frame task are still open.
+- **The live-view module** (C). It is the movie-recorder task, which runs on the third CPU core (CPU2). It waits for a
+  frame-ready flag, then processes or releases the frame according to the task state.
+- **The image pipe.** Fixed-function imaging hardware processes raw pixels for the preview. The display path takes
+  a YC picture with separate brightness and colour addresses.
 - **The display driver** (C, always loaded early). Tells the display controller where the newest picture is.
 - **The GUI.** Draws menus, icons and shooting information into overlay layers, using a separate 2D drawing engine.
 - **The display controller** (VSC). Mixes the picture and the overlay layers and drives the screen, the EVF or HDMI.
@@ -51,27 +51,23 @@ Sources: [OS and framework](../firmware/os-and-framework.md#source-file-and-modu
 
 ## 1. The sensor in live-view mode
 
-In live view the sensor doesn't read out every pixel. It runs a mode that reads a much smaller frame (see the next
-section), which lets it run fast. The request that switches it on asks for 120 frames a second. The live-view module
-then runs every 16.7 ms, 60 times a second, and the screen follows it.
+When live view starts, the firmware asks the sensor for its live-view mode at 120 frames a second. The movie-recorder
+task received frames about 16.7 ms apart, or about 60 a second. Each autofocus press in the request log asked for
+live-view mode again, then for a separate focusing mode at 30 or 60 frames a second. During the measured C-AF run,
+frames reached the task about 33 ms apart. The screen's own refresh rate was not measured.
 
-Focusing shows the same ratio. Its request asks for 60 frames a second and the module runs 30 times a second. So in
-both modes the module runs at half the requested rate. The code between the sensor driver and the module drops no
-frames. Each new frame sets one flag on the live-view task and every flag is processed. So the halving happens in the
-sensor driver or the sensor itself. Either the driver reports every second frame, or the requested rate is not the
-sensor's frame rate. A built-in diagnostic command prints the sensor's line and frame timing. Read on the camera, it
-shows the sensor really running at the requested rate. The reason is the exposure. In dim light the camera's
-live-view exposure rules choose a shutter time longer than one frame, down to 1/32 s. The sensor then needs two frame
-periods for each picture, so the driver reports one picture every second frame. Nothing is lost. A hidden setting
-from newer bodies, the live-view frame rate "High", keeps the shutter at 1/128 s or faster and raises the gain
-instead. The OM-1 and OM-3 have it in their menus. The E-M5 III firmware still carries it with no menu (same code in
-OM-5 / OM-5 II, desk check). With it set, live view should keep the full rate in dim light. That isn't checked on the
-camera yet.
+The sensor driver raises a frame event. A capture callback fills a frame record and signals the movie-recorder task on
+CPU2. The task handles that signal as its frame event. The interrupt that makes the driver raise the event is still
+open. The traced path has no every-other-frame skip after the driver raises the event.
 
-Each autofocus press sends two requests. The first asks for the live-view mode again, the second for a separate
-focusing mode at 30 or 60 frames a second. While focusing, frames reach the live-view module about 33 ms apart, so live view slows to about 30
-frames a second. Why focusing needs its own mode, and what that mode reads differently, isn't traced yet. When focusing ends, the
-sensor goes back to the live-view mode.
+In both cases the task ran at half the requested rate. Our reading of the exposure tables and sensor driver gives a
+likely reason. In dim light the live-view exposure can be longer than one sensor frame, and the driver then reports one
+picture every second frame. A sensor-timing readout, taken using XF2 test firmware, showed the sensor at the requested
+rate in one focusing mode. A High frame-rate setting picks tables that stop at 1/128 s. Whether it restores the full
+rate still needs a camera check.
+
+The sensor returns to live-view mode when focusing ends. Why autofocus requests its own mode and what changes in
+its readout remain open.
 
 <details><summary>Where in the firmware</summary>
 
@@ -86,24 +82,20 @@ sensor goes back to the live-view mode.
 | sensor timing registers | VD cycle 0x9b00008c, HD cycle 0x9b000094 (printed by shell `cam cycle`) | [code] |
 | frame counters | shell `cam dbginfo` (`ext tg`, `read img`) | [code] |
 
-*Sensor modes and frame timing in live view, measured on our E-M5 III.*
+*Sensor requests and task cadence measured on the camera, with the frame-event path read in firmware.*
 
 Sources: [sensor](../hardware/sensor.md#sensor-mode-requests), [Live ND](../features/live-nd.md).
 </details>
 
 ## 2. The raw frame in memory
 
-Each frame is put in a **live-view raw pool** of four buffers of about 16 MB. Normal live view uses the first two in
-turn, one being filled while the other is processed.
+The measured live-view frames alternated between the first two slots of a four-buffer raw pool. The frame record carries
+the handle for the slot. Reading the bytes on the camera, we take each frame to be 1456 × 1088 pixels at 9 bits per
+pixel, packed 14 pixels into 16 bytes. That matches the OM-5's preview settings and the crop table's 1456 × 1088 to
+1440 × 1080 entry. A full still frame is 5240 × 3912 pixels at 12 bits.
 
-The frame is much smaller than a full photo: **1456 × 1088 pixels**, 9 bits per pixel, packed 14 pixels to 16 bytes,
-against 5240 × 3912 at 12 bits for a still. The bytes were read on the camera directly from the buffer. The geometry
-comes from two further facts. The image engine accepts the frame only when told 1456 × 1088, the same numbers the OM-5
-uses. The pipeline's crop table lists live view as 1456 × 1088 cut to 1440 × 1080.
-
-A second, similar pool exists, and we once suspected continuous autofocus (C-AF) used it. That isn't proven. Our Live ND
-preview drew white lines during C-AF, and the fix that removed them was to skip the frames taken in the focusing mode.
-So the problem was the different sensor mode, not a different buffer, and what uses the second pool is still open.
+A second raw pool exists, and we have not found what uses it. In our Live ND port, white lines appeared during C-AF and
+went away when the port skipped frames taken in the focusing mode. Which buffer those frames use is still open.
 
 <details><summary>Where in the firmware</summary>
 
@@ -123,53 +115,55 @@ Sources: [Live ND](../features/live-nd.md) (live-view raw frame format, 2026-11-
 
 ## 3. From raw frame to picture
 
-The per-frame routine takes the frame record (a 1 KB structure per frame), hands the raw frame on for processing, and
-updates exposure, white balance and the other per-frame values. The image engine then demosaics the raw frame (turns
-the colour mosaic into full-colour pixels), applies the picture mode and gamma, and scales the result to the size of
-the display.
+The movie-recorder task passes the frame record to the live-view processing routine and updates per-frame values such as
+exposure and white balance. The stock preview path appears to use the fixed-function image pipe. A trace of the matching
+builder in the OM-5 II firmware found no programmable image-engine submission for the conversion. Autofocus has separate
+engine jobs.
 
-This is the least mapped part of the path. The per-frame routine is known and hooked on the camera. No image-engine
-program does the conversion. The live-view builder drives the camera's fixed-function image pipeline instead. Where
-the finished display-size picture is written, and its stride, are not traced. The frame records hold only display sizes: 720 × 480 and 360 × 240 for the rear screen, 640 × 480 and
-720 × 404 for others.
+The frame routine and the display-request builders are known. Between them, the processing order, which hardware writes
+the final YC picture, which buffer it uses in each mode and its row stride are still open. The frame records hold only
+display sizes (720 × 480, 360 × 240, 640 × 480 and 720 × 404).
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | frame records | 1032 bytes each at 0xa26591f4; index words 0xa26591a6..ac | [code] |
-| frame routine hand-on | `mov a2,a0 ; call 0x6034cd4e` at 0x6034931b (a2 = frame record) | [code] |
+| frame routine hand-on | 0x6034931b passes the frame record to 0x6034cd4e | [code] |
 | display sizes in records | 720×480, 360×240, 640×480, 720×404 | [camera] |
 | live-view exposure output | AE 0x6041e1ce, copied to the output record at 0x60427c71 | [code] |
-| which engine job converts the frame | none: fixed-function pipeline (see compute budget) | [code] |
+| stock picture conversion | fixed-function image pipe (OM-5 II builder trace) | [code] (OM-5 II), [inferred] (E-M5 III) |
 
 *The frame records and the per-frame hand-on.*
 
-Source: [Live ND](../features/live-nd.md) (E-M5 preview hook point, 2026-11-12).
+Sources: [Live ND](../features/live-nd.md) (E-M5 preview hook point, 2026-11-12),
+[image engine](../hardware/image-engine.md).
 </details>
 
 ## 4. The picture on screen
 
-The finished picture is never copied by the CPU. On each frame the display driver writes the picture's address into
-the display controller's first image plane, and keeps a copy of that address in RAM. That RAM word is the simplest
-way for other code to find "the current live-view frame".
+The live-view builders prepare a display request and send it across cores. The display driver handles the request once
+per active display. It takes the picture base from the request, applies the crop offset and updates the brightness and
+colour addresses of the controller's first image plane. It also records those addresses in RAM. No pixels are copied in
+this step. Because of the crop offset, the saved addresses point at the displayed window, which need not be the start of
+the buffer.
 
-The display controller has two channels. Channel 0 drives either the rear screen or the EVF (one at a time), and
-channel 1 drives HDMI. Each channel has six planes. Three are image planes, of which live view uses the first, and
-three are overlay planes for the GUI. Register changes are latched and take effect at the next frame boundary, so the picture and its settings change
-between frames, not halfway through one.
+The display controller has two channels. Channel 0 serves the rear screen or the viewfinder, and channel 1 serves
+HDMI. Each channel has three image planes and three GUI overlay planes. Plane changes are latched at a frame boundary.
+How the eye sensor switches channel 0 between the rear screen and the viewfinder is still open.
 
-Some features that look like software are done by the display controller. The **histogram**, the **highlight
-and shadow warning** and **focus peaking** all work on the picture as it is displayed. That's why they reflect the
-picture mode and gamma rather than the raw data.
+The controller also supplies hardware for histogram, highlight and shadow warnings, and focus peaking. These act on
+the display side of the image path. Which histogram element the live-view GUI uses and which routine writes the
+peaking controls remain open.
 
-One lesson came from our own probe. Reading the frame's pixels from inside the display update reset the camera within a
-second. Code that needs pixels reads them elsewhere.
+One of our probe builds hooked the display update to read pixels, and the camera reset about a second after the hook was
+armed. We suspect the pixel reads or the hook's extra calls, but have not proven which.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
+| display request | builders 0x6033f098, 0x6033f8cc and 0x6033fc6b use 0x603404ed and send via 0x60181117 | [code] |
 | set the image plane | `display_vscdrv_update_set_through_addr` 0x60194e50: Y address → 0x9c000038 + ch×0x4000, C → +0x3c | [code] |
 | "current frame" pointer | RAM 0xa26538c4 + ch×0xe28 (C address in the next word) | [code] |
 | channel selector | 0x6004404f; active displays word 0xa2653720 (bit 0 screen, bit 1 EVF) | [code] |
@@ -186,17 +180,15 @@ Sources: [display](../hardware/display.md#display-controller-vsc),
 
 ## 5. The overlays
 
-Menus, icons and the shooting information are drawn by the GUI, but not pixel by pixel. The GUI builds a list of
-drawing commands (fill a rectangle, copy a block, draw a bitmap such as a glyph or an icon) and hands the list to a
-small hardware 2D engine, which writes into three overlay layers in memory. A redraw of a menu page is about 140
-commands. There is no line command, so lines are drawn as thin rectangles.
+The GUI queues rectangles, block copies and bitmaps such as glyphs and icons. The hardware 2D engine runs the list and
+writes into overlay buffers in memory. A menu redraw in the emulator took about 140 commands. The engine has no line
+command, so straight lines are drawn as thin rectangles. How the GUI draws diagonal lines is still open.
 
 Each overlay pixel is a 7-bit colour number looked up in a palette, and colour 127 means transparent, so the live
 picture shows through. The three layers are stacked in a fixed order on top of the picture.
 
-The overlays are tied to the live picture's timing. When the GUI asks for its changes to be shown, the commit waits
-for the next live-view frame. On the rear screen the overlay is shown at 1:1, cropped to a 720 × 480 window. On the
-EVF it is drawn at 640 × 480 and scaled up to the 1024 × 768 panel area.
+With display sync enabled, the GUI update waits for the next live-view frame. The recorded emulator layouts show
+a 720 × 480 rear-screen window at 1:1 and a 640 × 480 viewfinder overlay scaled to 1024 × 768.
 
 <p class="shot">
 <a href="../images/shooting-screen.webp"><img src="../images/shooting-screen.webp" alt="The shooting screen" width="480"></a>
@@ -216,25 +208,20 @@ EVF it is drawn at 640 × 480 and scaled up to the 1024 × 768 panel area.
 
 *The 2D engine, the overlay layers and their palette.*
 
-Source: [graphics pipeline](../hardware/graphics-pipeline.md#osd-drawing-engine).
+Sources: [graphics pipeline](../hardware/graphics-pipeline.md#osd-drawing-engine),
+[OSD drawing](../hardware/osd-drawing.md).
 </details>
 
 ## Live ND changes
 
-On the OM-5, Live ND shows a preview of the long exposure in live view. Each new frame is averaged with the recent
-ones, so the screen shows what the finished photo will look like. Our port adds the same preview to the E-M5 III.
+On the OM-5, the Live ND preview averages recent raw frames before normal picture processing. The E-M5 III test
+port hooks the corresponding point in the frame task. The hook runs programmable image-engine job 12 to update
+a running average as frames enter and leave the window. In the camera-tested port the average is written into the
+current raw slot, where the stock processing path picks it up. The port keeps its history in borrowed still-photo
+buffers. Its dial-controlled window was tested up to 240 frames, using every second input frame with Live View
+Simulation enabled.
 
-1. **A per-frame hook.** At the point where the per-frame routine hands the raw frame on, the OM-5 calls its preview
-   first. The E-M5 III's live-view module is the OM-5's module without those calls, so our build puts a hook at the
-   same place.
-2. **Averaging in the image engine.** The hook runs the OM-5's image-engine job 12 on the raw frame. It keeps a running
-   sum over a ring of recent frames, adding the new frame and dropping the oldest. On the OM-5 the average then takes
-   the new frame's place in the frame record, so the rest of the live-view path shows the average without knowing
-   anything changed. Our port follows the same design.
-3. **Ring size.** The ring holds 30 frames per second of the simulated exposure, up to 240 frames, kept in borrowed
-   full-size photo buffers on the E-M5 III.
-
-Details: [Live ND](../features/live-nd.md). Guide 9 (planned) will tell the story of the port.
+Details: [Live ND](../features/live-nd.md).
 
 <details><summary>Where in the firmware</summary>
 
@@ -251,20 +238,19 @@ Source: [Live ND](../features/live-nd.md).
 
 ## Other cameras
 
-*Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
-Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
+The checks below cover individual components on other bodies. See [All cameras](../bodies/cameras.md) for the body
+index.
 
 | step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 | PEN-F |
 |---|---|---|---|---|---|---|
 | live-view module | 0x603491c6 | **confirmed** same module (same debug strings), plus the Live ND preview call | not checked | not checked | not checked | not checked |
 | live-view raw pool 0x0700 | 4 × 0xfe4c00 | **different**: 4 × 0x4e6400, plus pool 0x5c00 | not checked | not checked | not checked | not checked |
 | display controller and planes | VSC at 0x9c000000 | not checked | not checked | not checked | not checked | not checked |
-| overlay 2D engine | 0x9c100000 | **confirmed** command set (from om-emu, which models the OM-5 family) | not checked | not checked | not checked | not checked |
+| overlay 2D engine | 0x9c100000 | command set from om-emu’s OM-5 family model | not checked | not checked | not checked | not checked |
 | frame event chain | event 13 | not checked | not checked | **same chain**, frame is event 9 | not checked | not checked |
 | live view in om-emu | not modelled | not checked | not checked | not checked | modelled (om-emu drives live view only on the OM-1) | not checked |
 
-*Each step on other bodies, read in each body's firmware file or seen in om-emu.*
+*Firmware comparisons and emulator observations for the steps checked.*
 
 Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.md),
 [graphics pipeline](../hardware/graphics-pipeline.md).
@@ -278,6 +264,8 @@ Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.
 
 ## History
 
+- 2026-12-13: The stock picture conversion is described as fixed-function processing. The programmable averaging job
+  belongs to the Live ND preview port on the E-M5 III.
 - The raw frame was first described as 2912 × 544 pixels with a 3328-byte row. The same bytes read as 1456 × 1088 with
   a 1664-byte row match the image engine and the crop table. The old reading put two sensor rows in one.
 - The per-frame routine was first given as starting one byte later. It starts at 0x603491c6.

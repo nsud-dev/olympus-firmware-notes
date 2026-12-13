@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-10.*
+*Last reviewed 2026-12-13.*
 
 The OM-5's Live ND holds several raw frames and averages them on the image engine with job 11, and our test firmware
 does the same on the E-M5 III. Many of the ideas on this page reuse that. Others come from newer OM System bodies, from

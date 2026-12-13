@@ -17,35 +17,56 @@ module interface. We don't share test builds.
 
 [Card mods](../features/card-mods.md) explains the idea for people who only want to use them.
 
-## The loader in brief
+## Key points
 
-The loader is a small piece of code in the flashed firmware. It starts late in the camera's start-up, after live view is
-up, and does its work on a task of its own.
+- Our E-M5 III test firmware based on version 1.7 includes the L5 loader. Its interface is called API version 4.
+  Later loaders differ.
+- Each mod has a fixed place in memory. The loader checks that the mod fits there before it runs the mod.
+- The camera remembers two choices for each mod, on two Custom Menu pages. K1 (Mods) switches the feature on or off.
+  K2 (Load mods) decides whether the loader may load the mod at the next power-on.
+- A live mod can follow K1 while the camera runs. A restart mod takes its setting at power-on.
 
-1. It waits until every part of the main program has loaded.
-2. It skips all mods if OK is held and there is no update file on the card.
-3. It opens the card's `MODS` folder and looks for `MOD00.BIN` to `MOD15.BIN`.
-4. It checks each file's header and checksum, and refuses anything meant for another camera or firmware.
-5. It copies each mod that is switched on into its own slot of memory, and calls its entry point.
+## Start-up
 
-The loader also keeps a small table of which mods are on or off. That table lives in an unused corner of the camera's
-saved settings, so it survives power-off. Each mod gets a row on the "K. Mods" page of the Custom Menu, named from its
-header. Nothing in the mod has to build that row.
+The **loader** is a small part of the test firmware already in the camera. Late in start-up, after live view is up,
+the firmware starts a low-priority task called MODLOAD. This leaves the main start-up code free to carry on.
 
-A mod is identified by a four-letter **tag**, not by its file name. Renaming `MOD03.BIN` to `MOD07.BIN` keeps its on/off
-choice.
+1. MODLOAD waits for all ten sections of the main program to report ready, then waits one more second.
+2. With no update file on the card, holding OK at power-on stops MODLOAD before it opens the card log.
+   Starting without the mod card also leaves the mods unloaded. The loader itself stays in the firmware.
+3. On a normal start MODLOAD opens `MODS\MODS.LOG` on the card. If it cannot open the log after ten attempts,
+   it skips the mods.
+4. It looks for the 16 numbered files from `MOD00.BIN` to `MOD15.BIN` in the `MODS` folder. It checks each
+   **header**, the part of the file that describes the mod, and uses the valid headers to update the saved
+   choices and name the menu rows.
+5. For each mod the settings allow, MODLOAD checks for overlap with mods already loaded. If the area is free,
+   it copies the image (the mod's code and data) into its fixed area in RAM, called a **slot**. If the image
+   checksum matches, it calls the **entry point**, the first part of the mod to run.
 
-## Two kinds of mod
+A row can therefore appear even if the image fails its check. The [header](../features/card-mods.md#module-file)
+and the image have separate checksums. A checksum is a number calculated from the contents to detect damage.
 
-A **restart mod** is loaded only if its row was On at power-on. Switching the row changes nothing until the next
-start-up. The menu marks such rows with a restart hint. This is the easiest kind to write, because the mod only runs
-once.
+After two recorded unfinished starts in a row, L5 skips loading the mods on the next start. It still makes
+the menu rows.
 
-A **live mod** is always loaded. It watches its own row and turns its effect on and off while the camera runs. The movie
-limit mod works this way. Its row puts the stock bytes back the moment it is switched off.
+## The two menu pages
 
-A third flag marks a mod that patches deep in the firmware, below the range the loader normally allows. Such rows are
-listed last with a "!" after the name.
+The loader uses the name in the header for the menu row and a four-character **tag** to remember the choices.
+Moving a mod from `MOD03.BIN` to `MOD07.BIN` keeps its choices because the tag stays the same. The camera
+saves the table with its other settings at normal power-off.
+
+For the numbered files, the loader checks K2 (Load mods) first. With K2 Off, it skips the mod even if K1 (Mods)
+is On. With K2 On, the kind of mod determines what K1 does.
+
+- A **restart mod** loads only if K1 is On at power-on. Its row carries a restart mark. The loader checks
+  the setting at start-up, so the mod itself has no need to watch the row.
+- A **live mod** loads even if K1 is Off. It watches K1 and changes the effect while the camera runs.
+  For example, the movie limit mod restores the original setting when it sees a change to Off. Its code stays in RAM.
+
+The [Custom Menu](../features/card-mods.md#menu-page) has room for 12 mods on each K page. The loader fills
+the rows in file number order, taking ordinary mods first. It then uses any remaining rows for mods flagged
+to change code below the usual address range. K1 marks those with a "!" after the name. The loader still
+checks all 16 numbered files, so a mod without a visible row can load.
 
 ## Byte-change mods
 
@@ -63,99 +84,100 @@ switch never lands in the middle of a shot.
 
 ## A mod with its own code
 
-Anything beyond byte changes needs code. Mods are written in MN103 assembly or in C. This guide uses assembly, and
-[C mod kit](../features/c-kit.md) covers the C kit. The loader
-calls the entry point with the `calls` instruction and passes two things.
+A mod can also call a camera function, such as the one that blinks a lamp. Mods can be written in MN103
+assembly or in C. The [C mod kit](../features/c-kit.md) covers C.
 
-- `a0` points at the loader's **API table**. That table has the API version, the address of the on/off table and the
-  loader's helpers.
-- `d0` is the slot number.
+MODLOAD calls the [entry point](../features/card-mods.md#entry-contract) with the MN103 `calls` instruction.
+It passes two values in processor registers.
 
-The entry must keep `d2`, `d3`, `a2` and `a3`, return a status in `d0` and return quickly. The loader writes that status
-into `MODS\MODS.LOG`, which makes it the first thing to read when a mod misbehaves. Anything slow belongs on a task the
-mod starts itself, or on the loader's shared tick (see below).
+- `a0` points to the **API table**, which gives the interface version, the location of the on/off table and
+  the loader's helper functions.
+- `d0` gives the mod's slot, its file number, such as 3 for `MOD03.BIN`. The header gives the address in RAM.
 
-Here is a whole restart mod. It starts the front lamp blinking, which shows at a glance that the mod ran. It has not been
-run on the camera. The tested version of the same idea is the LAMP mod.
+The entry preserves `d2`, `d3`, `a2` and `a3` and returns a status in `d0`, which the loader writes to the card log.
+MODLOAD waits for that return before it starts the next mod, so the entry should return quickly. A mod can give slow
+work to a task of its own.
 
-```
-pseudocode: blink the front lamp
-entry:
-    save the registers the stock callers save, and make the same 8-byte frame
-    point a0 at a request {channel 4, 0, on 200 ms, off 300 ms}
-    call the stock lamp routine 0x60122685 with the stock callers' register list and frame
-    return status 0 (fine), restoring the registers
-```
+### The lamp example
+
+A small restart mod could ask the camera to blink a lamp for 200 ms on and 300 ms off, then return status 0, which shows
+at a glance that the mod ran. We think channel 4 controls the front lamp. We haven't run this example on the camera.
+
+The [status lamp mod](../features/mods-catalogue.md#status-lamp), LAMP, is a separate live mod built on the same call.
+It has run only in our emulator, which has no lamp, so the channel is still unconfirmed.
 
 
-Two rules show up even in this tiny example.
+The lamp call illustrates why the calling convention matters. On the MN103, a `call` specifies which registers to save
+and how much stack space the function uses (its **frame**). Those details vary by function. The mod calls the firmware
+function directly with the register list and frame its stock callers use. The [API
+table](../features/card-mods.md#api-table) lists a few firmware addresses for reference, but the mod calls each one
+directly at its own address, never through the table.
 
-**Call firmware at its own address, with its own frame.** On the MN103, the `call` instruction carries the register list
-and stack frame of the function being called. Copy both from a stock caller of that function. The API table lists a few
-firmware addresses for reference, but you call them directly, never through the table.
+## The mod file
 
-**Every firmware address needs evidence.** `modcheck.py` checks that each call in the mod uses a register list and frame
-that the stock firmware also uses for that function. It also checks that every other firmware address the mod loads
-appears in stock code. A mod is not handed over without a pass.
-
-## Building it
-
-There is no linker for this target, so a small script does the job. Mods are linked at a fixed address with no
-relocation, which is why each mod has its own slot.
+There is no standard linker for this target, so a small script of ours links the assembly at the mod's fixed address.
+The loader cannot move code as it loads it, which is why each mod has its own slot.
 
 
-`mkmod.py` writes the 64-byte header. That header holds the magic word `EMOD`, the tag, the firmware the mod is for,
-the load address, the size, the entry point, a checksum over the image and the name shown in the menu.
+The packaging tool `mkmod.py` adds the 64-byte header. It starts with the identifier `EMOD` and includes the
+tag, target firmware, minimum API version, load address, image size, entry point, image checksum and menu name.
 
-## Following the row
+## Changes to a live row
 
-A live mod has to know when its row changes. There are two ways.
+A live mod can run its own task to check the [on/off table](../features/card-mods.md#onoff-table) every few
+hundred milliseconds. Each check wakes the processor even when nothing has changed.
 
-**Its own task.** The mod starts a task that wakes every few hundred milliseconds, finds its tag in the on/off table
-and acts on a change. This works on every loader version, but each such task wakes the processor for nothing most of the
-time.
+API version 4 lets mods share one task, MODTICK. Every 50 ms it checks the rows for the mods that registered
+with it. Each mod supplies a 20-byte record with a **callback** (a function the task calls) and two intervals,
+one for On and one for Off.
 
-**The shared tick.** Since API version 4, the loader runs one task that serves every mod. A mod hands it a 20-byte
-record with a callback and two periods, one for when the row is On and one for when it is Off. The loader calls back
-when the row changes and, if asked, at the chosen period. A period of 0 means "only on changes". The callback runs on
-the loader's task, so it must return quickly.
-
-A mod that should also run on an older loader checks the API version first and starts its own task when it is below 4.
+The [shared tick](../features/card-mods.md#shared-tick) calls the function once on the first tick so the mod knows its
+initial state. It calls again when it sees a change. An interval of zero leaves out the extra timed calls for that
+state. The callback has to return quickly because other mods wait their turn on the same task. A mod meant to run on
+older loaders checks the API version and starts its own task below version 4, as the status lamp mod does.
 
 ## Hooks into running code
 
-A mod that changes behaviour, rather than a constant, needs a hook. A hook is a jump written over a few instructions of
-stock code, sending the camera into the mod and back.
+A **hook** diverts execution from the camera's own code into a mod and back. The mod takes over a few instructions and
+runs them elsewhere. A card mod arrives too late to intercept code that has already run during start-up. In some cases a
+small routine flashed into the firmware can call through a pointer that the mod fills in once it has loaded.
 
-The loader's patch helper writes hooks safely, but the site still has to be chosen with care.
+The [patch helper](../features/card-mods.md#patch-helper) checks and writes the change. It bypasses the processor's
+cache because writing code through the cache resets the camera. Writing the first byte last means the jump only takes
+effect once all of it is written. Other cores may still have older copies in their caches, so a mod only hooks code
+those cores cannot be running, in practice code that runs only once the feature is switched on.
 
-- A hook is a 5-byte jump. It must sit inside one 16-byte cache line.
-- The instructions it replaces must not depend on where they are, because they now run somewhere else.
-- Write through the uncached view of memory. Writing code through the cached view resets the camera.
-- The helper writes the first byte last, so the jump only becomes live once it is complete.
-- Other processor cores do not see the change at once. Only hook code they cannot be running, which in practice means
-  code that only runs once the feature is switched on.
-
-Some places cannot be hooked from a card at all. Anything that has to act during start-up runs before the loader
-exists, so it must stay in the flashed firmware. Hooks that break the rules above can be flashed as fixed trampolines
-that call through a pointer the mod fills in.
+The [hook site](../features/card-mods.md#hook-sites) has other limits. The 5-byte jump must fit in one
+16-byte cache line, the block the cache handles as a unit. The displaced instructions must work at their new
+location, and no stock code may branch into the middle of them.
 
 ## Testing
 
-Run every mod in om-emu before it goes near a camera. `run_mods_emu.sh` builds an emulator-only image with the mods in
-place, puts a card with the `MODS` folder into the emulator and starts the loader. Mods whose slot ends above the end of
-the main program image cannot run there yet.
+We require a pass on the address checks and an emulator run before handing a mod over for a camera test.
+The address checks compare the mod file with the stock firmware. For direct firmware calls,
+`modcheck.py` looks for a stock call with the same target, register list and frame. Other absolute firmware
+addresses it checks need a match in stock code or a documented exception. These checks cannot tell us
+how the mod will behave.
 
-On the camera, read `MODS\MODS.LOG` after the first power-on. Its first line names the loader version. Each mod then
-gets a line with its tag, version and the status its entry returned.
+Our om-emu test uses an emulator-only image and a simulated card with a `MODS` folder. The test script
+starts the loader with the firmware sections marked ready. This test cannot run a mod whose image extends
+past the end of the main program image.
 
-If a mod stops the camera from starting, hold OK while switching on, with no update file on the card. The loader then
-loads no mods. Switch the mod off in K. Mods or delete its file.
+On the camera, [the loader log](../features/card-mods.md#card-layout) identifies the loader and API version.
+The state for each file number distinguishes a loaded mod from one skipped by the settings or rejected by
+a check. For a valid header the log includes the tag and version. The return code has meaning only if the
+entry ran. Even then, a successful return says nothing about work the mod does later.
+A start with OK held and no update file skips the scan, so any log left on the card is from an earlier start.
+
+If a mod stops the camera from starting, hold OK at power-on with no update file on the card, then switch the mod off
+on the K pages or delete its file.
 
 ## Further reading
 
-- [Card mods](../features/card-mods.md) has the header layout, the API table, the on/off table
-  and the tick record.
-- [Modifying the firmware](../firmware/patching-techniques.md), section 21, has the loader method and its pitfalls.
-- [Settings and menus, a walk-through](settings-and-menus.md) explains how the K. Mods rows are made.
+- [Card mods](../features/card-mods.md) has the header layout, the API table, the on/off table and the tick record.
+- [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card) covers the loader
+  method and its pitfalls.
+- [Settings and menus](settings-and-menus.md) explains how the camera saves a menu choice at power-off.
 
+Sources include [L5 start-up](../features/card-mods.md#start-up), the [module format](../features/card-mods.md#module-file),
+the [shared tick](../features/card-mods.md#shared-tick) and the [mod examples](../features/card-mods.md#examples).

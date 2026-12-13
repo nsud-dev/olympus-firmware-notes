@@ -281,6 +281,12 @@ A few details in the develop are easy to get wrong.
 - **The base pass can be three steps.** When request +0x19 is 2, the base develop is split into three steps. Code that
   hooks one pass must allow for that.[^fw1]
 
+- **The pipe needs its power unit and its interrupts.** Before a pass, the develop switches the pipe's channel on in
+  a small power unit and waits for its acknowledge, then resets the pipe and waits for a ready bit. It then waits on
+  an event flag that only the pipe's and the codec's done interrupts set. Those interrupts are attached by the request
+  engine's start-up, so a develop started without that start-up times out after 2 seconds with status `0x9ecb`. A
+  normal photo's develop ran eight pipe and codec passes in the emulator once those ends were raised.[^emu1]
+
 ## Notes for mods
 
 - **Split tone and per-channel curves.** Bending the R, G and B gamma tables in record B before the upload would give
@@ -325,6 +331,11 @@ A few details in the develop are easy to get wrong.
 | uploader, table memory writer | `0x603653f2`, `0x6036636b` | |
 | tone curve builder, colour-sector builder | `0x603d0f5f`, `0x603d0623` | |
 | image pipe halves | `0x9f000000`, `0x9f800000` | same |
+| pipe power unit, channel on / acknowledge | `0x99f00014` / `0x99f00018`, `0x99f00020` | |
+| pipe reset and ready | `0x9f00011c` (write `0x11`, ready reads `0x100`) | |
+| image units' interrupt attach | `0x6036e970` | |
+| pipe end statuses (line 148 / 149) | `0x9f000070` bit 13 with enable `0x9f00007c`, bit 28 with enable `0x9f00008c`; sub-status `0x9f009c24` bit 1 | |
+| develop's wait | event flag per core, patterns `0x80000000` / `0x40000000`, set from the pipe's end | |
 | multi-frame type, art-effect bits, picture mode | `0x60406a6d`, `0x60406cbe`, `0x60406b6e` and `0x603687cb` | |
 | per-frame WB shift | `0x603fd866` | |
 | JPEG size sweep and its table | `0x60373a68`, `0x6052655c` | |
@@ -342,9 +353,10 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7 firmware, including its own debug dump functions, 2026-11-30.
-[^fw2]: Read in the OM-5 II 1.1 firmware and compared with the E-M5 III, 2026-11-30.
+[^fw2]: Read in the OM-5 II 1.1 firmware and checked against the E-M5 III, 2026-11-30.
 [^fw3]: Read in the OM-1 1.9 firmware's text, 2026-11-30. The OM-1 adds buffer management, local contrast, tone
     compression and after-raw noise reduction fields.
+[^emu1]: Emulator run of the E-M5 III 1.7 firmware's still develop in om-emu, with the code read alongside, 2026-12-13.
 [^man]: E-M5 III instruction manual, art filters (p. 55) and picture modes (p. 98).
 [^inf1]: Inferred from the code, not tested, 2026-11-30.
 

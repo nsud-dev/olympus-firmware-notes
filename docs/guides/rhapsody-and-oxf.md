@@ -2,7 +2,10 @@
 
 <!-- house style -->
 
-*Background for the [guides](README.md).*
+`CapTak_Take::takePicture` doesn't take the picture. Through the C recording interface it posts a request to the
+shooting sequencer's queue, and the shot happens later, on the sequencer's own task. Following messages and events
+rather than calls is the key habit for reading this code, because much of the camera's application code runs on event
+queues.
 
 ## Key points
 
@@ -12,10 +15,10 @@
 - The lower layers, such as the shooting sequencer, recording and the SD driver, are ordinary hand-written C.
 - In generated code the behaviour lives in event handlers and state-entry methods, and work moves through event queues.
 
-Much of the camera's application code was not written by hand in the usual sense. It was drawn as UML diagrams in IBM
-Rhapsody and generated as C++. Knowing that explains why large parts of the firmware look so regular. There are
-hundreds of small classes with the same shape, state machines everywhere, and a lot of "Notify…Observer" classes that
-do almost nothing.
+Knowing this explains why large parts of the firmware look so regular. There are hundreds of small classes with the same
+shape, about 144 Rhapsody statecharts, and a lot of "Notify…Observer" classes that do almost nothing. The framework
+calls and the statechart layout are read from the code. How a generated active object is laid out once compiled, with
+its queue and the task that runs it, has not been traced yet ([Operating system](operating-system.md#6-rhapsody-oxf)).
 
 ## Rhapsody
 
@@ -59,6 +62,8 @@ These points are read off the E-M5 III 1.7 main program.
 - The **observer pattern** shows up everywhere, with about 300 `*Observer` names such as
   `CapTak_NotifyTakeComplateObserver`. Each is a tiny class whose only job is to forward one notification ("take
   complete", "AF locked") to whoever subscribed. Most of them are one function long.
+- About 144 classes have a statechart of their own. Their states, events and timeouts can be read back from the code
+  and drawn again, though the names have to be worked out ([Rhapsody statecharts](../firmware/rhapsody-statecharts.md)).
 
 <details><summary>Where in the firmware</summary>
 
@@ -70,10 +75,12 @@ These points are read off the E-M5 III 1.7 main program.
 | `<state>_entdef` naming | e.g. `draw_folder_frames_entdef` | [code] |
 | live-view singleton, state word and handler tables | `CapThr_ThroughImage` | [code] |
 | about 300 `*Observer` names | e.g. `CapTak_NotifyTakeComplateObserver` | [code] |
+| about 144 statecharts | classes overriding `rootState_processEvent` | [code] |
 
 *Evidence for the OXF findings above.*
 
-Sources: [OS and framework](../firmware/os-and-framework.md#the-framework-rhapsody-oxf).
+Sources: [OS and framework](../firmware/os-and-framework.md#the-framework-rhapsody-oxf),
+[Rhapsody statecharts](../firmware/rhapsody-statecharts.md).
 </details>
 
 ## Code outside Rhapsody
@@ -104,3 +111,4 @@ See also: [C++ shooting layer](../firmware/cpp-shooting-layer.md), with the clas
   firmware.
 - [Operating system](operating-system.md), the guide to the μITRON kernel that OXF runs on.
 - [C++ shooting layer](../firmware/cpp-shooting-layer.md), the generated classes that take a picture.
+- [Rhapsody statecharts](../firmware/rhapsody-statecharts.md), how the state machines are read back as diagrams.

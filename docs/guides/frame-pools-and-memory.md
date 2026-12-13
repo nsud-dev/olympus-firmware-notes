@@ -4,20 +4,18 @@
 
 *New to these guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first.*
 
+When you take a full-size photo on the E-M5 III running firmware 1.7, the raw frame lands in a slot
+in the main still pool. The slot is room for one raw frame. Its id tells the firmware which pool to ask for
+the frame's address and which slot to release after the frame's users are done.
+
 ## Key points
 
-- The camera almost certainly has 1 GB of RAM, seen by the CPU once through its cache and once without.
-- Small objects come from a heap of fixed-size blocks, and anything bigger than 16 KB comes from a frame pool.
-- Frame pools overlap, so a pool's memory is safe only while the camera is in a mode that uses it.
-- Always ask a pool for a slot's address, because some pools don't place their slots evenly.
-
-Ordinary objects come from a small heap, every image buffer comes from a frame pool, and our own code lives in spare
-space after the program's sections. Anyone porting a feature that needs image memory (Live ND, handheld high res) works
-with pools from day one.
-
-How sure we are varies by part, so each section says it. How a pool works and how to borrow from one is proven on the
-camera. Our Live ND builds do it on every shot. The full list of pools is read from the code, not measured. The size of
-the RAM is inferred from the pool layout, since nobody has opened the camera to read the chip.
+- The CPU has cached and uncached views of the lower part of RAM, and the buffer map and DRAM setup suggest a camera
+  in the 1 GB class.
+- The small-object heap hands out fixed-size blocks for requests up to 16 KiB, while frame pools provide large buffers.
+- Pools overlap. A pool tracks only its own slots, so a slot that is free in one pool can still be in use through
+  another. Which pools are in use together is still open.
+- The main still pool splits its slots across two blocks, so the firmware asks the pool object for an address.
 
 ## 1. The address space
 
@@ -25,100 +23,83 @@ The MN103 cores see one 32-bit address space. These are the parts that matter.
 
 | range | what |
 |---|---|
-| 0x40000000, 128 MB | the flash chip (firmware and settings) |
-| 0x60000000 upwards | RAM, **cached** view: the program, its data, the cores' globals |
-| 0xa0000000-0xdfffffff | RAM, **uncached** view: image buffers, shared tables |
+| 0x40000000, 128 MiB | flash driver addresses for firmware and settings |
+| 0x60000000 upwards | RAM, **cached** view of the low region, used for the program and core data |
+| 0xa0000000-0xdfffffff | RAM, **uncached** window used for image buffers and shared tables |
 | 0x8xxxxxxx / 0x9xxxxxxx | hardware registers and small shared areas (locks, doorbells) |
 
 *The main parts of the address space.*
 
-The same RAM appears twice. 0x6xxxxxxx goes through the CPU's cache and 0xaxxxxxxx doesn't, so an address and the same
-address with 0x6 changed to 0xa are the same bytes. As a rule, data only the CPU touches is read through the cached view. Anything a
-hardware block (the image engine, the display, the card controller) also reads or writes is used through the uncached
-view, so the CPU never works from a stale cached copy.
+In the low RAM region, an address starting with `0x6` and the corresponding one starting with `0xa` name the same bytes.
+A cached CPU read can use a copy held by the core. An uncached read goes to memory. The distinction matters when a core
+shares data with another core or with hardware that reads and writes RAM directly. A cached copy can be stale if another
+actor has updated the bytes in RAM. So the firmware usually reads data that only the CPU touches through the cached
+view, and reaches buffers that hardware also uses through the uncached view.
 
-The firmware's image buffers span about 924 MB, so the camera almost
-certainly has **1 GB**. The OM-5 and OM-5 II use the same span. The E-M1 III and OM-1 lay out about twice as much,
-which is why the OM-5 is our donor (its buffer design fits).
-
-Plain CPU reads from the main pool's second block (section 6) **rebooted the camera**, even
-though the image engine uses that memory without trouble. We treat that block as image-engine only.
+The image buffer map and the boot area's DDR3 controller setup both fit roughly 1 GB of RAM. Nobody has read the RAM
+chips. One limit of the CPU's view is known from a test. A CPU read at the start of the main still pool's second block
+reset the camera, while the image engine used that block without trouble. The tested Live ND path leaves that block to
+the image engine. Why the CPU read fails is still open.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | cached / uncached views of the same RAM | 0x6xxxxxxx / 0xaxxxxxxx | [camera] |
-| image buffer span | 0xa3f25540-0xdf02e000 (924 MB) | [code] |
-| 1 GB of RAM | from the span; no teardown | [inferred] |
-| CPU read at 0xc4000000 resets the camera | a Live ND test build | [camera] |
+| image buffer span | 0xa3f25540-0xdf02e000 | [code] |
+| 1 GB of RAM | buffer map and DDR3 controller setup | [inferred] |
+| CPU read at 0xc4000000 resets the camera | E-M5 III using test firmware based on stock 1.7 | [camera] 2026-10-30 |
 | RAM regions in detail | [memory map](../hardware/memory-map.md#ram-regions-worth-knowing-e-m5-iii) | [code] |
 
 *The address space in the firmware.*
 
-Sources: [memory map](../hardware/memory-map.md), [MN103 CPU: address aliases](../hardware/mn103-cpu.md#address-aliases-cached-and-uncached).
+Sources: [memory map](../hardware/memory-map.md), [DRAM setup](../hardware/memory-and-storage.md#dram-controller-emc), [gotchas](../reference/gotchas.md), [MN103 CPU: address aliases](../hardware/mn103-cpu.md#address-aliases-cached-and-uncached).
 </details>
 
 ## 2. Three kinds of memory
 
-The firmware gets memory three ways, and each is for a different size of thing.
+A task that needs a short message and a capture sequencer that needs a raw frame use different parts of RAM.
 
 | kind | for | how big |
 |---|---|---|
 | static | the program's own variables, objects created at start-up | fixed when the firmware was built |
-| the heap | small objects made while running: messages, records, file buffers | up to 16 KB each, about 786 KB in all |
-| frame pools | image data: raw frames, developed images, display layers | up to 33 MB each, most of the RAM |
+| the heap | small objects made while running: messages, records, file buffers | requests up to 16 KiB, about 786 kB of blocks |
+| frame pools | image data: raw frames, developed images, display layers | sizes vary by pool, about 32.8 MB per main still slot |
 
 *The three kinds of memory and what each is for.*
 
-There is no general allocator for big blocks. Anything bigger than 16 KB comes from a pool, or is a static area.
+The small-object heap is too small for a raw frame. The camera sets aside large areas in advance, including the memory
+described by the frame pools.
 
 ## 3. The heap
 
-The heap is not the free-list heap you might know from a desktop C library. It is three stocks of fixed-size blocks,
-picked by the size you ask for.
+The heap is a supply of fixed-size blocks. The allocator picks one of three classes based on the requested size.
 
 | class | for requests up to | blocks |
 |---|---|---|
 | small | 128 bytes | 178 |
-| middle | 2 KB | 21 |
-| large | 16 KB | 43 |
+| middle | 2 KiB | 21 |
+| large | 16 KiB | 43 |
 
 *The heap's three block classes.*
 
-Asking for 200 bytes takes a whole 2 KB block. A request over 16 KB fails and returns nothing, with a "Size Over"
-message in the log. A free works out the class from the address, so freeing a pointer that didn't come from the heap is
-caught and logged.
+Asking for 200 bytes takes a block from the 2 KiB request class. The physical block is larger because it includes
+a header. A request over 16 KiB fails. When a caller frees a block, the allocator uses its address to find the class
+it came from.
 
-The heap is shared by all three cores, so every allocation takes one of the
-[cross-core lock bits](cores.md#3-lock-bits) and masks interrupts for the moment it takes. That makes it cheap and
-safe to call from any task.
-
-```
-pseudocode, written from the disassembly (0x600232c5, 0x600235a4)
-
-malloc(size):
-    if size <= 128:      class = small
-    elif size <= 2048:   class = middle
-    elif size <= 16384:  class = large
-    else:                log "scheap_phyalloc: Size Over"; return 0
-    mask interrupts; take cross-core lock 10
-    block = first free block of the class      (0 if the class is empty)
-    release lock; restore interrupts
-    return block
-```
-
-The user shell lists the heap with `sc heaplist` and `sc heapshow`, which is the quickest way to check for a leak.
+All three cores share this heap. During allocation the caller masks local interrupts and takes a [cross-core
+lock](cores.md#3-lock-bits) to protect the shared allocation state. A fourth class of small blocks sits outside the
+general allocator. Who uses it, and how full the heap gets in normal use, are still open.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
-| malloc / free | 0x600232c5 (742 callers) / 0x600232f7 (759 callers) | [code] |
+| malloc / free | 0x600232c5 / 0x600232f7 | [code] |
 | class choice, lock, interrupts | 0x600235a4, lock 10 | [code] |
-| class tables | bases 0x60027044, counts 0x60027054, block sizes 0x60027084 | [code] |
+| class tables | bases 0x60027044, counts 0x60027054, block sizes 0x60027084 (0xc0, 0x840 and 0x4040 bytes including headers) | [code] |
 | areas | small 0xa1ab0fc0, middle 0xa1e80800, large 0xa1cbb540 (all uncached) | [code] |
-| a fourth class of 100 small blocks at 0xa26c9500 | not reached by malloc; "custom" or "apim" in the shell | [code]; use open |
+| a fourth class of 100 small blocks at 0xa26c9500 | outside the general allocator | [code], use open |
 | how full it gets in use | not measured | open |
 
 *The heap in the firmware.*
@@ -128,33 +109,24 @@ Sources: [memory map: the small-object heap](../hardware/memory-map.md#the-small
 
 ## 4. Frame pools
 
-Image memory is handed out by **pools**. A pool is a run of equal-sized buffers ("slots") for one kind of image, such as the
-live-view raw frames, the full-size still frames, the display layers, the face-detection images, and so on. Each kind
-has a class number, and the pool for class *c* is entry *c* of a table.
+A **pool** groups equal-sized buffers, or slots, for a kind of image such as a raw still, a live-view frame or a display
+layer. The pool's class number selects an entry in a dispatch table. The caller asks for a slot with a key, the class
+number times 256 (class in the high byte). The pool marks a slot taken and returns an id, the key plus the one-based
+slot index. So id `0x0701` is slot 1 of class `0x07`. A bare class number as the key has 0 in the high byte, so it
+quietly asks the main still pool (class 0) instead.
 
-Code borrows a slot by asking the pool, and gets back an **id**. The id has the class in the high byte and the slot
-number in the low byte (0x0701 is slot 1 of class 0x07). The id is the handle for everything else. Code asks the pool
-for the slot's address, adds a reference if a second user needs it, and releases it when done. A slot goes back to the pool when its last reference
-is released.
-
-```
-pseudocode, written from the disassembly (0x603f70f5, 0x603f73e2, 0x603f71fe)
-
-take(key = class << 8, out id):     find a free slot in the class's bitmap, mark it, id = class<<8 | slot
-address(id):                         ask the pool object (each class can compute it its own way)
-add_reference(id) / release(id):     count users; the slot is free again at zero
-```
-
-Two details caught us early on, both now proven on the camera:
-
-- **The key is the class shifted left by 8.** Passing a bare class number asks for class 0, the main still pool, and
-  quietly succeeds.
-- **Always ask the pool for an address.** Some pools don't place their slots at base + n × size (see section 6).
+The caller hands the id to the pool interface to look up the address. The interface calls the address method of that
+pool object. For consecutive slots the address is base + (index − 1) × slot size. The main still pool has a gap and uses
+its own method (section 6). A caller can add a reference when a second user needs the frame. Each user releases its
+reference when done, and the slot becomes available again after the last release. A caller uses the address while it
+holds a reference. A reference reserves the slot only within its own pool (section 5).
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
+| key and returned id | key = class << 8, id = (class << 8) OR index | [camera] |
+| address for ordinary consecutive slots | base + (index − 1) × slot size | [code] |
 | pool table | 0x6053e158, 87 entries (8 bytes per class) | [camera] |
 | take / release / add a reference | 0x603f70f5 / 0x603f71fe / 0x603f7350 | [camera] |
 | address of an id | 0x603f73e2 | [camera] |
@@ -168,17 +140,14 @@ Sources: [memory map: frame pools](../hardware/memory-map.md#frame-pools).
 
 ## 5. Shared pool memory
 
-The pools are not carved out of RAM once and for all. The constructors that run at every start build **64 pools**,
-and their slots add up to about **4.4 GB**, nearly five times the memory they live in. Most of the buffer area belongs
-to several pools at once.
+At boot, constructors build 64 pool objects. The separate dispatch table has 87 class entries, including unused
+ones. Adding the configured slot sizes across the objects gives about 4.4 GB because much of the same RAM appears
+in several layouts. A slot id and its reference count track ownership within its pool. They do not establish that
+the same bytes are free in an overlapping pool.
 
-That works because the pools are alternative layouts of the same memory. The slots a still capture uses, the slots
-movie recording uses, and the slots a special mode uses overlap, and the camera only ever runs one of those at a time.
-A pool's memory is safe to use only while the camera is in a mode that uses that pool and not its neighbours.
-
-This is the part we know least well. We have the full list of pools with their base, slot size and count, read from
-the constructor calls. What we don't have is which pools are live in which mode. That has to be worked out pool by pool,
-or measured.
+The pools are best read as alternative layouts of the same memory. Still capture, movie recording and special modes can
+each use their own set. The constructor list gives each pool's location, slot size and slot count. Which overlapping
+pools are in use at the same time is still open.
 
 <details><summary>Where in the firmware</summary>
 
@@ -186,7 +155,7 @@ or measured.
 |---|---|---|
 | pool constructors | run at every boot from the init array 0x6056bca8 (first entry 0x603f657f) | [code] |
 | full pool list, E-M5 III and OM-5 | read from the constructor calls; summary on the [memory map](../hardware/memory-map.md#image-buffer-pool-map) | [code] |
-| 64 pools, ~4.4 GB of slots in 924 MB | same list | [code] |
+| 64 constructed pools, ~4.4 GB of configured slots | same list | [code] |
 | which pools are live in which mode | not traced | open |
 
 *Pool construction in the firmware.*
@@ -196,13 +165,13 @@ Sources: [memory map: pool map](../hardware/memory-map.md#image-buffer-pool-map)
 
 ## 6. The main still pool
 
-Full-size photos are held in the **main pool** (class 0). It has 20 slots of about 33 MB, each big enough for one raw still.
-A burst, a multi-shot mode or a long-exposure noise pass takes several of them.
+The main still pool is class 0. It has 20 slots of about 32.8 MB each, enough for one raw still per slot. A burst
+or a multi-frame feature can hold several slots at once.
 
-The main pool is in two blocks, slots 1 to 8 in one and slots 9 to 20 in the other, with a gap between them that
-belongs to other pools. So "base + n × size" is wrong for slots 9 to 20. One of our early Live ND builds made exactly this
-mistake and wrote 32 MB over memory that wasn't image memory. The pool's own address function knows about the two blocks,
-which is why the rule is to always ask it.
+Slots 1 to 8 sit in one block and slots 9 to 20 sit in another. The pool's address method accounts for the gap
+between blocks. In an early Live ND test, calculating the address as if the blocks were consecutive wrote about
+32 MB outside a frame slot.
+So code holding a main-pool id asks the pool for the address instead of computing base + n × size.
 
 <details><summary>Where in the firmware</summary>
 
@@ -210,22 +179,22 @@ which is why the rule is to always ask it.
 |---|---|---|
 | main pool | class 0, 20 × 0x1f47600 bytes; own address method 0x603f9cb7 | [camera] |
 | two blocks | slots 1-8 from 0xb0000000, 9-20 from 0xc4000000 (last ends 0xdb758800) | [camera] |
-| the two-block bug | Live ND builds E6-E6c; fixed in E6d | [camera] |
+| linear address calculation wrote outside a slot | early Live ND test | [camera] 2026-10-30 |
 
 *The main still pool in the firmware.*
 
-Sources: [Live ND](../features/live-nd.md), [memory map: frame pools](../hardware/memory-map.md#frame-pools).
+Sources: [taking a photo](taking-a-photo.md), [gotchas](../reference/gotchas.md), [memory map: frame pools](../hardware/memory-map.md#frame-pools).
 </details>
 
 ## 7. Other pools
 
-A few pools that come up often:
+Other pools hold frames for live view, display and processing.
 
 | pool | what | known from |
 |---|---|---|
-| live-view raw | 4 slots of 16 MB; normal live view alternates the first two ([Live view](live-view.md)) | camera |
-| second live-view-sized pool | 4 slots over the main pool's second block; user unknown | code |
-| display and on-screen layers | full-HD display buffers, four on-screen display (OSD) layers | code |
+| live-view raw | 4 slots of about 16.7 MB each. Normal live view alternates the first two ([Live view](live-view.md)) | camera |
+| second live-view-sized pool | 4 slots overlapping the start of the main pool's second block. Its user is unknown | code |
+| display and on-screen layers | full-HD display buffers and pools for on-screen display (OSD) layers | code |
 | face detection | 11 VGA images | code |
 | Tripod High Res | 8 frames | code |
 | descriptors, metadata | small per-shot records | camera |
@@ -239,9 +208,9 @@ A few pools that come up often:
 | live-view raw | 0x0700: 4 × 0xfe4c00 at 0xaa91d340 | [camera] |
 | second pool | 0x3900: 4 × 0xfe4c00 at 0xc4000000 | [code] |
 | display / OSD | 0x0a00, 0x0e00, 0x0f00 / 0x0b00, 0x0c00, 0x0d00 | [code] |
-| face detection | 0x2c00, 11 × 640×480 at 0xddf7b000 | [code] |
+| face detection | 0x2c00, 11 × 640×480 in 4:2:0 format at 0xddf7b000 | [code] |
 | Tripod High Res | 0x4f00 | [code] |
-| descriptors / metadata | class 0x15 at 0xaeb333c0 (64) / 0xae95d740 (20) | [camera] |
+| descriptors / metadata | descriptor class 0x15 at 0xaeb333c0 (64) / metadata at 0xae95d740 (20) | [camera] |
 
 *Other pools in the firmware.*
 
@@ -250,29 +219,20 @@ Sources: [memory map: frame pools](../hardware/memory-map.md#frame-pools), [disp
 
 ## 8. Free space
 
-The program is loaded into RAM in sections (see [Boot, a walk-through](boot.md)), and each section is followed by unused space, filled
-with 0xff in the firmware file. That space is where our code goes. The loader copies each section up to an end address
-written into its code, so raising that one number makes the space after a section load with it.
+The boot code copies the first part of the program into RAM before it starts the operating system. Loader tasks
+bring in the remaining sections while the camera starts. A section becomes usable when start-up marks it ready.
 
-Two kinds of space matter:
-
-- **Always ready.** The first part of the program is copied before anything runs. Boot guards and tiny stubs that may
-  run at any time live in its tail, which is nearly full.
-- **Loaded in the background.** The other sections arrive while the camera starts. Code there may only run once its
-  section is in, so every hook into it is guarded by a "section ready" check.
-
-Each feature gets its own region so builds can be stacked: Live ND in the slack after section 4, handheld high res at
-the top of section 9, the dev settings page after section 10. Several more gaps are mapped in the code but not yet
-tried on the camera.
+There is spare room between some sections. Code stored there depends on the same readiness checks as the section
+that contains it. Early guards can run from memory already available and let the call go through only once the
+target section is ready. The memory map records which features occupy these regions so they can coexist.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
-| always-ready tail | 0x600d009a-0x600d0800 | [code]; in use [camera] |
-| section end constants | loader switch 0x60045dc5 (section 4 at 0x60045deb, section 9 at 0x60045e13, section 10 at 0x60045e24) | [camera] |
+| always-ready tail | 0x600d009a-0x600d0800 | [code], in use [camera] |
+| section boundaries | loader switch 0x60045dc5 | [code] 2026-11-18 |
 | regions per feature, measured use | [memory map: spare space](../hardware/memory-map.md#spare-space-for-our-code) | [camera] / [code] |
-| untried gaps after sections 1, 3, 5, 6, 7, 8 | same table | [code] |
 
 *Free space in the firmware.*
 
@@ -281,34 +241,31 @@ Sources: [memory map](../hardware/memory-map.md#spare-space-for-our-code), [boot
 
 ## Our features
 
-- **Live ND borrows main frames.** The capture takes its frames from the main pool and gives them back at the end. The
-  live preview keeps a window of recent frames in main-pool slots too. The OM-5 has dedicated pools for this. On the
-  E-M5 III we use the native main pool through its own functions rather than adding pools.
-- **No new pool ids.** The table size (87) is written into at least ten places in the code, and the donor's ids don't
-  fit it, so a donor's extra pools can't be added as they are. A port writes small adapters over the existing pools instead.
-- **Handheld high res** on the OM-5 uses its own buffers (a 12-frame pool and three more, about 640 MB). The port plan
-  lays out its own buffers in the main-pool memory through the same kind of adapter. Which pools are free while it
-  runs still needs a camera census.
-- **The second-block rule.** Our code never reads the main pool's second block with the CPU. Only the image engine touches it.
-- **Each feature its own region** of spare space, recorded in the memory map, so two features never overwrite each
-  other's code.
+Live ND on the E-M5 III borrows main-pool slots both for frames held during capture and for the preview's
+window of recent frames. The image engine reads the held capture frames for the merge, after which the
+capture code releases its references. The preview also releases its borrowed slots when finished with them.
+The OM-5 has a dedicated preview ring that is constructed at boot and used while the preview runs.
+
+The E-M5 III's table and the OM-5's table accept different class ranges. So the E-M5 III port borrows the native main
+pool through that pool's own lookup methods. A camera census found the proposed handheld high res buffers free during a
+tripod High Res shot. Pool occupancy across a full handheld capture is still open.
+
+Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.md#image-buffer-pool-map), [Handheld High Res](../features/hhhr.md#camera-results).
 
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
-Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
+| memory detail | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 |
+|---|---|---|---|---|---|---|
+| inferred RAM class | 1 GB | 1 GB, laid out differently | 2 GB | 1 GB | 2 GB | not checked |
+| heap (`scheap`, three classes) | yes | same block-size table | same block-size table | same block-size table | block-size table not found | block-size table not found |
+| pool table and pool API | yes, 87 entries | 113 entries | not checked | not checked | not checked | not checked |
+| pools built by constructors at boot | 64 pools | 87 pools | not checked | not checked | not checked | not checked |
+| main still pool | 20 slots, two blocks | **different**: 18 slots, plus a 19-slot Live ND layout | not checked | not checked | **different**: larger, 0xb8000000-0xff124000 | not checked |
+| dedicated Live ND preview pools | none | **different**: 248-slot ring | not checked | not checked | not checked | not checked |
 
-| step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 1.9 | PEN-F 3.1 | other projects |
-|---|---|---|---|---|---|---|---|
-| RAM class (from the buffer span) | 1 GB | **confirmed** 1 GB, laid out differently | **different**: 2 GB | **confirmed** 1 GB | **different**: 2 GB | not checked | — |
-| heap (`scheap`, three classes) | yes | **confirmed** (same block sizes) | **confirmed** | **confirmed** | **different**: same name, block-size table not found | **different**: same name, block-size table not found | — |
-| pool table and pool API | yes, 87 entries | **confirmed**, 113 entries | not checked | not checked | not checked | not checked | — |
-| pools built by constructors at boot | 64 pools | **confirmed**, 87 pools | not checked | not checked | not checked | not checked | — |
-| main still pool | 20 slots, two blocks | **different**: 18 slots, plus a 19-slot Live ND layout | not checked | not checked | **different**: larger, 0xb8000000-0xff124000 | not checked | — |
-| dedicated Live ND preview pools | none | **different**: 248-slot ring | not checked | not checked | not checked | not checked | — |
-
-*Each step checked on other bodies' firmware.*
+*Memory layouts mapped in each body’s firmware.*
 
 Sources: [memory map](../hardware/memory-map.md).
 

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The E-M5 III has 128 MB of flash and about 1 GB of RAM. Image memory comes from pools of fixed-size buffers ("frame
 pools"), and our own code lives mostly in spare space after the main program's sections. The guide [Frame pools and
