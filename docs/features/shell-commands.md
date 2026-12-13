@@ -23,9 +23,9 @@ This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 I
   camera's flash memory, such as `flash`, `bas load` and `res write`, and must never be used.[^fw1][^inf1]
 - Some commands whose names gave no clue turned out to be whole small tools, such as a BASIC script engine and a GPS log
   matcher.[^fw1]
-- `iseq` shows that the stock E-M5 III 1.7 still keeps a place for a digital ND sequence in its tables.[^fw1]
-- The OM-5 II firmware has 63 commands. The first 57 are the E-M5 III's list in the same order, and five are
-  new.[^fw1]
+- The computational sequence command (`iseq`) shows that the stock E-M5 III 1.7 still keeps a place for a digital ND
+  sequence in its tables.[^fw1]
+- The OM-5 II firmware has 63 commands. The first 57 are the E-M5 III's list in the same order, and five are new.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 18 other cameras. [All cameras](../bodies/cameras.md).*
 

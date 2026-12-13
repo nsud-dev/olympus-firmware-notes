@@ -88,9 +88,9 @@ The `mec` shell command has a handler table of `{char *name, handler}` pairs and
 
 *`mec` sub-commands. Handler and table addresses are in the [address reference](#address-reference).[^fw1]*
 
-- **Shutter syntax.** `mec shutter start [0 Normal, 1 Dark] [Not Run Curtain] [Expose Time ms, none = forever]`,
-  `mec shutter set [expose_time us] [0 Normal, 1 Dark]` and `mec shutter 1strun / 2ndrun`. The type print says
-  `0 NML, 1 Dark, 2 EFS`.[^fw1]
+- **Shutter syntax.** `mec shutter start` takes the type (normal or dark), a curtain to leave unrun and an exposure in
+  ms (none means forever). `mec shutter set` takes the exposure in µs and the type, and `mec shutter 1strun` and
+  `2ndrun` run one curtain. The type list also has a third entry, EFS.[^fw1]
 - **prmout.** `mec prmout [pwm_mode] [bc_mode] [drive_continue_mode]` prints `MEC_CONTROL_PRM`. Its fields are
   MS_AEAFEN, MS_NEXTSEQ, MS_SHTCHGTIMER[0..1], MS_BREAKWAIT, MS_CHG_MG_WAIT, MS_READY_PI_TYP and MS_CHARGE_PI_TYP. Its
   help names the parameters `sht_type` (0 EFS, 1 MECHA), `release_type` (0 HS, 1 NORMAL) and `drive_continue_mode`

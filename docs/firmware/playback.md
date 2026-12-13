@@ -80,7 +80,7 @@ Playback is large. These are the counts of functions with a playback or edit sou
 Zoom ("enlarge") is computed in the component and drawn from the play buffer.[^fw3]
 
 - The component side is `CmpPls::getZoomPosSteps`, `getRotatedZoomPos`,
-  `CmpPls_PlaySingleComponent::getActualMagnification` and `getEnlargeInfo`.
+  `getActualMagnification` and `getEnlargeInfo`.
 - The drawing side is `app_background_enlarge_touch_scroll` and `get_enlarge_preview_pic_size`.
 
 `CmpPls::getZoomPosSteps` picks a step table from the magnification through a `CapPls_PlayState` function.[^fw6] A
@@ -196,7 +196,7 @@ return `0x3901`.[^fw1] The table holds 22 edit kinds, and the JPEG edits run in 
 | 16 | `play_apical_edit_main` | Shadow adjust |
 | 128 | `play_rotate_edit_exec` | Rotate (JPEG and raw files) |
 | 129 | `play_resize_main` | Resize |
-| 132 | `play_pocket_main` | picture for the CUBE copy. It is set by `api_picfile.c` (API `0x70017`), called from `Cmp_PlayComponentBase::app_select_execute_prep_pic_copy_cube`.[^fw1] It makes a new picture, thumbnail and header. |
+| 132 | `play_pocket_main` | picture for the CUBE copy. It is set by `api_picfile.c` (API `0x70017`), called from the playback component's `app_select_execute_prep_pic_copy_cube`.[^fw1] It makes a new picture, thumbnail and header. |
 | 133 | `play_regist_regist_pic` | opening-screen picture. It writes the picture to flash (`OlyHfwOpeOpnScr::regist`, `LogoScreen::regist`, `CBC_REGIST_USER_IMAGE`, `play_rom_main_exec` "load CONST or REGIST image").[^inf3] |
 | 134 / 145 | `play_multi_raw_edit` / `play_multi_raw_save` | Image overlay (preview / save) |
 | 135 | `play_change_aspect_edit_main` | Aspect |

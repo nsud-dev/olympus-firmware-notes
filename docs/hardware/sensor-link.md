@@ -62,8 +62,8 @@ opens up the block, and its interface table says who starts each transfer and ho
     - The **image receiver** has LVDS and SLVS front ends, line counting and a read DMA to DRAM. It uses interrupt
       lines **4 to 6**.[^fw1]
 - **Register writes.** A sensor register write is a chip id (the register page), an 8-bit address and an 8-bit value.
-  The shell help gives the format.[^fw1]
-  `cam tg [address:8bit+ID:8bit(hex)] [data:8bit(hex)] [cs 1=Chip1,2=Chip2] [type 0=IMD,1=BLANK]`
+  The shell command `cam tg` takes the address and chip id together, then the value, the chip select (1 or 2) and the
+  write type (immediate or in the blanking time).[^fw1]
   The chip ids in use are 02, 03, 04, 05, 07, 08, 09, 0a, 0c and 0d.[^fw1]
 - **Packets.** Writes go out in packets, which are lists of entries. block0 stores **47 fixed packets**. Nine more
   runtime packets sit in RAM, and the exposure and timing code fills in their values.[^fw1]

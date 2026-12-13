@@ -29,8 +29,8 @@ Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come f
   not in the hardware.[^fw1][^inf1]
 - The subject-detection network runs on the image engine (`0x9d000000`), not on EMS1, so it doesn't compete with
   tracking for EMS1.[^fw1]
-- EMS1 sits at the same base address, `0x9b500000`, in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II firmware, where the
-  literal appears 4, 6 and 4 times.[^fw4]
+- The motion search unit sits at the same base address, `0x9b500000`, in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II
+  firmware, where the literal appears 4, 6 and 4 times.[^fw4]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-1, E-P7 and E-M10 IV. Mostly the same on the E-M1X. [All cameras](../bodies/cameras.md).*
 

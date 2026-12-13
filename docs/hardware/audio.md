@@ -205,7 +205,7 @@ bias.[^inf2]
 **Notch and "retune" lists.** These lists (72 and 132 writes per rate) load filter coefficients at power-on and on a
 rate change.[^fw1] A notch is a fixed-frequency cut, likely for a body noise such as the IS or AF motor.[^inf1]
 
-## Serial audio port `0x9bf00000` (IRQ 23)
+## Serial audio port
 
 The serial audio port is the port in the main chip that streams sound samples to and from the codec. It has one
 channel for recording and one for playing. Its driver is the only user of the block. It uses interrupt line 23 at level 3, set up with five callbacks.[^fw1]
@@ -228,7 +228,7 @@ channel for recording and one for playing. Its driver is the only user of the bl
 - **Port clocks.** One function sets six clock dividers (ids 0, 7, 2, 3, 4, 5) and gates `0x11`, `0x12` and
   `0x1c`.[^fw1] This is the `AIO` clock group of the `per clk` list.[^inf1]
 
-## Sample converter `0x9c600000` (IRQ 24)
+## Sample converter
 
 The sample converter is a helper unit in the main chip. It mixes two sound streams into one and changes their format.
 The driver functions are called `sca_drv_*`, names from its trace strings. The block's clock gate is bit 23 of the

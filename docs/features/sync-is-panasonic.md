@@ -52,7 +52,7 @@ The body spots a Panasonic lens by its lens ID.[^fw1]
 - The Panasonic status is `L_STAT_PANA`, bit 0 at offset `0x24d8` in `lens_info`.[^fw1]
 - Non-Panasonic lenses branch off to a separate path.[^fw1]
 
-See also: [lens_info](../hardware/lens-communication.md#lens_info-what-the-body-knows-about-the-lens).
+See also: [what the body knows about the lens](../hardware/lens-communication.md#what-the-body-knows-about-the-lens-lens_info).
 
 The stabiliser side of the body and lens split is on [stabiliser](../hardware/stabiliser.md).
 

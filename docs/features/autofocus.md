@@ -415,7 +415,7 @@ calls `mdet_dl_start_tracking(id, part)`, which sets the DL tracking state to 1.
 four has an OM-5 II or OM-5 counterpart.[^fw2] The newer tracker instead runs DL as a mode. It reads the list every frame
 and picks the subject itself (`dl_search_tracking`, `dl_detection_select`).[^fw1]
 
-### EMS1 and EMS2
+### Motion search units (EMS1 and EMS2)
 
 See also: [Motion search unit (EMS1)](../hardware/motion-unit.md), the EMS1 deep dive.
 

@@ -115,7 +115,7 @@ channels.
 
 *Programs on the ARM and the mailbox channels each uses.[^fw1]*
 
-### The `hhhr` request
+### The handheld High Res request (`hhhr`)
 
 The request holds three fields.[^fw1]
 

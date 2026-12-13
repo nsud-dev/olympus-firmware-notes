@@ -118,7 +118,7 @@ not given.*
 
 *Every transfer of the c3d path. CPU placement read in the firmware, frame-done path in om-emu.[^fw2][^fw4]*
 
-### c3d_main
+### Command task (c3d_main)
 
 `c3d_main`'s task loop receives on its mailbox. The command word, 0 to 48, goes through a jump table.[^fw1]
 
@@ -129,7 +129,7 @@ not given.*
 - 45 to 48 are shared commands. 46 is the "various draw" block the Color Creator keys send. 48 is the draw-address
   request.
 
-### c3d_exe
+### Drawing task (c3d_exe)
 
 `c3d_exe` receives on its own mailbox. `c3d_main` forwards to it with a helper taking (cmd, block).[^fw1]
 
@@ -190,12 +190,11 @@ range func to func+8.[^fw1] See [Two entries per library function](#two-entries-
 
 **Extension strings.**[^fw1]
 
-- EGL: `EGL_DMP_display_query EGL_DMP_commandbuffer_attributes EGL_DMP_colorbuffer_format_attribute
-  EGL_DMPX_query_cross_error EGL_DMPX_dump_reference_colorbuffer EGL_NV_native_query`. Platforms
-  `EGL_DMP_platform_dmpnative` and `eglnative`.
-- VG: `VG_DMP_LA_88 VG_DMP_image_native_format(_direct_load) VG_DMP_color_buffer_dither VG_DMP_draw_subimage
-  VG_DMP_multi_draw_image VG_DMP_draw_path_data VG_DMP_debug_query VG_DMP_path_native_format_direct_load
-  VG_DMPX_clear_linear_gradient_vertical VG_DMPX_paint_non_affine_matrix VG_DMPX_max_cross_config`.
+- EGL: six vendor extensions, five from DMP (`EGL_DMP_*` and `EGL_DMPX_*`, for example command-buffer attributes and a
+  colour-buffer dump) and one from NVIDIA. The platforms are DMP's native one and `eglnative`.
+- VG: eleven DMP extensions (`VG_DMP_*` and `VG_DMPX_*`). They cover a luminance-alpha format, native image and path
+  formats with direct load, dithering, sub-image and multi-image drawing, path data, a debug query, vertical linear
+  gradients, non-affine paint and a cross-config limit.
 - Vendor "Digital Media Professionals Inc.", renderer "SMAPH-F".
 - Strings name the sources `src/egl/client/dmpdrvconf.c`, `dmpdevconf.c`, `src/vg_client_rmif.c` and
   `src/rm_swap_buffers.c`.
@@ -568,7 +567,7 @@ Where each column lives:[^fw2]
 - **UP_POST** (3, 8 and so on) and 48 store the drawn buffer address and answer the caller with it.
 - **END** (2, 7 and so on) sends `c3d_exe` END and clears the state word.
 - **Layer geometry**: the geometry table, 240 B per mode (see [Layer on the screen](#layer-on-the-screen)). **Work
-  buffer**: the work-buffer table (see [c3d_exe](#c3d_exe)).
+  buffer**: the work-buffer table (see [Drawing task](#drawing-task-c3d_exe)).
 - **Sheets**: loader rows (8 B `{ptr, count}` per mode, pointing at `{u16 atlas, u16 w, u16 h}` records). The byte size
   per atlas is in a table (atlas 0 1 MB, 1 4 MB, 2 2 MB). The sheet loader reads them from block 2 group 5.
 - **Sprites**: a type table (8 B `{ptr, u16 count}` per kind) points at records `{u32 sprite id, u16 rect, u16 atlas}`.

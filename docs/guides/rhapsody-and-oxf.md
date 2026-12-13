@@ -52,7 +52,7 @@ These points are read off the E-M5 III 1.7 main program.
 - Olympus configured a fixed pool of reactive objects. The firmware has "too many active" and "underflow" messages for
   it.
 - Generated state-entry methods keep Rhapsody's `<state>_entdef` naming, for example
-  `CmpPCom_PlayCommonComponent::draw_folder_frames_entdef`.
+  `draw_folder_frames_entdef` in the playback common component.
 - The capture components (`CapTak_Take`, `CapThr_ThroughImage`, ...) and the `Cmp*` components are this kind of code.
   `CapThr_ThroughImage` (live view), for example, is a singleton whose behaviour is a state word plus tables of
   {state, handler} pairs.
@@ -67,7 +67,7 @@ These points are read off the E-M5 III 1.7 main program.
 | OXF headers and OS adapter | `base_framework/include/rhapsody/oxf/itronos.h` | [code] |
 | runtime sources | `omreactive.cpp`, `omthread.cpp`, named in strings | [code] |
 | reactive-object pool messages | "too many active", "underflow" | [code] |
-| `<state>_entdef` naming | e.g. `CmpPCom_PlayCommonComponent::draw_folder_frames_entdef` | [code] |
+| `<state>_entdef` naming | e.g. `draw_folder_frames_entdef` | [code] |
 | live-view singleton, state word and handler tables | `CapThr_ThroughImage` | [code] |
 | about 300 `*Observer` names | e.g. `CapTak_NotifyTakeComplateObserver` | [code] |
 

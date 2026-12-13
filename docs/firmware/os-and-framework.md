@@ -62,7 +62,7 @@ The binary shows these parts of it in the strings of the E-M5 III 1.7 block0.[^f
 - OXF's limit messages for the reactive-object pool, "overflow in OMREactive too many active" and "underflow in
   OMREactive".
 - Rhapsody's generated state-entry naming, `<state>_entdef`, for example
-  `CmpPCom_PlayCommonComponent::draw_folder_frames_entdef`.
+  `draw_folder_frames_entdef` in the playback common component.
 - The Observer and Factory classes it is often used with, in about 300 `*Observer` strings.
 - The shooting sequencer itself (its state table, `takepic.c`) is plain C, not Rhapsody.[^fw4]
 

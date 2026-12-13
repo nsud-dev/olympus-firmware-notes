@@ -222,8 +222,8 @@ passed in by the caller. Owners marked "open" are not known yet.[^fw1]
 | 20 | 3 | `0x9c400000` | AF phase-detect focus calculation (PFC) unit, driven by the `[fcs]p_pfc_*` functions |
 | 21 | 2 | `0x9c900000` | image pipeline unit (537 registers, the largest block) (open) |
 | 22 | 2 | `0x9c800000` | sensor frame sync and timing (FSYC, used by `rs_sht_speed` and `lens_sync`) |
-| 23 | 3 | `0x9bf00000` | serial audio port (record and play ping-pong DMA, [audio](audio.md#serial-audio-port-0x9bf00000-irq-23)) |
-| 24 | 5 | `0x9c600000` | audio sample converter `sca_drv` (mix and format conversion, not the codec chip, [audio](audio.md#sample-converter-0x9c600000-irq-24)) |
+| 23 | 3 | `0x9bf00000` | serial audio port (record and play ping-pong DMA, [audio](audio.md#serial-audio-port)) |
+| 24 | 5 | `0x9c600000` | audio sample converter `sca_drv` (mix and format conversion, not the codec chip, [audio](audio.md#sample-converter)) |
 | 25, 27 | 4 | `0x9c000000` | display controller VSC channel 0 / 1[^inf1] |
 | 29, 30 | 5, 3 | `0x9b800030`/`34` | external pin interrupts, all cores[^inf1] |
 | 31-34 | 2, 1, 3, 3 | `0x9b800038`-`44` | external pin interrupts[^inf1] |

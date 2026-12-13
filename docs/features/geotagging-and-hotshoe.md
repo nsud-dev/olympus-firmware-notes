@@ -100,8 +100,8 @@ This is a live feature.[^fw1]
     - `get_gpsdivunit`, `get_agpsinfo` and `do_cgi_update_agpsassistdata`.
 - **Writer.** The playback editor `play_gps.c` writes the tags: `play_gps_edit_file/rawfile/mpofile` and
   `play_exif_rebuild_gpsifd`. So JPEG, ORF and MPO files all get the GPS IFD after the fact.
-- The user shell command `pos` (`[dbg] [time] [analyze] [save] [diff] [alloc] [free] [inid] [getlist]`) drives the
-  same module.
+- The user shell command `pos` drives the same module. Its sub-commands include `analyze`, `save`, `diff` and
+  `getlist`.
 
 ### Tough-series GPS framework
 

@@ -45,7 +45,7 @@ layers tells you where to hook in: callers build requests, and only the low-leve
 
 *The lens layers from the shell down to the hardware.[^fw1]*
 
-## Lens serial block `0x9bb00000`
+## Lens serial block
 
 The main chip has a serial controller that does nothing but talk to the lens. The same controller also talks to a lens
 adapter, such as a Four Thirds adapter, and the body switches between the two. This section covers how the driver
@@ -262,7 +262,7 @@ function **41 (`0x29`)**. The stock callback writes 0 or 1 at record offset `+0x
 in the stabiliser host. The caller sets the copt flag to that byte when the test passes and clears it
 otherwise. This callback issues no wire request.[^fw4]
 
-## `lens_info`: what the body knows about the lens
+## What the body knows about the lens (`lens_info`)
 
 When a lens is attached, the body fills in a large record about it. It holds the lens identity, optics per zoom step,
 focus limits and speeds, stabilisation data, image-correction data and one flag per feature the lens offers. The

@@ -24,12 +24,12 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in [Addr
   network with no password and a text console on network port 23. The setting lasts until power-off.[^fw1][^inf1][^inf3]
 - The shell answers with the prompt `USR>` and lists 58 commands. It takes one connection per power-on and cuts each
   line at 31 characters.[^cam1][^cam2]
-- Only commands that just print information are safe. Some commands write flash or settings, and `flash running` erases the factory
-  calibration, which no update file restores.[^fw5][^fw6]
+- Only commands that just print information are safe. Some commands write flash or settings, and `flash running` erases
+  the factory calibration, which no update file restores.[^fw5][^fw6]
 - The command `take dbgmode 1` makes the camera report each step of a shot to the laptop as it happens. We used it on
   every [Live ND](live-nd.md) test run, and the camera shoots normally while a laptop is connected.[^cam1][^cam3]
-- `ui key skey` presses and releases any button through the same path the real buttons use. It has not been tried
-  on the camera yet.[^fw8]
+- A shell command (`ui key skey`) presses and releases any button through the same path the real buttons use. It has not
+  been tried on the camera yet.[^fw8]
 
 ## Start-up from the card file
 
