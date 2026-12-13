@@ -3,28 +3,25 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 A camera is not a phone app. A bad change can stop it from starting, drain the battery or let it run too hot, and we
 want each change to be boring by the time it reaches a camera. So every change we make to the camera's firmware goes
 through the same automated tests first, and a computer does most of the checking. The tests also keep old features
 working, so when one change breaks another feature, a test should say so before anyone flashes it.
 
-This page describes the test runner, the five test tiers, the guard that keeps our changes away from the camera's heat
-protection, battery checks, power-off and watchdog, the self-tests that prove each check works, and the results of the
-first runs. [Heat and battery limits](../hardware/thermal.md) explains the heat protection that the tests guard.
+[Heat and battery limits](../hardware/thermal.md) explains the heat protection that the tests guard.
 
 ## Summary
 
-- **One runner.** It reads a registry of tests, finds the tools and files each one needs, and skips with a reason what
-  it can't run. One command runs all of them and writes a report.[^fw1]
-- **Five tiers.** Tests sit in five tiers by what they need: quick, stock, tool, emulator and package.
-- **Protected paths.** A guard checks firmware builds, card mods, patch-site lists and scripts against 81 protected
-  entries for the heat monitor, the battery judge, power-off, sleep and the watchdog.[^fw1]
-- **Every check is tested.** Each guard check has mutants that must fail and clean twins that must pass. Card mods are
-  rebuilt from source and compared byte for byte with recorded hashes.
-- **Camera-only checks.** Tests on a computer can't show everything. Each feature lists what only a run on the camera
-  can show.
+- A single runner reads a registry of tests, finds the tools and files each one needs, and skips with a reason what it
+  can't run. One command runs all of them and writes a report.[^fw1]
+- Tests sit in five tiers by what they need: quick, stock, tool, emulator and package.
+- A guard checks firmware builds, card mods, patch-site lists and scripts against 81 protected entries for the heat
+  monitor, the battery judge, power-off, sleep and the watchdog.[^fw1]
+- Each guard check is itself tested. It must fail deliberately broken copies of a build (mutants) and pass clean ones.
+  Card mods are rebuilt from source and compared byte for byte with recorded hashes.
+- Tests on a computer can't show everything. Each feature lists what only a run on the camera can show.
 
 ## Tiers
 

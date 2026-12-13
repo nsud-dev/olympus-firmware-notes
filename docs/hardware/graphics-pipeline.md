@@ -3,14 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page follows a pixel from the camera's software to the rear screen or the electronic viewfinder (EVF). The
-graphical user interface (GUI), meaning the menus, icons and shooting info, is drawn into on-screen display (OSD)
-buffers by a small hardware 2D engine. The display controller (VSC) lays those buffers over the live-view picture and
-sends the result to the panel. This page is the overview. Register-level detail, the display's built-in features
-(histogram, highlight warning, peaking) and the live-view frame pointer are on [Display and OSD](display.md). A gentler walk-through is in the guide
-[Drawing to the screen](../guides/drawing-to-the-screen.md).
+What you see on the rear screen or in the electronic viewfinder (EVF) is the live-view picture with the menus and icons
+laid on top. The graphical user interface (GUI), meaning the menus, icons and shooting info, is drawn into on-screen
+display (OSD) buffers by a small hardware 2D engine. The display controller (VSC) lays those buffers over the live-view
+picture and sends the result to the panel. Register-level detail, the display's built-in features (histogram, highlight
+warning, peaking) and the live-view frame pointer are on [Display and OSD](display.md). A gentler walk-through is in the
+guide [Drawing to the screen](../guides/drawing-to-the-screen.md).
 
 Terms used here:
 
@@ -23,15 +23,15 @@ Terms used here:
 
 ## Summary
 
-- **Two flows meet in the display controller.** The live picture comes from the sensor through the image engine. The
-  GUI comes from the control CPU through the OSD drawing engine. The c3d layer joins them as a third source.[^fw1]
-- **The GUI draws with command lists.** It never sets pixels one by one. `osddraw` builds lists for a 2D engine that
-  has FILL, COPY, BITMAP and LUT commands but no line opcode.[^fw1][^emu1]
-- **Three 8-bit OSD layers.** The engine draws into three layers of palette pixels, each a pool of four 896 × 600
-  buffers. Index 127 is transparent, so live view shows through.[^fw1][^emu1]
-- **One channel for the TFT and the EVF.** VSC channel 0 serves the rear screen or the EVF, one at a time, and
-  channel 1 serves HDMI. Each channel has six planes.[^fw1]
-- **Live view is never copied by the CPU.** The driver points plane IMG1 at each new frame from the image engine.[^fw1]
+- Two flows meet in the display controller. The live picture comes from the sensor through the image engine. The GUI
+  comes from the control CPU through the OSD drawing engine. The c3d layer joins them as a third source.[^fw1]
+- The GUI draws with command lists. It never sets pixels one by one. `osddraw` builds lists for a 2D engine that has
+  FILL, COPY, BITMAP and LUT commands but no line opcode.[^fw1][^emu1]
+- The engine draws into three OSD layers of 8-bit palette pixels, each a pool of four 896 × 600 buffers. Index 127 is
+  transparent, so live view shows through.[^fw1][^emu1]
+- VSC channel 0 serves the rear screen or the EVF, one at a time, and channel 1 serves HDMI. Each channel has six
+  planes.[^fw1]
+- Live view is never copied by the CPU. The driver points plane IMG1 at each new frame from the image engine.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 

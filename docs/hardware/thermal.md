@@ -3,35 +3,35 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 A camera that records 4K video or runs subject detection turns a lot of electrical power into heat, in a small sealed
 body. The E-M5 III protects itself with a small watchdog of its own. It checks the image sensor and the battery every
 2 seconds, warns when they get hot and switches itself off before anything is damaged. The same few numbers also
 decide when the battery icon steps down.
 
-This matters for anyone who adds work to the camera, because added work becomes heat and battery drain. It also
-explains some everyday behaviour, such as why a warm camera uses dark-frame noise reduction more often, and why the
-battery icon never goes back up after a burst. This page explains how the protection works, which limits it uses,
-how it compares with eleven other Olympus and OM System bodies, and what our own mods do and don't touch.
+This matters for anyone who adds work to the camera, because added work becomes heat and battery drain. It also explains
+some everyday behaviour, such as why a warm camera uses dark-frame noise reduction more often, and why the battery icon
+never goes back up after a burst.
 
-Everything here comes from the E-M5 III 1.7 firmware, checked against the OM-5 1.2 and OM-5 II 1.1. Addresses are
+Most of this comes from the E-M5 III 1.7 firmware, checked against the OM-5 1.2 and OM-5 II 1.1. Addresses are
 E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The A/D converter and the battery charger are
 on [small body devices](small-devices.md). The sensor temperature comes from the
 [IS controller](is-controller.md).
 
 ## Summary
 
-- **Two temperatures count.** The heat check knows five readings but judges only two, the image sensor and the battery
-  pack. The main processor, which holds the image engine, has no limit of its own.[^fw1]
-- **Three sensor limits.** Attention at 56 °C, warning at 71 °C and shutdown at 73 °C. The warning already stops movies
-  and refuses photos.[^fw1][^fw2]
-- **Hard to switch off.** The check is its own task and runs whatever else the camera is doing. Its limits come back
-  from the firmware's defaults at every power-on. The debug ways to change them last only until power-off.[^fw5][^inf3]
-- **The battery level only steps down.** It comes from the battery voltage at set check points, judged against
-  thresholds that depend on the activity, the lens and the pack temperature. There is no fuel gauge.[^fw2]
-- **A family trait.** The OM-5 and OM-5 II use exactly the E-M5 III's limits. The E-M1X, E-M1 III and OM-1 line use
-  their own, and the OM-3 judges a sixth temperature.[^fw3][^fw4]
+- The heat monitor knows five readings but judges only two, the image sensor and the battery pack. The main processor,
+  which holds the image engine, has no limit of its own.[^fw1]
+- At 56 °C the sensor temperature only gets noted, at 71 °C the camera warns, and at 73 °C it shuts down. The warning
+  already stops movies and refuses photos.[^fw1][^fw2]
+- The heat monitor is hard to switch off. It is its own task and runs whatever else the camera is doing. Its limits come
+  back from the firmware's defaults at every power-on. The debug ways to change them last only until
+  power-off.[^fw5][^inf3]
+- The battery level only steps down. It comes from the battery voltage at set check points, judged against thresholds
+  that depend on the activity, the lens and the pack temperature. There is no fuel gauge.[^fw2]
+- The OM-5 and OM-5 II use exactly the E-M5 III's limits. The E-M1X, E-M1 III and OM-1 line use their own, and the OM-3
+  judges a sixth temperature.[^fw3][^fw4]
 
 ## Limits
 

@@ -3,30 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The E-M5 III keeps a set of service data next to its settings: its factory calibration, its maps of defective pixels,
 a short fault history and a few counters. This is the data a service centre works with, and it says a lot about a
 camera's health. It is also data that a careless write could damage, so it is worth knowing where it is and what
 touches it.
 
-This page covers where the firmware keeps that data, how faults are recorded, and the self-adjust, pixel-mapping and
-life-test modules. It is desk research with no camera runs and no flash writes.[^fw1] A read-only tool, `health.py`,
-reads out every store below from a flash dump.
+Two factory routines are dangerous to run. Self-adjust rewrites the factory calibration,[^inf1] and the life tests run
+parts over and over until they wear out. Everything here is desk research, with no camera runs, and we wrote nothing to
+flash.[^fw1] A read-only tool, `health.py`, reads out every store below from a flash dump.
 
 ## Summary
 
-- **Five stores in flash.** The factory calibration, two pixel-defect maps (fd1 and fd2), the user settings and a
-  counter store fill the flash window that holds maintenance and settings data.[^fw1]
-- **The defect maps are rewritten on every adjust-group save.** Their saves do not compare first. Nothing in ordinary
+- The factory calibration, two pixel-defect maps (fd1 and fd2), the user settings and a counter store fill the flash
+  window that holds maintenance and settings data.[^fw1]
+- The defect maps are rewritten on every adjust-group save. Their saves do not compare first. Nothing in ordinary
   shooting or power-off writes them.[^fix1][^fw1]
-- **A five-slot fault history.** The firmware knows 342 fault codes. 290 are recorded silently, and the other 52 are
-  fatal and turn the camera off. The history keeps the last five codes and is saved with the user settings.[^fw1][^fw3]
-- **Service menus that change the camera.** Self-adjust has 45 items, and running them rewrites calibration. The life
-  tests wear the camera on purpose. Neither is to be run.[^fw1][^inf1]
-- **Read-only checks are safe.** A flash backup decoded with `health.py`, or the shell commands `damage`, `mec info` and
+- The firmware knows 342 fault codes. It records 290 of them silently, and the other 52 are fatal and turn the camera
+  off. The history keeps the last five codes and is saved with the user settings.[^fw1][^fw3]
+- Self-adjust has 45 items, and running them rewrites calibration. The life tests are factory endurance runs that wear
+  parts out. Don't run either on a camera you want to keep.[^fw1][^inf1]
+- Read-only checks are safe. A flash backup decoded with `health.py`, or the shell commands `damage`, `mec info` and
   `sdk`, read the same data without writing anything.[^fw1]
-- **The OM-5 II works the same way.** Its fault lists differ by one extra silent code.[^fw1]
+- The OM-5 II works the same way. Its fault lists differ by one extra silent code.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
@@ -41,7 +41,7 @@ short version. The full layouts follow under [Maintenance stores](#maintenance-s
 | Defect map 1 | The factory list of defective pixels, defective focus pixels, sensor saturation levels and the phase-detect AF tables |
 | Defect map 2 | Twelve more defect lists and a vertical-line correction |
 | User settings | Every menu setting, and the fault history |
-| Counters | The shutter count and three other counters (see [Shutter](../hardware/shutter.md)) |
+| Counters | The shutter count and six other counters (see [Shutter](../hardware/shutter.md)) |
 
 *The five service data stores in flash and what each holds.[^fw1]*
 
@@ -320,7 +320,7 @@ maintenance session (`EV_WIFI_REQ_START_MAINTENANCE`, `notifyStartWiFiMaintenanc
 These are safe ways to read the camera's health. None of them write anything.[^fw1]
 
 - From a flash dump (FDMP `FL0.BIN`), `health.py` decodes stores 17, fd1, fd2, 50 (damage history) and 63.
-- Over the Wi-Fi debug shell, use `damage` (history), `mec info` (shutter damage state) and `sdk` (maintenance page
+- Over the Wi-Fi debug shell, use `damage` (history), `mec info` (shutter damage state) and `sdk dbgall` (maintenance page
   counters).
 
 > [!WARNING]

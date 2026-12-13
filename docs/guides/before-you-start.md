@@ -12,8 +12,8 @@
 - Image memory comes from fixed pools of same-size buffers, and a programmable image engine does the pixel work.
 - The firmware stores shutter time, sensitivity and aperture as APEX values, where 256 is one stop.
 
-The guides assume you know embedded systems in general, but not this camera. This page covers the handful of ideas
-that every guide relies on.
+The guides assume you know embedded systems in general, but not this camera, and a handful of ideas come up in every
+one of them.
 
 ## The hardware
 
@@ -72,9 +72,11 @@ The firmware stores each as APEX × 256, so 256 is one stop. For example, a Tv o
 
 ## Evidence tags
 
-Every fact in the reference pages carries a tag. **[camera]** means seen on a real E-M5 III, **[code]** means read in
-the firmware, and **[inferred]** means it follows from evidence but hasn't been traced or tested. The guides keep the
-addresses and tags in their "Where in the firmware" boxes, so the main text can stay readable.
+The reference pages say how each fact is known in a footnote, and its colour shows the kind of evidence, for example
+seen on a camera, read in the firmware or inferred. The guides use tags instead, in their "Where in the firmware" boxes.
+**[camera]** means seen on a real E-M5 III, **[code]** means read in the firmware, and **[inferred]** means it follows
+from evidence but hasn't been traced or tested. Keeping the addresses and tags in those boxes lets the main text stay
+readable.
 
 ## Further reading
 

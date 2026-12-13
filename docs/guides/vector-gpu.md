@@ -9,12 +9,12 @@
 - You can use it through Olympus's own driver, through the graphics library with your own code, or by writing its command lists yourself.
 - Everything here was read from the firmware and run in an emulator, and none of it has run on a camera yet.
 
-This guide covers the E-M5 III's second drawing engine. It is the small vector graphics processor (GPU) that draws the colour
-wheels in the Color and Monochrome Profile editors. It covers three ways to use it. You can go through Olympus's own driver,
-call the graphics library from your own code, or write the GPU's command lists yourself.
-[Drawing to the screen](drawing-to-the-screen.md) explains where its picture goes on screen and is worth reading
-first. [Drawing your own graphics](drawing-your-own.md) covers the other engine, for boxes, text and pictures on the
-graphical user interface (GUI) layers.
+The E-M5 III's second drawing engine is a small vector graphics processor (GPU) that draws the colour wheels in the
+Color and Monochrome Profile editors. There are three ways to use it. You can go through Olympus's own driver, call the
+graphics library from your own code, or write the GPU's command lists yourself. [Drawing to the
+screen](drawing-to-the-screen.md) explains where its picture goes on screen and is worth reading first. [Drawing your
+own graphics](drawing-your-own.md) covers the other engine, for boxes, text and pictures on the graphical user interface
+(GUI) layers.
 
 Everything here was read from the stock 1.7 firmware. The second and third routes were then run in the om-emu emulator,
 which runs the camera's own code. None of it has been run on a camera yet. The facts and addresses are on the

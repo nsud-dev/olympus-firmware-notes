@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-13.*
 
 [om-emu](https://github.com/flatpanda/om-emu) boots the stock firmware of the E-M5 III, the OM-5 and the OM-5 II through
 their menus, the Super Control Panel, a shot and playback, and draws most of their screens. It doesn't model
@@ -14,14 +14,12 @@ om-emu is written by the om-emu contributors and is MIT-licensed.[^pol1] Our own
 
 ## Summary
 
-- **Three bodies run from their stock firmware.** The E-M5 III 1.7 (model `E137`), OM-5 1.2 (`E144`) and OM-5 II 1.1
-  (`E148`) boot and reach the shooting screen.[^emu1]
-- **Most screens draw.** The shooting screen, Super Control Panel, picture mode carousel and adjust screens, menus and
-  playback all draw. Live view is black, because there is no sensor.[^emu1]
-- **No picture, no engine, no power.** Shots and JPEGs come from stand-ins, no image-engine job runs by itself, and
-  power-off and sleep stop at an unmodelled read.[^emu1]
-- **Good for card mods.** It is a quick check that a mod runs and draws its menus before the mod goes on a
-  camera.[^emu1][^inf1]
+- The E-M5 III 1.7 (model `E137`), OM-5 1.2 (`E144`) and OM-5 II 1.1 (`E148`) boot and reach the shooting screen.[^emu1]
+- The shooting screen, Super Control Panel, picture mode carousel and adjust screens, menus and playback all draw. Live
+  view is black, because there is no sensor.[^emu1]
+- Shots and JPEGs come from stand-ins, nothing in a run starts an image-engine job by itself, and power-off and sleep
+  stop at an unmodelled read.[^emu1]
+- om-emu is a quick check that a card mod runs and draws its menus before the mod goes on a camera.[^emu1][^inf1]
 
 ## Bodies
 

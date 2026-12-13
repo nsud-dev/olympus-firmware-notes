@@ -5,10 +5,11 @@
 
 *Last reviewed 2026-12-06.*
 
-This page explains how the main chip's three MN103 cores take interrupts, how the timer block keeps time, and how data
-moves by DMA without the processor copying it. It matters for anyone who hooks a driver or adds a timer, because
-interrupt handlers and copy engines follow strict rules. It is desk research only, and nothing was run on the camera.
-The OM-5 II 1.1 program was checked for the same structures (see [OM-5 II 1.1 program](#om-5-ii-11-program)).
+Each of the main chip's three MN103 cores has its own interrupt controller, one timer block gives each of them a regular
+heartbeat, probably every 1 ms, and each block that moves a lot of data has its own copy engine (DMA). Anyone who hooks
+a driver or adds a timer has to follow strict rules for interrupt handlers and copy engines. All of this comes from
+reading the firmware, and nothing was run on the camera. The OM-5 II 1.1 program was checked for the same structures
+(see [OM-5 II 1.1 program](#om-5-ii-11-program)).
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and table addresses
 are in the [address reference](#address-reference). Related pages are [CPU1 and CPU2](cpu1-cpu2.md)
@@ -17,17 +18,16 @@ are in the [address reference](#address-reference). Related pages are [CPU1 and 
 
 ## Summary
 
-- **Three controllers.** Each of the main chip's three cores has its own interrupt controller with 182 lines and seven
-  priority levels, 0 to 6. Lower numbers are more urgent, and a more urgent interrupt can break into a less urgent
-  handler.[^fw1]
-- **About 100 lines in use.** They sit at levels 1 to 5, and most hardware sits at level 2 to 5.[^fw1]
-- **One timer block.** Its 28 channels give each core a 1 ms heartbeat and the firmware a microsecond clock. The 1 MHz
-  count rate behind both is inferred, not measured.[^fw1][^inf1]
-- **Software timers tick every 2 ms.** Most firmware timers are not hardware channels. They share one pool that is
-  checked every 2 ms, so a card mod that uses it is accurate to about 2 ms.[^fw1]
-- **No shared DMA unit.** Each block that moves a lot of data has its own copy engine. The cores' own small DMA units
-  are used only by a test command.[^fw1]
-- **The OM-5 II matches.** Its program uses the same interrupt lines and priorities as the E-M5 III's.[^fw2]
+- Each of the main chip's three cores has its own interrupt controller with 182 lines and seven priority levels, 0 to 6.
+  Lower numbers are more urgent, and a more urgent interrupt can break into a less urgent handler.[^fw1]
+- About 100 of the lines are in use, at levels 1 to 5, and most hardware sits at levels 2 to 5.[^fw1]
+- The timer block's 28 channels give each core a 1 ms heartbeat and the firmware a microsecond clock. The 1 MHz count
+  rate behind both is inferred, not measured.[^fw1][^inf1]
+- Most firmware timers are not hardware channels. They share one software pool that is checked every 2 ms, so a card mod
+  that uses it is accurate to about 2 ms.[^fw1]
+- There is no shared DMA unit. Each block that moves a lot of data has its own copy engine. The cores' own small DMA
+  units are used only by a test command.[^fw1]
+- The OM-5 II's program uses the same interrupt lines and priorities as the E-M5 III's.[^fw2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 

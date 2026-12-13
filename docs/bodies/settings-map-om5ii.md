@@ -14,18 +14,16 @@ Here the focus is what the OM-5 II changed, how its saved settings reach flash, 
 
 ## Summary
 
-- **About 2,900 setting numbers.** The OM-5 II has 2,885 setting ids, against 2,363 on the OM-5 and 2,054 on the
-  E-M5 III.[^fw1]
-- **Renumbering from 908.** Ids 0 to 907 are the same on the OM-5 and the OM-5 II. Most shared settings keep their
-  meaning, but from id 908 onwards the OM-5 II counts differently.[^fw2]
-- **The same number can mean another setting.** A number taken from an OM-5 or E-M5 III note can point at a different
-  setting on the OM-5 II. OM-5 ids 1681 to 1683 are Live ND, but on the OM-5 II they are autofocus settings.[^fw2]
-- **573 new settings.** The main ones are Live GND, two-level zebras, SH2 Pro Capture limits, focus stacking step and
-  charge time, star autofocus start and the computational modes panel. There is no setting for body, head or eye
-  priority in subject detection.[^fw2]
-- **A second store.** The OM-5 II keeps language, world time and the Wi-Fi security choice apart from the other saved
-  settings.[^fw1][^fw2]
-- **Desk research only.** The map comes from reading the three firmware files. Nothing was tried on a camera.
+- The OM-5 II has 2,885 setting ids, against 2,363 on the OM-5 and 2,054 on the E-M5 III.[^fw1]
+- Ids 0 to 907 are the same on the OM-5 and the OM-5 II. Most shared settings keep their meaning, but from id 908
+  onwards the OM-5 II counts differently.[^fw2]
+- A number taken from an OM-5 or E-M5 III note can point at a different setting on the OM-5 II. OM-5 ids 1681 to 1683
+  are Live ND, but on the OM-5 II they are autofocus settings.[^fw2]
+- 573 OM-5 II settings are new against the OM-5. The main ones are Live GND, two-level zebras, SH2 Pro Capture limits,
+  focus stacking step and charge time, star autofocus start and the computational modes panel. There is no setting for
+  body, head or eye priority in subject detection.[^fw2]
+- The OM-5 II keeps language, world time and the Wi-Fi security choice apart from the other saved settings.[^fw1][^fw2]
+- The map comes from reading the three firmware files, and nothing was tried on a camera.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](cameras.md).*
 

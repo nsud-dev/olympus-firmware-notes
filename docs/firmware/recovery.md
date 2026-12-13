@@ -3,32 +3,32 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-Flashing your own firmware always carries a risk. The camera might not start, or it might crash and restart on every
-start, which is called a bootloop. This page explains what you can recover from with just an SD card, and what you
-can't.
+Flashing your own firmware can leave a camera that won't start, or one that crashes and restarts on every start, which
+is called a bootloop. An SD card can fix most of these failures. The boot area, a small loader at the start of flash
+memory, has its own card updater, which runs instead of the main program when you hold OK at power-on. Damage to the
+boot area itself can't be fixed that way. A power cut while the main program is being written can leave it incomplete,
+and whether a card recovers from that exact failure has not been established.
 
-It sets out what the camera checks at power-on, what a firmware update actually writes and in what order, which kinds
-of failure you can recover from, and the step-by-step recovery procedure. It ends with the checks every one of our
-builds passes before it goes near a camera. The **watchdog**, which comes up often, is a timer that resets the camera
-if the software stops "kicking" it. See also [Boot and section loading](boot-and-sections.md) and
-[Memory map](../hardware/memory-map.md).
+The **watchdog** is a timer that resets the camera if the software stops "kicking" it. See also
+[Boot and section loading](boot-and-sections.md) and [Memory map](../hardware/memory-map.md).
 
 ## Summary
 
-- **A bad file is harmless.** The card updater checks the whole file before it writes anything. In om-emu a flipped
-  byte, a wrong-model file and a truncated file were all refused, with 0 flash writes.[^fw1][^fw2]
-- **Hold OK for the rescue.** Holding OK at power-on runs a card updater in the boot-area loader, below the main
-  program. It works even when the main program can't start, as long as the boot area is intact.[^fw4][^cam2]
-- **Our files never write the boot area.** Only the BOOT update kind writes it, and our files never touch the boot area
-  or the settings and adjustment data.[^fw1]
-- **Any fault resets in about 1 s.** So a fault on every boot is a bootloop. A task-level hang does not reset and needs
-  a battery pull.[^fw1][^cam1]
-- **One moment is dangerous.** The main program is written last, and a power cut while it is written leaves it
-  half-erased.[^fw1][^inf1]
-- **Every build is checked first.** A pre-flash script of about 90 s runs before any build is handed over. Keep
-  everything we add switched off during boot, and keep a card with the stock firmware handy.[^fw1][^pol1]
+- The main program's own updater checks the whole file before it writes anything. In om-emu its validator refused a
+  flipped byte, a wrong-model file and a truncated file, with 0 flash writes in each case.[^fw1][^fw2]
+- Holding OK at power-on runs a card updater in the boot-area loader, below the main program. It works even when the
+  main program can't start, as long as the boot area is intact and bit 9 of an always-on control word is clear. The main
+  program sets that bit in one power-off path.[^fw4][^cam2]
+- Only a boot-area update writes the boot area, and our files never contain one. They never touch the settings and
+  adjustment data either.[^fw1]
+- Any fault resets the camera in about 1 s, so a fault on every boot is a bootloop. A task-level hang does not reset and
+  needs a battery pull.[^fw1][^cam1]
+- The main program is written last. A power cut while it is being written can leave it incomplete, which makes that the
+  most dangerous moment. Recovery from that exact failure has not been tested.[^fw1][^inf1]
+- Our test builds go through a pre-flash check script of about 90 s before they go on a camera. They keep everything we
+  add switched off during boot, and a card with the stock firmware stays at hand.[^fw1][^pol1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-PL7. [All cameras](../bodies/cameras.md).*
 
@@ -199,10 +199,10 @@ Our .BIN files (USR, OSD, RESCOM, LUKE, PIC) never touch the boot area or the se
 
 Each flash component is erased over its whole range, programmed and read back. There is no rollback.[^fw2]
 
-## The card updater (hold OK at power-on, `DCOLYMP/e1379999.bin`)
+## The main-program updater
 
-This section covers the updater inside block0. The OK-held start runs the boot-area loader's own updater instead, as
-described in [The boot-area loader](#the-boot-area-loader).
+This section covers the updater inside block0, which reads `DCOLYMP/e1379999.bin` like the boot-area one. The OK-held
+start runs the boot-area loader's own updater instead, as described in [The boot-area loader](#the-boot-area-loader).
 
 - **Tasks.** Same design and task ids as the E-P7. `FIRMUP_CLI` is id 88, `FIRMUP_SRV` id 18 and `FIRMUP_LED`
   id 118.[^fw1]
@@ -217,16 +217,16 @@ described in [The boot-area loader](#the-boot-area-loader).
   checksum fixed, passes with `0x0` in modes 2, 1 and 0. Only "... Gets" is printed per component. So nothing before
   flashing catches that, and the pre-flash self-test's `subblock-sum` case can't show F3 failing. A flipped byte,
   where the outer checksum is wrong, still gives `0x3211`.[^emu1]
-- **Lamp.** Solid while working (255). Slow blink means success (250). **Fast blink means failure** (100). Then it waits
+- **Lamp.** Solid while working (255). Slow blink is the updater reporting success (250), and fast blink is it reporting a failure (100). Then it waits
   for power off.[^fw1] The solid lamp and the blink were seen on the camera.[^cam1]
 
 | lamp | meaning |
 |---|---|
 | steady | writing, do not touch the camera |
-| slow blink | finished, switch off |
-| fast blink | file refused, nothing written |
+| slow blink | the updater reports success, switch off |
+| fast blink | the updater reports a failure |
 
-*What the lamp shows during a card update.[^fw1]*
+*What the lamp shows during a card update. The lamp shows the updater's own result. The boot-area updater's read-back compares nothing, so only the status of its last write decides the result.[^fw1][^fw6]*
 
 - **The block0 updater needs almost the whole boot.** That means the boot stub, the loader, all sections, USRSTART2
   to USRSTART5, the file system task and the resource reads.[^fw1][^inf1] Block0's update runs in the camera app's
@@ -255,18 +255,19 @@ The NMI message "NMI_INT Hassei" is in all six. "COMMON Reboot" is in all but th
 
 ## Which failures are recoverable
 
-Most failures can be undone with a card and the stock file. The table says which ones, and what to do for each. Two
-kinds have no card rescue. They are damage to the boot area itself, and a power cut while the main program is written.
+Most failures can be undone with a card and the stock file. The table says which ones, and what to do for each. Damage
+to the boot area itself has no card rescue. Whether a card rescues a camera after a power cut while the main program is
+written has not been established.
 
 | failure | recovery |
 |---|---|
-| Bad file (corrupt, wrong body, truncated) | rejected before writing, fast blink, camera unchanged[^fw1] |
+| Bad file (corrupt, wrong body, truncated) | the main-program updater's validator rejects it before writing. In om-emu these cases made no flash writes.[^fw1][^fw2] |
 | Crash only when armed or on a feature path | power off (battery pull if hung), boot, reflash[^cam1] |
 | Crash on every normal boot in a shooting, live-view, lens or USB hook | OK + power with the stock file. The OK-held start is run by the boot-area loader's own updater, which needs no block0.[^fix1][^fw4][^cam2] |
 | Intermittent boot failure (section-load race) | retry power-on with OK held. It gets through sometimes.[^cam1][^inf1] |
 | Crash in the boot chain (USRSTART, loader, section 7 constructors, file system, resource reads) | hold OK at power-on with the stock file on the card. OK is read by the boot-area loader, whose own updater needs no block0.[^fix1][^fw4][^cam2] |
 | Damage to the boot-area loader itself | no card rescue. It needs a service centre or a flash programmer. |
-| Power cut while the update writes USR (block0, last) | block0 half-erased, a brick[^fw1][^inf1] |
+| Power cut while the update writes USR (block0, last) | block0 can be left incomplete. The boot-area updater does not need block0, but recovery from this exact failure has not been tested.[^fw1][^inf1][^fw6] |
 | Power cut during the earlier blocks | block0 is intact, but boot reads those blocks, so it may still fail[^inf1] |
 | Bad persistent state (settings value, trigger file on card) | survives a reflash. Remove card files, reset settings from the menu.[^inf1] |
 
@@ -282,22 +283,21 @@ a spare card with the stock firmware.
 2. Camera hung: battery out, wait 10 s, back in.
 3. Remove anything that wakes a feature at boot: our request files (`LND*.ARM` and the like), USB and HDMI cables, and
    the lens.
-4. Normal power-on. If it boots, flash stock (or the last good build) the usual way.
+4. Normal power-on. If it boots, flash the stock file the usual way.
 5. If it loops or dies at power-on, put the spare card in and **hold OK while switching on**. Keep holding until the
-   lamp is solid. Make several tries if the failure was intermittent. Solid, then slow blink, means done, so switch
-   off. Fast blink means the file was rejected and nothing was written.
+   lamp is solid. Make several tries if the failure was intermittent. Solid, then slow blink, means the updater reports success, so switch off. Fast blink means it reports a failure.
 6. Start every flash with a full battery.
 7. If there is no lamp at all with OK held, the update boot can't run. Stop and write down what happened. It would
    need service or a flash programmer, which is an open question.
 
 > [!WARNING]
-> Never open the battery door while the lamp is solid. A power cut while block0 is written leaves it half-erased.
+> Never open the battery door while the lamp is solid. A power cut while block0 is written can leave it incomplete.
 
 ## Pre-flash check suite
 
-Every build we make goes through a pre-flash check script before it is handed over. It takes the stock file, the build
+Every test build we make goes through a pre-flash check script before it goes on a camera. It takes the stock file, the build
 and an output folder, with an optional manifest. It runs all the checks below in about 90 s and writes `REPORT.md`.
-**A build is handed over only with a PASS report, warnings listed, in its zip.**[^fw1][^pol1]
+**A build goes on the camera only with a PASS report, with any warnings listed.**[^fw1][^pol1]
 
 | check | what it checks |
 |---|---|
@@ -352,7 +352,7 @@ beyond a diff.[^fw1]
 These rules were proposed for every build we make.[^pol4]
 
 1. **Pre-flight with the camera's own validator** (preflash F3). `fupcheck.mjs EMU FILE 2` in om-emu must return
-   `0x0` with exactly USR, OSD, RESCOM, LUKE and PIC. Never ship a BOOT or extra component.[^fw1]
+   `0x0` with exactly USR, OSD, RESCOM, LUKE and PIC. A build never contains a BOOT or extra component.[^fw1]
 2. **Recovery-path diff** (preflash B2 and B3).
    `recovery_reach.py checkbin recovery-path-functions.csv,idle-executed-functions.csv STOCK BUILD`. Every hit must be
    camera-proven or explained in the PROCEDURE. Today the camera-proven hits are the section-end constants and one
@@ -490,6 +490,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-13: the page called a power cut while block0 is written a brick, from a 2026-11-07 inference made before the
+  boot-area updater was read. It now says recovery from that failure has not been tested. The lamp is now described
+  as the updater's reported result.
 - 2026-11-07: the loader before block0 had not been read. It was placed at flash `0x40000000`–`0x40060000` or in mask
   ROM, and whether it checked block0 was unknown. Read from a flash backup on 2026-11-23.
 - 2026-11-07: the page said the card updater lives only in the main program, so the camera had to boot most of the way

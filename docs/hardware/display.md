@@ -3,12 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page is about the screen side of the camera. It covers how the E-M5 III draws its menus and icons over the live
-picture, where the built-in histogram, highlight and shadow warning and focus peaking come from, and where our own code
-can find the current live-view frame. For the big picture, with a diagram, start with
-[Graphics pipeline](graphics-pipeline.md). This page has the register-level detail. A gentler introduction is the [Live view](../guides/live-view.md) guide.
+The E-M5 III's histogram and its highlight and shadow warning come from the display controller, which computes them from
+the picture on its way to the screen. The same controller lays the menus and icons over the live picture, and the
+display driver keeps a pointer to the current live-view frame, which our own code can read. For the big picture, with a
+diagram, start with [Graphics pipeline](graphics-pipeline.md). A gentler introduction is the [Live
+view](../guides/live-view.md) guide.
 
 Terms used here:
 
@@ -23,16 +24,16 @@ Functions, buffers and pools are in the [Address reference](#address-reference).
 
 ## Summary
 
-- **One controller, two channels.** The display controller (VSC) has two channels. Channel 0 is the rear screen or the
-  EVF, and channel 1 is HDMI.[^fw1][^fix1]
-- **Histogram and highlight warning are display hardware.** Both are computed on the displayed image, after picture
-  mode and gamma, not on raw.[^fw1]
-- **RGB histograms already exist natively.** The driver runs one element per result slot, most likely Y, R, G and B.
-  The same paths are in the OM-5 1.2 and OM-1 1.9.[^fw2][^inf2]
-- **A current live-view frame pointer.** The display driver stores the live-view frame's Y address in a RAM word per
-  channel. It has not been read on the camera yet.[^fw1]
-- **No frame reads in the display-update hook.** Our first live-view probe reset the camera about 1 s after arming.
-  Reading frame pixels inside the display-update path is the prime suspect.[^cam1][^inf1]
+- The display controller (VSC) has two channels. Channel 0 is the rear screen or the EVF, and channel 1 is
+  HDMI.[^fw1][^fix1]
+- Display hardware computes the histogram and highlight warning from the displayed image, after picture mode and gamma,
+  not from raw.[^fw1]
+- RGB histograms already exist natively. The driver runs one element per result slot, most likely Y, R, G and B. The
+  same paths are in the OM-5 1.2 and OM-1 1.9.[^fw2][^inf2]
+- The display driver keeps a pointer to the current live-view frame (the address of its Y, or brightness, plane) in a
+  RAM word per channel. It has not been read on the camera yet.[^fw1]
+- Our first live-view probe reset the camera about 1 s after it became active. The prime suspect is that it read frame
+  pixels inside the display-update path, so code there should not.[^cam1][^inf1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 

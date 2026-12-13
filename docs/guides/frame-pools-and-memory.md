@@ -11,9 +11,9 @@
 - Frame pools overlap, so a pool's memory is safe only while the camera is in a mode that uses it.
 - Always ask a pool for a slot's address, because some pools don't place their slots evenly.
 
-This guide covers how the camera's memory is laid out and handed out. It goes through the address space, the small heap for ordinary
-objects, the frame pools that hold every image buffer, and the spare space we use for our own code. Anyone porting a
-feature that needs image memory (Live ND, handheld high res) works with pools from day one.
+Ordinary objects come from a small heap, every image buffer comes from a frame pool, and our own code lives in spare
+space after the program's sections. Anyone porting a feature that needs image memory (Live ND, handheld high res) works
+with pools from day one.
 
 How sure we are varies by part, so each section says it. How a pool works and how to borrow from one is proven on the
 camera. Our Live ND builds do it on every shot. The full list of pools is read from the code, not measured. The size of

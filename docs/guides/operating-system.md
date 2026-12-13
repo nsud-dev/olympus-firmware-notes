@@ -13,10 +13,10 @@
 - Interrupt handlers must never wait, so they hand work to tasks, and hooks must know which context they run in.
 - Each control core runs its own copy of the kernel, and every object id says which core it belongs to.
 
-This guide explains what the main program runs on. That is the μITRON real-time operating system, the thin Olympus
-layer over it, the tasks it schedules, and how those tasks pass work to each other. It ends with the generated-code
-framework on top (Rhapsody OXF), the fact that each control core runs its own copy of the kernel, and the debug
-commands that let you look at all of this on a running camera.
+The main program runs on the μITRON real-time operating system, with a thin Olympus layer over it. The tasks it
+schedules pass work to each other through flags, queues and semaphores, and each control core runs its own copy of the
+kernel. On top sits a generated-code framework (Rhapsody OXF), and debug commands let you look at all of this on a
+running camera.
 
 Most of the structure is clear from the code. The scheduler's own details (time slicing, the idle task, how interrupts
 are entered) are not traced yet.

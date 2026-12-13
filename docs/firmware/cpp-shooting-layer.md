@@ -3,29 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The camera's shooting code has two halves. The lower half is hand-written C that drives the shutter, sensor and image
 pipeline. The upper half is C++ generated from UML models (see [Rhapsody and OXF](../guides/rhapsody-and-oxf.md)), and
-it decides what the camera should do when you press a button. This page describes that upper half for the E-M5 III 1.7
-firmware and compares it with the OM-5 II 1.1.
+it decides what the camera should do when you press a button. We read that upper half in the E-M5 III 1.7 firmware and
+set it against the OM-5 II 1.1.
 
-It covers the class tree and its vtables, the shooting component and its "sequence parts" and the capability objects
-(`CapTak_Take` and friends), and traces how a take-picture call reaches the C [sequencer](shooting-sequencer.md). All of it is desk research, with no camera runs.[^fw1] Addresses are E-M5 III 1.7
-block0 addresses unless the OM-5 II 1.1 is named. The OM-5 II addresses refer to its expanded block0.
+A take-picture call starts in `CapTak_Take`, one of the capability objects. It does not call the C code directly. It
+builds a request and posts it as message 11 to the C [sequencer](shooting-sequencer.md). Features such as bracketing and
+Pro Capture change the shooting component's behaviour by plugging in a "sequence parts" object. All of it is desk
+research, with no camera runs.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named. The
+OM-5 II addresses refer to its expanded block0.
 
 ## Summary
 
-- **Five layers, about 225 classes.** The C++ code is a chain of camera, mode, category, component and capability
-  layers. 225 classes (224 on the OM-5 II) descend from the framework's reactive class.[^fw1]
-- **Sequence parts.** The still shooting component holds one "sequence parts" object, picked by number from the current
-  settings. A part replaces only the handlers its feature changes, about 10 for picture bracketing and about 150 for
-  Pro Capture.[^fw1]
-- **A picture is a message.** Taking a picture puts a request into the C shooting sequencer's queue as event 11. The
-  results come back to the C++ side as app events.[^fw1]
-- **The OM-5 II adds Live ND and Handheld High Res.** It has the same framework, drops 3D and Photo Session, and adds
-  sequence parts for Live ND and Handheld High Res. They change only 14 and 15 handlers.[^fw1]
-- **The part numbers differ between bodies.** A mod that forces a part must use the body's own number.[^fw1]
+- The C++ code is a chain of camera, mode, category, component and capability layers. 225 classes (224 on the OM-5 II)
+  descend from the framework's reactive class.[^fw1]
+- The still shooting component holds one "sequence parts" object, picked by number from the current settings. A part
+  replaces only the handlers its feature changes, about 10 for picture bracketing and about 150 for Pro Capture.[^fw1]
+- Taking a picture puts a request into the C shooting sequencer's queue as event 11. The results come back to the C++
+  side as app events.[^fw1]
+- The OM-5 II has the same framework, drops 3D and Photo Session, and adds sequence parts for Live ND and Handheld High
+  Res. They change only 14 and 15 handlers.[^fw1]
+- The part numbers differ between bodies, so a mod that forces a part must use the body's own number.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 9 other cameras. [All cameras](../bodies/cameras.md).*
 

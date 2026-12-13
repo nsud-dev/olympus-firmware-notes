@@ -3,19 +3,17 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The display controller is the last stop before the screen. The firmware calls it the VSC. It reads the live-view
-picture and the GUI layers from memory and mixes them. It runs the display-side picture blocks (gamma, colour,
-highlight and shadow, peaking, histogram) and sends the result to the rear screen (TFT), the electronic viewfinder (EVF)
-or HDMI. This page is the register-level map. For the big picture start with [Graphics pipeline](graphics-pipeline.md).
-For the on-screen display (OSD) layers and the live-view frame pointer see [Display and OSD](display.md).
+The display controller is the last stop before the screen. The firmware calls it the VSC. It reads the live-view picture
+and the GUI layers from memory and mixes them. It runs the display-side picture blocks (gamma, colour, highlight and
+shadow, peaking, histogram) and sends the result to the rear screen (TFT), the electronic viewfinder (EVF) or HDMI. For
+the big picture start with [Graphics pipeline](graphics-pipeline.md). For the on-screen display (OSD) layers and the
+live-view frame pointer see [Display and OSD](display.md).
 
 Everything you see on the rear screen or in the viewfinder passes through this one block last. That makes it the place
-for "view assists" that change only what you see, never the photo. Examples are a red night view, zebra stripes on bright
-areas, an RGB clipping view and peaking colours. [View assists](#view-assists) lists which assist needs which registers,
-[Camera results](#camera-results) says what our own display mods showed on the camera, and the sections from
-[Address space](#address-space) to [Console commands](#console-commands) are the register-by-register reference.
+for "view assists" that change only what you see, never the photo. Examples are a red night view, zebra stripes on
+bright areas, an RGB clipping view and peaking colours.
 
 Most of the page is read from the code. The sources are the stock block0 disassembly, with every VSC register access
 listed per function, the firmware's own register name tables, and om-emu's source. Addresses are E-M5 III 1.7 block0
@@ -24,21 +22,21 @@ addresses are in the [Address reference](#address-reference).
 
 ## Summary
 
-- **Same chip on four bodies.** The E-M5 III, OM-5, E-M1 III and OM-5 II carry the identical 422-entry register name
-  table, with the same names and the same offsets. om-emu calls this "VSC kind 2". The OM-1 and OM-1 II have a newer
-  VSC with 503 names at different offsets, which adds native zebras, night vision and colour management. The E-M5 II
-  and PEN-F have an older one (om-emu "kind 3").[^fw2]
-- **The E-M5 III driver names its own functions.** 67 `[DISP] <DRV> :display_vscdrv_*` debug strings map to 62 driver
-  functions in block0 (sections 0 and 1). So most registers now have a named writer (see
-  [Driver functions](#driver-functions)).[^fw1]
-- **Corrections to older pages.** ROT1-4 are a **colour** block, saturation gains for the Vivid and Natural display
-  colour mode, not picture rotation. The highlight and shadow unit is also the **zebra** unit, with two thresholds, two
-  colours, a window and a blink rate. COLMAT (the 3 × 3 colour matrix) is **never written** by stock code.[^fw1][^fix2]
-- **What this gives view assists.** A red night view is two zeroed gamma tables and one GAM1 write on the EVF. Zebras
-  and their colours are set by `set_hi_sh`. Peaking colours are four fixed YCbCr words. Mirror and desqueeze have no
-  obvious register yet. See [View assists](#view-assists).[^inf2]
-- **Two view assists work on the camera.** A red night view and an RGB clipping view run as card mods. Zebras need
-  more work, because the camera keeps rewriting the registers involved.[^cam1]
+- The E-M5 III, OM-5, E-M1 III and OM-5 II have the same display controller, with an identical 422-entry register name
+  table (same names, same offsets). om-emu calls this "VSC kind 2". The OM-1 and OM-1 II have a newer VSC with 503 names
+  at different offsets, which adds native zebras, night vision and colour management. The E-M5 II and PEN-F have an
+  older one (om-emu "kind 3").[^fw2]
+- The E-M5 III driver names its own functions. 67 `[DISP] <DRV> :display_vscdrv_*` debug strings map to 62 driver
+  functions in block0 (sections 0 and 1). So most registers have a named writer (see [Driver
+  functions](#driver-functions)).[^fw1]
+- The registers named ROT1-4 are a colour block, saturation gains for the Vivid and Natural display colour mode, not
+  picture rotation. The highlight and shadow unit is also the zebra unit, with two thresholds, two colours, a window and
+  a blink rate. COLMAT (the 3 × 3 colour matrix) is never written by stock code.[^fw1][^fix2]
+- A red night view takes two zeroed gamma tables and one GAM1 write on the EVF. Zebras and their colours are set by
+  `set_hi_sh`. Peaking colours are four fixed YCbCr words. Mirror and desqueeze have no obvious register yet. See [View
+  assists](#view-assists).[^inf2]
+- Two view assists work on the camera. A red night view and an RGB clipping view run as card mods. Zebras need more
+  work, because the camera keeps rewriting the registers involved.[^cam1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and TG-7. Not on the E-P5. [All cameras](../bodies/cameras.md).*
 

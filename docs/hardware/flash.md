@@ -3,23 +3,22 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-10.*
+*Last reviewed 2026-12-13.*
 
-The E-M5 III has no built-in flash. It ships with a small clip-on flash, the FL-LM3, and takes larger flashes on the
-hot shoe. The camera and the flash talk over a two-way serial link. The camera meters with weak pre-flashes, then a
-small timing block in the main chip fires the main flash in step with the shutter. The firmware calls all of this
-"strobe" (STB), and gives it its own tasks for the flash sequence, charging and the hot-shoe link.[^fw1] The OM-5 II
-has much of the same code, and the page says where.
+The E-M5 III has no built-in flash. It ships with a small clip-on flash, the FL-LM3, and takes larger flashes on the hot
+shoe. The camera and the flash talk over a two-way serial link. The camera meters with weak pre-flashes, then a small
+timing block in the main chip fires the main flash in step with the shutter. The firmware calls all of this "strobe"
+(STB), and gives it its own tasks for the flash sequence, charging and the hot-shoe link.[^fw1] The OM-5 II uses the
+same flash code and adds a little to it.[^fw4]
 
 ## Summary
 
-- **A two-way serial link.** The camera and a flash on the hot shoe talk over serial channel 13. The link can even
-  carry new flash firmware.[^fw1]
-- **TTL from pre-flash frames.** Automatic flash exposure compares a frame without flash with one or two frames lit by
-  a weak pre-flash, over the whole picture, the focus area and any faces.[^fw1]
-- **A timing block fires the flash.** A small block in the main chip fires the flash from the shutter's first-curtain
-  signal or from a timer. It knows four sync sources.[^fw1][^fw2]
-- **One power pin for the shoe.** The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
+- The hot-shoe link runs on serial channel 13 and can even carry new flash firmware.[^fw1]
+- Automatic flash exposure (TTL) compares a frame without flash with one or two frames lit by a weak pre-flash, over the
+  whole picture, the focus area and any faces.[^fw1]
+- The timing block fires from the shutter's first-curtain signal or from a timer, and it can take its timing from four
+  different signals.[^fw1][^fw2]
+- The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 

@@ -3,33 +3,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The camera's main program runs on Panasonic MN103 cores. This page covers what the CPU is, how functions pass arguments
-and build their stack frames (the "calling convention"), which compiler Olympus probably used, a few instruction-set
-traps, and a table of firmware routines that are handy when writing your own code. The guide
-[MN103 primer](../guides/mn103-primer.md) is the gentler introduction.
-
-If you are new to this CPU, two things matter most when patching: copy the call frame of an existing native call
-exactly, and stick to plain MN10300 instructions.
+The camera's main program runs on Panasonic MN103 cores. Anyone patching that program has two habits to keep. New code
+copies the call frame of an existing call in the firmware exactly, and it uses only plain MN10300 instructions. The
+guide [MN103 primer](../guides/mn103-primer.md) is the gentler introduction.
 
 Addresses are E-M5 III firmware 1.7 unless another body is named.
 
 ## Summary
 
-- **A Panasonic MN103, AM33-2 variant.** It is little-endian, with instructions from one to seven bytes long. Every body
-  we have opened uses the same instruction set and the same load base.[^fw1]
-- **The caller builds the callee's frame.** Integers go in d0 and d1 and pointers in a0 and a1, chosen by type, and the
-  rest on the stack from (4,sp). The call instruction saves the callee's registers and reserves its stack, so new code
-  must copy that frame from a native call.[^fw1][^fw2]
-- **Panasonic's own compiler, not GCC.** Block0 was built with a C++-capable cc103-family toolchain. A 2001 release of
-  that toolchain rebuilt 209 of a sample of 300 of our decompiled functions byte for byte.[^fw3][^inf2][^fw12]
-- **Plain MN10300 only.** Stock code never uses the AM33-only encodings in 4.1 million instructions. Whether the real
-  core runs them is unknown.[^fw5]
-- **No FPU and no SIMD.** Single-precision float runs on the UDF helper unit through one small library, with about
+- The cores are the AM33-2 variant of the Panasonic MN103. They are little-endian, with instructions from one to seven
+  bytes long. Every body we have opened uses the same instruction set and the same load base.[^fw1]
+- The caller builds the callee's frame. Integers go in d0 and d1 and pointers in a0 and a1, chosen by type, and the rest
+  on the stack from (4,sp). The call instruction saves the callee's registers and reserves its stack, so new code must
+  copy that frame from a native call.[^fw1][^fw2]
+- Block0, the main program, was built with Panasonic's own C++-capable cc103-family toolchain, not GCC. A 2001 release
+  of that toolchain rebuilt 209 of a sample of 300 of our decompiled functions byte for byte.[^fw3][^inf2][^fw12]
+- Stock code sticks to plain MN10300 and never uses the AM33-only encodings in 4.1 million instructions. Whether the
+  real core runs them is unknown, so new code should avoid them too.[^fw5]
+- There is no FPU and no SIMD. Single-precision float runs on the UDF helper unit through one small library, with about
   5,800 call sites on the E-M5 III.[^fw6]
-- **Two views of RAM.** The same RAM is visible through a cached and an uncached address. Each core has its own 8 KB
-  write-back data cache.[^cam1][^fw1]
+- The same RAM is visible through a cached and an uncached address. Each core has its own 8 KB write-back data
+  cache.[^cam1][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 14 other cameras. [All cameras](../bodies/cameras.md).*
 

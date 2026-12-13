@@ -245,6 +245,9 @@ Never write the card in small pieces from a mod loop. Buffer per line or per sec
 - Our body, head and eye boxes are always green. The camera's own white tracker frame shows inside the body box.[^tcam2]
 - In C-AF+TR the half-press hid our boxes, through the mask rebuild described under [box layer in tracking](subject-tracking.md#box-layer-in-tracking). Re-setting the layer bit on each draw keeps
   them.[^tcam1][^tfw1]
+- The screen does not show the whole network picture. The rear screen showed about the middle 81 % of it (a 1.23x
+  zoom, shifted down a little), so boxes placed as if the picture filled the screen sat toward the bird's tail.[^tmap]
+  The display's own window settings don't show this crop, because it happens between the network picture and the live-view picture, before the display. A mod has to apply it as a measured crop.[^tmap2]
 
 ### Face Priority's face point
 
@@ -326,6 +329,8 @@ work, and amber for a correction.
 [^tcam2]: Seen on our E-M5 III using test firmware, 2026-11-26.
 [^tinf2]: Inferred, not tested, 2026-11-26.
 [^tface]: Read in the firmware, 2026-12-10, OM-5 II 1.1 program, and seen in logs on our E-M5 III using test firmware.
+[^tmap]: Seen on our E-M5 III using test firmware, 2026-12-09.
+[^tmap2]: Read in the firmware and seen in logs on our E-M5 III using test firmware, 2026-12-12. The fix is not yet checked on the camera.
 [^tbox]: Seen in logs on our E-M5 III using test firmware, 2026-12-10.
 
 The image engine's instruction set is the work of atx, fenykl `feat-dsp` (https://github.com/atx/fenykl) and

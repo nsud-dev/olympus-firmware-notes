@@ -24,18 +24,18 @@ E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
 
 ## Summary
 
-- **Two code lines.** The first runs from the E-M1 II through the E-M1X to the E-M5 III and the E-M1 III, and on to the
-  OM-5. The E-M5 III is a sibling branch off the E-M1X, not the E-M1 III's parent. The OM-1, OM-1 II and OM-3 are a
-  fork of the same E-M1 III code.[^fw1]
-- **The OM-5 II is a merge.** Its drivers, image pipeline and AF come from the OM-5, and its menus and app layer from
-  the OM-1 line. 25% of its functions are identical only to the OM-5 and 9.6% only to the OM-1 line.[^fw1] Most E-M5 III
+- The code follows two lines. The first runs from the E-M1 II through the E-M1X to the E-M5 III and the E-M1 III, and on
+  to the OM-5. The E-M5 III is a sibling branch off the E-M1X, not the E-M1 III's parent. The OM-1, OM-1 II and OM-3 are
+  a fork of the same E-M1 III code.[^fw1]
+- The OM-5 II is a merge. Its drivers, image pipeline and AF come from the OM-5, and its menus and app layer from the
+  OM-1 line. 25% of its functions are identical only to the OM-5 and 9.6% only to the OM-1 line.[^fw1] Most E-M5 III
   functions are the same code in the OM-5 and OM-5 II, at other addresses.[^fw2]
-- **A new chip starts a new line.** The OM-1 line kept the application framework and rewrote the layers that touch new
+- A new chip starts a new line. The OM-1 line kept the application framework and rewrote the layers that touch new
   hardware. The E-M1 II keeps only 46% of its functions identical to the E-M5 II and PEN-F.[^fw1][^inf1]
-- **Empty stubs.** 555 function families are full in some bodies and empty in others. Most are debug tools, and a few
-  show features that a body leaves out, such as the Live ND shutter-speed limit on the E-M5 III.[^fw1]
-- **The smaller bodies follow the larger ones.** After the E-M1 line and the OM-5, the E-M5 III's closest relatives are
-  the E-M10 IV (69%) and the E-P7 (67%).[^fw3]
+- 555 function families are full in some bodies and empty in others. Most are debug tools, and a few show features that
+  a body leaves out, such as the Live ND shutter-speed limit on the E-M5 III.[^fw1]
+- The smaller bodies follow the larger ones. After the E-M1 line and the OM-5, the E-M5 III's closest relatives are the
+  E-M10 IV (69%) and the E-P7 (67%).[^fw3]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](cameras.md).*
 

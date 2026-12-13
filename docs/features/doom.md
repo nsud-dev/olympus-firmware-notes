@@ -158,7 +158,7 @@ registers. It has not yet run on the camera.[^emu1]
 An om-emu frame takes about a third of the camera's time, because om-emu does not model memory timing. Its frame times
 are useful for comparing builds, not for predicting the camera.[^cam1][^emu1]
 
-## What it taught us
+## Loader memory initialisation
 
 The most useful result was a bug that had nothing to do with Doom. The first C builds reset the camera before they
 printed a single line. The emulator ran the same image without a fault.
@@ -217,8 +217,8 @@ work, and amber for a correction.
 [^code1]: Read in our Doom port, loader and C kit source, 2026-12-04 and 2026-12-05.
 [^emu1]: Seen in om-emu, 2026-12-04 and 2026-12-05.
 [^emu2]: Screens from om-emu, 2026-12-06, with the program from 2026-12-05 and the free Freedoom game data.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-12-04. Our test firmware is based on the OM-5 II software.
-[^cam2]: Measured on our E-M5 III using test firmware with a probe mod, 2026-12-03. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-12-04.
+[^cam2]: Measured on our E-M5 III using test firmware with a probe mod, 2026-12-03.
 
 ## History
 

@@ -3,12 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page covers the camera's USB hardware and the USB modes it can present to a computer, such as storage, Media
-Transfer Protocol (MTP) and remote control. It matters mainly for the webcam work. The OM-5 can act as a USB webcam
-through the USB Video Class (UVC). The E-M5 III can't, and this page records what its USB side has and lacks. We only
-study the USB side, and we don't build changes to it.
+The E-M5 III offers a computer several USB modes, such as storage, a media device (Media Transfer Protocol, MTP) and
+remote control, but the stock camera can't act as a webcam. The OM-5 can act as a USB webcam through the USB Video Class
+(UVC). The E-M5 III has the same USB controller as the OM-5, but its driver lacks the code a webcam needs. We only study
+the USB side, and we don't build changes to it.
 
 A USB device reports a vendor ID (VID) and a product ID (PID) so the computer knows what it is. Olympus's VID is
 `0x07b4`, and each USB mode has its own PID.[^cam1] Tethering uses the Picture Transfer Protocol (PTP), which works
@@ -16,15 +16,15 @@ through numbered operations. The firmware calls its USB personality classes TPC.
 
 ## Summary
 
-- **Same controller, different driver.** The E-M5 III, OM-5 and E-M1 III have the same Synopsys USB controller at the
-  same address. The E-M5 III's driver handles only bulk transfers and the control endpoint.[^fw1]
-- **No webcam on the stock E-M5 III.** Video normally uses isochronous transfers. The OM-5 adds that path and the video
-  and audio classes, about 78 functions and 22 KB of code.[^fw1]
-- **Each mode is its own device.** Every USB mode reports its own PID under the Olympus VID, so the computer sees a card
-  reader, a media device or a camera.[^cam1]
-- **No hidden tethered live view.** The PTP operations other OM-D bodies use for live view and capture are not in the
-  E-M5 III's firmware.[^cam2]
-- **A USB update is no rescue.** The main program starts it itself, so it can't help a camera that won't
+- The E-M5 III, OM-5 and E-M1 III have the same Synopsys USB controller at the same address, so the difference is in the
+  driver. The E-M5 III's handles only bulk transfers and the control endpoint.[^fw1]
+- Video normally uses isochronous transfers, which the stock E-M5 III driver lacks. The OM-5 adds that path and the
+  video and audio classes, about 78 functions and 22 KB of code.[^fw1]
+- Every USB mode reports its own PID under the Olympus VID, so the computer sees a card reader, a media device or a
+  camera.[^cam1]
+- There is no hidden tethered live view. The PTP operations other OM-D bodies use for live view and capture are not in
+  the E-M5 III's firmware.[^cam2]
+- A USB firmware update is no rescue. The main program starts it itself, so it can't help a camera that won't
   start.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*

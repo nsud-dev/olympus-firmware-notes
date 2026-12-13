@@ -12,9 +12,7 @@
 - Olympus built the main program with Panasonic's own compiler family, not with GCC.
 
 The main program runs on Panasonic MN103 cores. This guide is an introduction for someone who knows another embedded
-CPU (ARM, AVR, 68000, MIPS). It covers what the registers are, why the code is so compact, the unusual way calls build
-stack frames, the hardware loop instruction, how maths is done, and the address space. It ends with what all this
-means when you patch the firmware.
+CPU (ARM, AVR, 68000, MIPS).
 
 Everything here is read off the firmware or taken from Panasonic's own documentation, unless marked otherwise. Clock
 speed, pipeline and caches have not been measured.

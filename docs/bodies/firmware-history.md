@@ -7,33 +7,30 @@
 
 *Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 
-This page tells the history of the cameras' firmware from the inside. We read the last firmware of 64 Olympus and OM
-System cameras, from the 2007 E-System bodies to the OM-5 II, and compared how their code is built. Three older bodies
-from 2004 to 2006 come from archived copies of their updates. The E-M5 III turns
-out to carry code from more than a decade of cameras, and knowing where a part came from often explains why it looks
+We read the last firmware of 64 Olympus and OM System cameras, from the 2007 E-System bodies to the OM-5 II, and
+compared how their code is built. Three older bodies from 2004 to 2006 come from archived copies of their updates. The
+E-M5 III carries code from more than a decade of cameras, and knowing where a part came from often explains why it looks
 the way it does.
 
-The page covers the instruction set of each main program, the build dates, where the E-M5 III's code comes from, the
-source framework eras, the first appearance of feature names, toolchain hints and third-party code. It extends
-[Firmware source lineage](lineage.md), whose 25-body function families it reuses. All of it
-is a desk reading of firmware files. Nothing was run on a camera.
+The comparison extends [Firmware source lineage](lineage.md), whose 25-body function families it reuses. All of it is a
+desk reading of firmware files, and nothing was run on a camera.
 
 ## Summary
 
-- **One instruction set since 2004.** Every interchangeable-lens body from the E-300 (2004) on runs its main program on
-  MN103 (AM33-class) code. The E-1 of 2003 is the only earlier one, and its firmware has not survived.[^fw2] The 2010 to 2011 waterproof compacts µTOUGH-6020, µTOUGH-8010 and TG-310 are MIPS with ThreadX,
-  and the TG-1 adds an Xtensa ThreadX part to its MN103 program.[^fw1]
-- **The C++ framework began in a compact.** The component framework that the E-M5 III runs (`Cap*`, `Cmp*`, `OlyHfw*`
-  source files) first appears in the XZ-1 (January 2011), then the E-P3 (June 2011). The E-M1 (2013) took the source
-  count from about 380 to about 940, and the E-M1 II (2016) added the AV framework `CAvfw*`.[^fw1]
-- **Two thirds identical.** 66% of E-M5 III functions are byte-identical, after address masking, to a function in an
-  older body. About 30% belong to families that go back to the E-M5 (Mark I) and 29% to families that start with the
-  E-M1 II.[^fw1]
-- **Last firmware, not launch firmware.** The firmware server holds only each body's last firmware, and most 2012 to
-  2016 bodies got a last build in 2018. Every "first seen" below means "in that body's last firmware".[^fw1]
-- **Feature names mostly fit the launch history.** Live Bulb names appear with the E-M5 (2012), 4K video with the
-  E-M1 II (2016) and OM-Log with the OM-1 (2022). A few names, such as Live ND in the E-M1 II, are dormant code from the
-  shared tree.[^fw1][^inf1]
+- Every interchangeable-lens body from the E-300 (2004) on runs its main program on MN103 (AM33-class) code. The E-1 of
+  2003 is the only earlier one, and its firmware has not survived.[^fw2] The 2010 to 2011 waterproof compacts
+  µTOUGH-6020, µTOUGH-8010 and TG-310 are MIPS with ThreadX, and the TG-1 adds an Xtensa ThreadX part to its MN103
+  program.[^fw1]
+- The component framework that the E-M5 III runs (`Cap*`, `Cmp*`, `OlyHfw*` source files) began in a compact. It first
+  appears in the XZ-1 (January 2011), then the E-P3 (June 2011). The E-M1 (2013) took the source count from about 380 to
+  about 940, and the E-M1 II (2016) added the AV framework `CAvfw*`.[^fw1]
+- 66% of E-M5 III functions are byte-identical, after address masking, to a function in an older body. About 30% belong
+  to families that go back to the E-M5 (Mark I) and 29% to families that start with the E-M1 II.[^fw1]
+- The firmware server holds only each body's last firmware, and most 2012 to 2016 bodies got a last build in 2018. Every
+  "first seen" below means "in that body's last firmware".[^fw1]
+- Most feature names fit the launch history. Live Bulb names appear with the E-M5 (2012), 4K video with the E-M1 II
+  (2016) and OM-Log with the OM-1 (2022). A few names, such as Live ND in the E-M1 II, are dormant code from the shared
+  tree.[^fw1][^inf1]
 
 ## Code age
 

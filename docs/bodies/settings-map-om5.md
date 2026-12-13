@@ -13,17 +13,15 @@ Background on setting ids, properties and store 50 is in [settings and menus](..
 
 ## Summary
 
-- **About 2,000 shared settings.** The E-M5 III and the OM-5 share about 2,000 settings. For 1,843 of them at most the
-  number changed. The ids agree up to 760 and shift from 761.[^fw1]
-- **190 changed settings.** They keep the same property, but the default, the choices or the element count
-  differs.[^fw1]
-- **Saved images don't cross over.** Each camera marks its settings image with its own layout id, `0x32` on the
+- The E-M5 III and the OM-5 share about 2,000 settings. 1,843 of them are unchanged apart from, at most, their id
+  number. The ids agree up to 760 and shift from 761.[^fw1]
+- 190 shared settings keep the same property, but the default, the choices or the element count differs.[^fw1]
+- Saved settings images don't cross over. Each camera marks its settings image with its own layout id, `0x32` on the
   E-M5 III and `0x0a` on the OM-5. Each resets an image with the other's layout to its defaults, rather than misread
   it.[^fw1]
-- **Conversion works both ways on a PC.** A converter of our own translates an image between the two layouts. A value
-  the target lacks falls back to the target's factory value. A test image went to the OM-5 and back with one
-  loss.[^fw2]
-- **Not tried on a camera.** The map comes from reading both firmware files.[^fw1]
+- A converter of our own translates an image between the two layouts on a PC, in both directions. A value the target
+  lacks falls back to the target's factory value. A test image went to the OM-5 and back with one loss.[^fw2]
+- The map comes from reading both firmware files and was not tried on a camera.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 17 other cameras. [All cameras](cameras.md).*
 

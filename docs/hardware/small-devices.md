@@ -3,16 +3,15 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Around the main processor sit a handful of small chips that make the camera feel responsive. They are the eye sensor
 that switches between monitor and EVF, the touch panel, the accelerometer behind the level gauge, the battery charger,
 a power chip, the temperature readings, and the buttons, dials and lamps. None of them is glamorous, but a mod that
 touches the screen, the power or the level gauge sooner or later meets one of them.
 
-Besides those, the page covers the serial channels they hang off, the analogue-to-digital (A/D) converter and HDMI. It
-is desk research in the E-M5 III 1.7 firmware, compared with the OM-5 1.2 and OM-5 II 1.1, and nothing here was run on
-the camera.[^fw1]
+Most of them hang off a few shared serial ports. The findings come from desk research in the E-M5 III 1.7 firmware,
+compared with the OM-5 1.2 and OM-5 II 1.1, and nothing here was run on the camera.[^fw1]
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Related pages cover the
 [serial ports](interrupts-timers-dma.md), the [buttons](../guides/button-press.md), the
@@ -21,21 +20,20 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 
 ## Summary
 
-- **Serial ports.** Most small devices hang off the SoC's serial ports. The firmware addresses them through 13 logical
-  channels. A table maps each logical channel to one of 8 physical ports, and several devices share a port.[^fw1]
-- **Three shared ports.** The main I2C bus (port 6) carries the touch controller, the accelerometer, the power-sequence
-  chip and the I/O expander. A second I2C bus (port 3) carries the eye sensor and the battery charger. Both run at
-  400 kHz. Port 1 carries three SPI-type links, to the rear monitor panel, the EVF panel and the audio codec.[^fw1]
-- **Touch gestures are decided in the touch controller.** The controller reports a gesture code. The driver only maps
-  codes to gesture bits, drops the disabled ones, fixes the coordinates for the swivel screen and filters impossible
+- The firmware reaches these chips through 13 numbered channels. A table maps each logical channel to one of 8 physical
+  ports, and several devices share a port.[^fw1]
+- The main I2C bus (port 6) carries the touch controller, the accelerometer, the power-sequence chip and the I/O
+  expander. A second I2C bus (port 3) carries the eye sensor and the battery charger. Both run at 400 kHz. Port 1
+  carries three SPI-type links, to the rear monitor panel, the EVF panel and the audio codec.[^fw1]
+- Touch gestures are decided in the touch controller. The controller reports a gesture code. The driver only maps codes
+  to gesture bits, drops the disabled ones, fixes the coordinates for the swivel screen and filters impossible
   sequences. No tap or double-tap timing exists in the driver.[^fw1]
-- **Battery.** There is no fuel-gauge chip. The firmware reads the pack voltage and the pack thermistor through the
-  SoC's A/D converter and runs a USB charger chip over I2C.[^fw1][^inf1]
-- **The OM-5 II expects a newer accelerometer.** The OM-5 II 1.1 firmware expects a chip whose WHO_AM_I is `0x70`. The
-  E-M5 III's chip answers `0x6a`, the same as the OM-5's. On a mismatch the driver stops and its task returns.[^fw1]
-- **The OM-5 II.** Everything else here is the same in the OM-5 II 1.1 firmware, with the same channel map and the
-  same eye-sensor and touch tables. The exceptions are the charger code, which the OM-5 II extends, and the dial
-  table.[^fw1]
+- There is no battery fuel-gauge chip. The firmware reads the pack voltage and the pack thermistor through the SoC's A/D
+  converter and runs a USB charger chip over I2C.[^fw1][^inf1]
+- The OM-5 II expects a newer accelerometer. Its 1.1 firmware looks for a chip whose WHO_AM_I is `0x70`. The E-M5 III's
+  chip answers `0x6a`, the same as the OM-5's. On a mismatch the driver stops and its task returns.[^fw1]
+- Everything else here is the same in the OM-5 II 1.1 firmware, with the same channel map and the same eye-sensor and
+  touch tables. The exceptions are the charger code, which the OM-5 II extends, and the dial table.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 

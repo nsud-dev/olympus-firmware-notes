@@ -3,41 +3,34 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The camera saves battery in three steps. After a short idle time the screen dims, after the sleep time it goes to
-sleep, and after the auto power-off time it switches off for good, so only the power switch brings it back. This page
-follows the E-M5 III from the last button press through each step and back to a running camera, and says what that
-means for anyone changing the firmware. Most of it comes from reading the firmware, and camera checks confirmed the main
-finding.[^cam2]
-
-It covers the two timers, the standby loop that keeps memory alive, the power-off path, the wake inputs and how the
-next start learns why it woke, as well as the Bluetooth power-off standby, the long waits of interval shooting and how
-the OM-5 and OM-5 II differ.
+The camera saves battery in three steps. After a short idle time the screen dims, after the sleep time it goes to sleep,
+and after the auto power-off time it switches off. Each step can be traced in the E-M5 III firmware, from the last
+button press back to a running camera, and on the camera a button woke it after the standby power-off.[^cam2]
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The standby and power-off
 code runs from the 6 KB fast-memory library at `0x47000800`, copied from block0 at `0x61483000`.
 
 ## Summary
 
-- **Two timers drive everything.** A sleep timer and a power-off timer live in one small object. Each user action
-  restarts them. When the sleep timer runs out the camera asks to sleep. When the power-off timer runs out it asks to
-  power off.[^fw1]
-- **Sleep is up to 5 minutes of standby and then a real power-off.** The sleep path asks the standby task to wait
+- A sleep timer and a power-off timer live in one small object, and every user action restarts them. When the sleep timer runs out the camera asks
+  to sleep. When the power-off timer runs out it asks to power off.[^fw1]
+- Sleep is up to 5 minutes of standby and then a real power-off. The sleep path asks the standby task to wait
   for a wake event with a time-out of 300,000 ms, which is the start value of a variable in the initialised data.
   The camera read the same value.[^fw4][^cam1] A wake within those 5 minutes resumes the running firmware with memory
   kept. After 5 minutes the camera powers off with the wake inputs armed and an alarm set for the rest of the auto
   power-off time. A wake after that is a fresh start of the firmware, with a "woken from sleep" flag.[^fw1][^inf1] A
   button can still turn it back on.[^cam2]
-- **Auto power-off finishes at the alarm.** The alarm is set at the moment the camera goes to sleep, and it starts the
-  camera at the auto power-off time. The start code sees "alarm after a sleep power-off" and classes it as a deep-sleep
+- At the auto power-off time an alarm starts the camera again. The alarm is set at the moment the camera goes to
+  sleep. The start code sees "alarm after a sleep power-off" and classes it as a deep-sleep
   wake.[^fw1] What it then does is not yet traced.
-- **Sleep Off also turns auto power-off off.** With sleep set to Off neither timer is armed, so the camera never turns
+- Setting sleep to Off also disables auto power-off, because then neither timer is armed and the camera never turns
   itself off. The manuals say the same thing in their own words.[^fw1][^man1]
-- **A quick switch off and on aborts the power-off.** The power-off code checks the wake inputs just before it cuts
+- A quick switch off and on aborts the power-off. The power-off code checks the wake inputs just before it cuts
   power. If the power switch is already back on, it returns and the camera keeps running. Nothing reloads, which is
   why that does not count as a restart.[^fw1][^inf1]
-- **The OM-5 and OM-5 II run the same code.** The sleep object, the power-off reasons, the off-factor table and the
+- The OM-5 and OM-5 II run the same code. The sleep object, the power-off reasons, the off-factor table and the
   debug-only standby time-out are the same in both. One shared flag word means different things in the E-M5 III and
   the OM-5 II.[^fw2]
 
@@ -374,9 +367,10 @@ The firmware's `sdk` console has power commands.[^fw1]
 
 The page is read in the firmware and partly confirmed on the camera. The 5-minute standby value, the wake after a short
 and a long sleep, and Sleep Off are confirmed. A long sleep ends in a real power-off, and a half-press still wakes the
-camera, through a fresh start. The console log of one sleep and the 30-minute auto power-off timing are still to
-check. Checks 1 and 4 ran on our E-M5 III using test firmware based on the OM-5 II software, which has the same sleep
-code. Checks 3 and 5 ran on the stock 1.7 software.
+camera, through a fresh start. With auto power-off set to 30 minutes, the camera shut down on its own, though the time
+since the last action was not logged.[^cam3] The console log of one sleep is still to check. Checks 1 and 4 ran on our
+E-M5 III using test firmware based on the OM-5 II software, which has the same sleep code. Checks 3 and 5 ran on the
+stock 1.7 software.
 
 1. Done. `sdk power_info` read `ReturnSleep` 300000, which matches the initialised-data
    start value.[^cam1][^fw4]
@@ -385,7 +379,7 @@ code. Checks 3 and 5 ran on the stock 1.7 software.
    a 6-minute sleep a half-press also woke it, with no power switch needed. The heat log card mod started a new log
    at that wake and kept one log through the 1-minute wake. That fits a real power-off with the buttons armed as
    wake inputs, then a fresh start on the half-press. To the user the two wakes look the same.[^cam2][^inf2]
-4. Done. Auto power-off at 30 minutes works. The camera powered itself off as set. The exact time after the last action was not logged.[^cam3]
+4. Done. With auto power-off set to 30 minutes, the camera powered itself off as set. The exact time after the last action was not logged.[^cam3]
 5. Done. With Sleep Off the camera stayed on for the full 10 minutes.[^cam2]
 
 ## Open questions

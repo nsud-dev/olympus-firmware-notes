@@ -3,36 +3,35 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The camera has a second drawing engine besides the 2D on-screen display (OSD) engine. It is a small **vector GPU** from
-Digital Media Professionals (DMP), core name **SMAPH-F**, driven through DMP's **OpenVG 1.1 and EGL** library. Only the
+The camera has a second drawing engine besides the 2D on-screen display (OSD) engine. It is a small vector GPU from
+Digital Media Professionals (DMP), core name SMAPH-F, driven through DMP's OpenVG 1.1 and EGL library. Only the
 colour-wheel editors use it: Color Creator, and the Color and Mono Profile editors we added.
 
 It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen, because the whole driver
-is already in the firmware and can be reused. This page follows a drawing from the GUI's request down to the GPU's
-registers and back up to the screen, and ends with how to draw our own, in om-emu and with raw command lists. The overview of both engines is on
-[Graphics pipeline](graphics-pipeline.md). The how-to view is the guide
-[Drawing to the screen](../guides/drawing-to-the-screen.md), and the three ways to use the GPU are in the guide
-[Using the vector GPU](../guides/vector-gpu.md).
+is already in the firmware and can be reused. The overview of both engines is on [Graphics
+pipeline](graphics-pipeline.md). The how-to view is the guide [Drawing to the
+screen](../guides/drawing-to-the-screen.md), and the three ways to use the GPU are in the guide [Using the vector
+GPU](../guides/vector-gpu.md).
 
 Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by what it does, and the
 [address reference](#address-reference) gives its address.
 
 ## Summary
 
-- **Three tasks own it.** `c3d_main` takes 49 commands, five per draw kind, and `c3d_exe` makes the EGL and OpenVG
+- Three tasks drive the GPU. `c3d_main` takes 49 commands, five per draw kind, and `c3d_exe` makes the EGL and OpenVG
   calls. The render manager task `DMP_RD_MGR` drives the GPU with command lists, fill and copy.[^fw1][^fw2]
-- **A full OpenVG library.** Block0 holds DMP's EGL 1.4 and OpenVG 1.1 client with 147 entry points. The c3d task is
-  its only caller, and many functions are never called by stock code.[^fw1][^fw2]
-- **A layer of its own.** The frame goes into one of two 256 × 256 × 4 byte draw buffers. The display controller shows
-  it on image plane IMG2, over live view and under the OSD planes.[^fw1][^cam3]
-- **Drawing our own needs no new driver.** Every stock renderer is a plain sequence of OpenVG calls, and stub kinds such
-  as TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
-- **Raw command lists are work in progress.** The register map is known, but the VG core's opcodes are not decoded
+- The main program holds DMP's EGL 1.4 and OpenVG 1.1 client with 147 entry points. The c3d task is its only caller, and
+  many functions are never called by stock code.[^fw1][^fw2]
+- Each finished frame goes into one of two draw buffers (256 × 256 × 4 bytes for Color Creator). The display controller
+  shows it on its own image plane, IMG2, over live view and under the OSD planes.[^fw1][^cam3]
+- Drawing our own needs no new driver. Every stock renderer is a plain sequence of OpenVG calls, and stub kinds such as
+  TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
+- Raw command lists are work in progress. The register map is known, but the VG core's opcodes are not decoded
   yet.[^fw1]
-- **A family trait.** The E-M1 III, OM-5 and OM-5 II use the same SMAPH-F core. The OM-1 line has a "K3000" core, and
-  the PEN-F an older SMAPH-H.[^fw1]
+- The E-M1 III, OM-5 and OM-5 II use the same SMAPH-F core as the E-M5 III. The OM-1 line has a "K3000" core, and the
+  PEN-F an older SMAPH-H.[^fw1]
 
 ## Overview
 

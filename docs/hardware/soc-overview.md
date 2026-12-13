@@ -3,33 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Every camera in this family is built around one main chip, a system on a chip (SoC) that holds several different
-processors. This page explains what those processors are, which ones changed between camera models, and what that
-means for moving features from a newer body to the E-M5 Mark III. It matters because control code taken from a newer
-body of the same group runs unchanged on the E-M5 III, while code from a new generation does not.
+processors. On the E-M5 III, OM-5, OM-5 II and E-M1 III that chip has three MN103 control cores, an ARM core running
+Linux and an image engine. That matters for moving features, because control code from a newer body with the same chip
+runs unchanged on the E-M5 III, while code from a new generation does not.[^inf7]
 
-The E-M5 III, OM-5, OM-5 II and E-M1 III look like the same chip as far as the firmware can tell. The OM-1 generation
-is genuinely new hardware. The page also covers the older chips, the two-chip E-M1X, the main memory, how the control
-cores talk to each other and the other processors on the board.
+As far as the firmware can tell, those four are the same chip. The OM-1 generation is genuinely new hardware.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are collected in the
 [Address reference](#address-reference).
 
 ## Summary
 
-- **One chip, several processors.** The TruePic name covers the whole chip. Inside are three MN103 control cores, an
-  ARM co-processor running Linux and an image engine that runs small job programs.[^fw1][^inf1]
-- **Four bodies, one chip.** The E-M5 III, OM-5, OM-5 II and E-M1 III all describe themselves as "dc13". 99.8% of
-  register addresses in matched functions are identical, and all but 26 of about 27,000 image-engine chunks
-  match.[^fw2][^cam1]
-- **Code moves unchanged.** The E-M5 III ran the OM-5's image jobs 11 and 12 on the camera, and control logic from a
-  newer body of the group runs on the same CPU.[^cam1][^inf7]
-- **The OM-1 generation is new hardware.** It has four MN103 cores, a 64-bit Cortex-A53, a new image engine, a
-  deep-learning block and about 2 GB of memory on four DRAM channels.[^fw1][^fw5]
-- **The E-M1X has two chips.** Both are the E-M5 III's chip family (dc13). Subject detection appears to run as
-  image-engine work on the second chip.[^fw4][^inf4]
+- The TruePic name covers the whole chip. Inside are three MN103 control cores, an ARM co-processor running Linux and an
+  image engine that runs small job programs.[^fw1][^inf1]
+- The E-M5 III, OM-5, OM-5 II and E-M1 III all describe themselves as "dc13". 99.8% of register addresses in matched
+  functions are identical, and all but 26 of about 27,000 image-engine chunks match.[^fw2][^cam1]
+- Code from a newer body of the group runs unchanged on the E-M5 III. It ran the OM-5's image jobs 11 and 12 on the
+  camera, and control logic from a newer body of the group runs on the same CPU.[^cam1][^inf7]
+- The OM-1 generation is new hardware. It has four MN103 cores, a 64-bit Cortex-A53, a new image engine, a deep-learning
+  block and about 2 GB of memory on four DRAM channels.[^fw1][^fw5]
+- The E-M1X has two chips. Both are the E-M5 III's chip family (dc13). Subject detection appears to run as image-engine
+  work on the second chip.[^fw4][^inf4]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 

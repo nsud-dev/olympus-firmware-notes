@@ -3,12 +3,11 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Every camera setting, from ISO to the hidden debug switches, lives in a numbered store, and the menus are built from
-tables that point into it. This page explains how menu settings map to stored values and how saved settings are kept in flash
-(and how not to wipe them). It also covers how menu pages are put together, an approach for keeping our own feature
-settings on the card, and where the on-screen text comes from.
+tables that point into it. Saved settings are packed into flash in a fixed order without their ids, so a firmware change
+that inserts a setting in the middle shifts every later value, and changing the store's id wipes them all.
 
 A gentler walk-through is in the [settings and menus guide](../guides/settings-and-menus.md).
 
@@ -20,16 +19,16 @@ Two kinds of number matter, and they are easy to mix up.
 
 ## Summary
 
-- **Setting ids and properties.** A menu row refers to a setting id, and the stored value is a property. Setting ids
-  differ between bodies. The E-M5 III has 902 properties and the OM-5 956, with 890 shared.[^fw1]
-- **No free setting ids.** The id tables are packed back to back and every entry has a property, so no range can grow
-  in place. The plan is a new range 16000 to 16031.[^fw2]
-- **Saved settings are packed without ids.** The user settings store lists 1028 properties and is backed up as 256 KB
-  in two flash banks. Appending at the end is safe. Inserting in the middle shifts every later value.[^fw1]
-- **Restriction rules grey menu options.** One table of 305 records and 3,039 rules maps one setting's value when
+- A menu row refers to a setting id, and the stored value is a property. Setting ids differ between bodies. The E-M5 III
+  has 902 properties and the OM-5 956, with 890 shared.[^fw1]
+- There are no free setting ids. The id tables are packed back to back and every entry has a property, so no range can
+  grow in place. Our plan is a new range 16000 to 16031.[^fw2]
+- The user settings store lists 1028 properties and is backed up as 256 KB in two flash banks. The values are packed in
+  order, without ids. Appending at the end is safe. Inserting in the middle shifts every later value.[^fw1]
+- Restriction rules grey out menu options. One table of 305 records and 3,039 rules maps one setting's value when
   another setting has a given value.[^fix2]
-- **Feature settings can live on the card.** The caduceus project keeps them in a validated card file. The E-M5 III has
-  the same file API layout and the same half-press hook site.[^fw10][^fw5]
+- Feature settings can live on the card. The caduceus project keeps them in a validated card file. The E-M5 III has the
+  same file API layout and the same half-press hook site.[^fw10][^fw5]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 

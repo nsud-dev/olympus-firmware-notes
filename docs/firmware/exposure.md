@@ -3,30 +3,31 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The camera measures how bright the scene is, picks a shutter speed, an ISO and an aperture, and decides how warm or cool
-the colours should be. This page explains where the E-M5 III 1.7 main program meters, picks those settings, applies
-exposure compensation and sets white balance. It is desk research, with no camera runs.[^fw1]
+the colours should be. On the E-M5 III live view updates exposure every frame, and still shooting meters at half-press.
+Live-view white balance runs on CPU2, which also hosts one of the live-view exposure tasks. The OM-5 II 1.1 has the same
+tasks. Most of this was read in the firmware,[^fw1] and one live-view observation comes from the camera's own
+log.[^cam9]
 
 Values are APEX × 256. Tv 8 is 1/256 s and Sv 5 is ISO 100, so the base ISO 200 is Sv 6 = `0x600`. Addresses are
 E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
 
 ## Summary
 
-- **Two exposure tasks.** EXP_MOVIE meters every live-view frame and picks the next exposure. TAKE_EXPOSE meters at
+- One task, EXP_MOVIE, meters every live-view frame and picks the next exposure. Another, TAKE_EXPOSE, meters at
   half-press and fixes the exposure for the photo. One function copies about 40 settings into one AE input record.[^fw1]
-- **An 18 × 18 metering grid.** Fixed weight maps give centre blocks about three times the weight of edge blocks. A
-  cell over 3 EV brighter than the reference weighs about 3 times a centre cell, so bright areas pull the exposure
-  down.[^fw1][^inf1]
-- **Fixed tables for live view.** Live view walks program lines that set shutter, ISO and frame rate. The common table
-  runs from ISO 200 to ISO 25600 at 1/30 s, at 240, 120 or 60 frames a second.[^fw1]
-- **Templates for photos.** Photos use one of 65 per-mode limit templates instead of a fixed curve, and ISO is rounded
-  to 1/3 EV.[^fw1]
-- **White balance on CPU2.** Live view and movie white balance run on the third processor core. Auto white balance
-  works along the line of natural light colours and blends each result with the last.[^fw1][^inf1]
-- **The OM-5 II builds on it.** It has the same tasks and byte-identical live-view tables, and adds four tables for dark
-  scenes that slow live view to 1/8 s.[^fw1]
+- The camera meters on an 18 × 18 grid. Fixed weight maps give centre blocks about three times the weight of edge
+  blocks. A cell over 3 EV brighter than the reference weighs about 3 times a centre cell, so bright areas pull the
+  exposure down.[^fw1][^inf1]
+- Live view walks fixed tables (program lines) that set shutter, ISO and frame rate. The common table runs from ISO 200
+  to ISO 25600 at 1/30 s, at 240, 120 or 60 frames a second.[^fw1]
+- Photos use one of 65 per-mode limit templates instead of a fixed curve, and ISO is rounded to 1/3 EV.[^fw1]
+- Live view and movie white balance run on the third processor core (CPU2). Auto white balance works along the line of
+  natural light colours and blends each result with the last.[^fw1][^inf1]
+- The OM-5 II has the same tasks and byte-identical live-view tables, and adds four tables for dark scenes that slow
+  live view to 1/8 s.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 

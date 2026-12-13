@@ -3,11 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 After the shutter closes, the camera still has work to do. It turns the raw sensor data into a picture, encodes a JPEG
 or packs a raw file, and writes the photo information (EXIF) into it. Then it finds a folder and a file name and writes
-the file to the SD card. This page describes that part of the E-M5 III firmware, and how the OM-5 II differs.
+the file to the SD card. On the E-M5 III and the OM-5 II that work is shared by record tasks on the main core and
+helpers on another, with two hardware encoders and one header writer.
 
 In firmware terms this is development, JPEG and raw encoding, the Exchangeable image file format (EXIF) header with
 Olympus's MakerNote, the Design rule for Camera File system (DCF) and FAT file layers, and the SD host. Raw files are
@@ -19,25 +20,27 @@ camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1
 
 ## Summary
 
-- **The still record pipeline runs on CPU0, with named steps.** REC_MAIN, REC_IMAGE, REC_FILE, REC_PREPRO, REC_VIEW and six more record
-  tasks are CPU0 tasks.[^fw1] CPU2 has three helpers. REC_MAIN_CPU2 does white balance and work info. REC_PRE_V1_CPU2
-  does pixel patch and pool data for the preview. REC_VIEW_CPU2 does the rec view.[^fw1] The roles come from the trace
-  names.[^inf1] The record layer logs through a trace table of 209 names (`rec_jpeg_make_header`,
+- The still record pipeline runs as tasks on the main core (CPU0). REC_MAIN, REC_IMAGE, REC_FILE, REC_PREPRO, REC_VIEW
+  and six more are among them.[^fw1] CPU2 has three helpers. REC_MAIN_CPU2 does white balance and work info.
+  REC_PRE_V1_CPU2 does pixel patch and pool data for the preview. REC_VIEW_CPU2 does the rec view.[^fw1] The roles come
+  from the trace names.[^inf1] The record layer logs through a trace table of 209 names (`rec_jpeg_make_header`,
   `rec_raw_cic_start`, `rec_media_write_start`, ...). Each log call passes its id, so every name maps to a
   function.[^fw1]
-- **Two encoders.** JPEG comes out of the image-processing request engine as one destination of a develop request. The thumbnail,
-  the screen-size preview and the rec-view image are other destinations of the same request. The encoder is the
-  **JPEG codec block** (interrupt line 146). It uses the standard JPEG tables, scaled by a quality factor.[^fw1] Raw (ORF) is compressed by a separate hardware block, **CIC**, from a 5240 × 3912 12-bit frame.[^fw1]
-- **One header writer** builds the TIFF header and every IFD for JPEG, TIFF and ORF from static tag tables. The layout
-  is fixed per file type. The MakerNote has five sub-IFDs (Equipment, CameraSettings, RawDevelopment,
-  ImageProcessing, FocusInfo). The Exif version is 0231.[^fw1]
-- **Files and SD host.** A DCF layer (`dcf*.c`), a FAT layer with FAT12, FAT16, FAT32 and exFAT (`dosfat.c`, `dosfile.c`,
+- Two hardware blocks do the encoding. JPEG comes out of the image-processing request engine as one destination of a
+  develop request. The thumbnail, the screen-size preview and the rec-view image are other destinations of the same
+  request. The encoder is the JPEG codec block (interrupt line 146). It uses the standard JPEG tables, scaled by a
+  quality factor.[^fw1] Raw (ORF) is compressed by a separate hardware block, CIC, from a 5240 × 3912 12-bit
+  frame.[^fw1]
+- One header writer builds the TIFF header and every IFD for JPEG, TIFF and ORF from static tag tables. The layout is
+  fixed per file type. The MakerNote has five sub-IFDs (Equipment, CameraSettings, RawDevelopment, ImageProcessing,
+  FocusInfo). The Exif version is 0231.[^fw1]
+- Files go through a DCF layer (`dcf*.c`), a FAT layer with FAT12, FAT16, FAT32 and exFAT (`dosfat.c`, `dosfile.c`,
   `dospath*.c`), a logical-sector layer (`logsec.c`) and the SD driver (`sd_*.c`, `sdmem.c`, `sdphy.c`). The folder is
-  `100OLYMP`.[^fw1] Two SD host ports share one register layout.[^fw1] Port 0 is the card slot and has UHS-II registers and a UHS-II
-  PHY. Port 1 is the SDIO bus of the Wi-Fi chip.[^fw1][^inf1]
-- **OM-5 II** keeps the same pipeline, header writer, CIC block and SD host. It writes Exif 0300, a 16-byte
-  `OM SYSTEM` MakerNote header, a Rating tag, ambient-condition tags and more MakerNote tags. It uses the folder
-  `100OMSYS`. Its EXIF parameter block is 3,788 bytes larger.[^fw1]
+  `100OLYMP`.[^fw1] Two SD host ports share one register layout.[^fw1] Port 0 is the card slot and has UHS-II registers
+  and a UHS-II PHY. Port 1 is the SDIO bus of the Wi-Fi chip.[^fw1][^inf1]
+- The OM-5 II keeps the same pipeline, header writer, CIC block and SD host. It writes Exif 0300, a 16-byte `OM SYSTEM`
+  MakerNote header, a Rating tag, ambient-condition tags and more MakerNote tags. It uses the folder `100OMSYS`. Its
+  EXIF parameter block is 3,788 bytes larger.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 4 other cameras. [All cameras](../bodies/cameras.md).*
 

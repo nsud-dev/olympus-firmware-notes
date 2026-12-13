@@ -3,14 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The main chip controls the image sensor over a slow serial link and receives the picture over a fast one. Every change
 of readout mode, exposure time or frame length goes over the slow link as a command.
 
-This page describes the serial command unit that writes sensor registers, the fixed and runtime packets the firmware
-sends, the per-mode packets and readout windows, the image receiver, the clocks, and how live view and stills set up the
-sensor. It is desk research only, and nothing here was run on the camera.
+Everything on this page comes from reading the firmware, and none of it has been tested on the camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The comparison bodies are the
 OM-5 1.2, the OM-5 II 1.1 and the E-M1 III 1.6.
@@ -21,15 +19,14 @@ See also: [Sensor and calibration](sensor.md) for the mode enum and geometry,
 
 ## Summary
 
-- **Two links, one block.** A slow serial link carries commands that set the sensor's registers, and a fast link
-  carries the picture. Both end in one block of the main chip, the SG block.[^fw1]
-- **Packets of commands.** Each command sets one sensor register. Commands go out in packets of up to 120 entries, and
-  block0 stores 47 fixed packets, including one or more per readout mode.[^fw1]
-- **The main chip sets the pace.** A timing generator in the SG block sends the frame and line pulses. The sensor
-  follows them, which is inferred from the names.[^inf1]
-- **SLVS lanes.** The picture link is SLVS. The receiver has 12 lanes, and the code sets up 8.[^fw1][^inf1]
-- **The same in four bodies.** The 47 packets are byte-identical in the E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1 and
-  E-M1 III 1.6 programs.[^fw1]
+- A slow serial link carries commands that set the sensor's registers, and a fast link carries the picture. Both end in
+  one block of the main chip, the SG block.[^fw1]
+- Each command sets one sensor register. Commands go out in packets of up to 120 entries, and block0 stores 47 fixed
+  packets, including one or more per readout mode.[^fw1]
+- The main chip sets the pace. A timing generator in the SG block sends the frame and line pulses. The sensor follows
+  them, judging by the names in the firmware.[^inf1]
+- The picture link is SLVS. The receiver has 12 lanes, and the code sets up 8.[^fw1][^inf1]
+- The 47 packets are byte-identical in the E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1 and E-M1 III 1.6 programs.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
 

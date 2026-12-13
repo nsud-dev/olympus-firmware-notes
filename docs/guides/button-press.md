@@ -11,9 +11,10 @@
 - If a full press of the shutter button arrives without a half-press, the decoder sends the half-press first.
 - A stock shell command can press keys over Wi-Fi by setting the same key image the interrupt sets.
 
-This guide follows a button from the moment its contact closes to the moment the camera's application code hears
-about it. It covers the interrupt, the key image, the task that decodes it into an event, and the queue that carries
-the event to the application. It ends with a stock way to press buttons over Wi-Fi, which we use for testing.
+This guide follows a button from the moment its contact closes to the moment the camera's application code hears about
+it. On the way the press goes through an interrupt, a key image, a task that decodes the key image into an event and a
+queue that carries the event to the application. The firmware also has a stock way to press buttons over Wi-Fi, which we
+use for testing.
 
 The path up to the application's event queue is traced in the code. What happens after that depends on the screen
 you're on, and the step from "half-press event" to the shooting sequencer is still open.

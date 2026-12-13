@@ -12,25 +12,26 @@ alike from the inside. The file format is the same, and so is the family of cont
 from one generation to the next is the chip built around that processor, the amount of memory and the features the
 firmware carries.
 
-That family likeness is what makes this project possible. A feature that one camera has can often be found, understood
-and carried over to another. This page compares ten bodies to show how close they really are. It explains why the
-OM-5 became our main source of features for the E-M5 III, how far our work carries to other cameras, and why simply
+That family likeness is what makes this project possible, because a feature that one camera has can often be found,
+understood and carried over to another. The ten bodies compared here show how close they really are. They also show why
+the OM-5 became our main source of features for the E-M5 III, how far our work carries to other cameras, and why simply
 putting an OM-5's whole firmware on an E-M5 III is not the answer.
 
 ## Summary
 
-- **One format, one CPU family.** Every body uses the same container (header, obfuscation, checksum) and an MN103-family
-  control CPU, so the unpack and disassembly tools work on all of them. All but the Mark I load block0 at
-  `0x60021020`.[^fw1]
-- **Four chip generations.** TruePic VIII and IX (E-M5 III, OM-5, OM-5 II, E-M1 III) look like the same silicon to the
-  firmware. TruePic X (OM-1, OM-1 II, OM-3) adds a fourth control core and a deep-learning block. TruePic VII (PEN-F,
-  E-M5 II) has no ARM co-processor. TruePic VI, in the E-M5 (Mark I), has an older framework and no Wi-Fi.[^fw1][^fw4][^fw6]
-- **OM-5 as donor.** 82% of the OM-5's functions match the E-M5 III's, its buffer map fits the E-M5 III's 1 GB and its
-  image-engine jobs run unchanged on the E-M5 III. The E-M1 III matches as closely but expects 2 GB.[^fw1][^cam2][^pol1]
-- **Reach.** Our patches and methods carry to the OM-5 family and the OM-1 family with new addresses. Only the methods
-  carry to the PEN-F and E-M5 II, where the PEN-F is the natural donor.[^inf2][^inf3]
-- **Whole images.** The card updater refuses an OM-5 file, and the stabiliser program, calibration and settings store
-  differ. Features are ported one at a time instead.[^fw7][^inf4]
+- Every body uses the same container (header, obfuscation, checksum) and an MN103-family control CPU, so the unpack and
+  disassembly tools work on all of them. All but the Mark I load block0 at `0x60021020`.[^fw1]
+- The bodies fall into four chip generations. TruePic VIII and IX (E-M5 III, OM-5, OM-5 II, E-M1 III) look like the same
+  silicon to the firmware. TruePic X (OM-1, OM-1 II, OM-3) adds a fourth control core and a deep-learning block. TruePic
+  VII (PEN-F, E-M5 II) has no ARM co-processor. TruePic VI, in the E-M5 (Mark I), has an older framework and no
+  Wi-Fi.[^fw1][^fw4][^fw6]
+- The OM-5 became our donor because 82% of its functions match the E-M5 III's, its buffer map fits the E-M5 III's 1 GB
+  and its image-engine jobs run unchanged on the E-M5 III. The E-M1 III matches as closely but expects
+  2 GB.[^fw1][^cam2][^pol1]
+- Our patches and methods carry to the OM-5 family and the OM-1 family with new addresses. Only the methods carry to the
+  PEN-F and E-M5 II, where the PEN-F is the natural donor.[^inf2][^inf3]
+- A whole OM-5 image is not the route. The card updater refuses an OM-5 file, and the stabiliser program, calibration
+  and settings store differ, so features are ported one at a time instead.[^fw7][^inf4]
 
 ## Families
 

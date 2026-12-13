@@ -3,35 +3,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-08.*
+*Last reviewed 2026-12-12.*
 
-An Olympus or OM camera can take more than one kind of update from the card. The everyday update file replaces the
-main program. The card updater in the boot area also knows files for the boot area itself, language packs, sounds,
-screen pictures, accessories and a raw data area. This page lists those file kinds, the letters that mark each block
-inside an update file, and the order in which the camera writes them. It is read from the E-M5 III 1.7, and the same
-scheme shows up across the range.
+Olympus and OM cameras have a card updater that takes more than one kind of update file. On the E-M5 III it looks
+for eleven kinds. The everyday update, which replaces the main program, is only one of them. The others are for the
+boot area itself, language packs, sounds, screen pictures, accessories and a raw data area. We read this from the
+E-M5 III 1.7, and the same scheme shows up across the range.
 
 > [!WARNING]
 > Two of these file kinds can leave a camera that no card can recover. An `S` file rewrites the boot area, which holds
 > the card updater itself. A `DATE` file is written with no checks at all. We have never made or flashed either, and
 > nobody should try. The [recovery](recovery.md) page explains why the boot area matters.
 
-The small numbers after a fact link to [Sources and dates](#sources-and-dates), which say how the fact is known and when.
-On the notes site the number's colour shows the evidence: green = seen on our camera, blue = read in the firmware,
-amber = a correction.
-
 ## Summary
 
-- **Eleven card file kinds.** Holding OK at power-on starts the card updater, which looks in `DCOLYMP` for eleven
-  kinds of file. The normal update is one of them.[^fw1]
-- **The highest name wins.** When several files match one kind, the one whose four-character number is highest, read
-  as hexadecimal, is used.[^fw1]
-- **A letter per block.** Inside an update file, the second letter of each block's magic says what the block holds,
-  such as body, language, lens, flash or stabiliser.[^fw2]
-- **A kind number sets the order.** Each block header carries a kind number. The updater checks every block first,
-  then writes them in a fixed order, boot area first and main program last.[^fw1]
-- **Language packs are their own files.** The `OLY_A_…` files on the update server are language packs, for example
-  `CSY` for Czech.[^fw3]
+- Holding OK at power-on starts the card updater, which looks in the card's `DCOLYMP` folder for eleven kinds of file.
+  The normal update is one of them.[^fw1]
+- When several files match one kind, the updater uses the one whose four-character number is highest, read as
+  hexadecimal.[^fw1]
+- Inside an update file, the second letter of each block's magic says what the block holds, such as the body's own
+  parts, language, lens, flash or stabiliser.[^fw2]
+- Each block header carries a kind number. For container files the updater checks every block first, then writes them in
+  a fixed order, boot area first and main program last.[^fw1]
+- The `OLY_A_…` files on the update server are language packs, for example `CSY` for Czech.[^fw3]
 
 ## Card file kinds
 
@@ -123,8 +117,8 @@ area block.[^fw4]
 
 - The normal update file is the only kind a mod needs. Every build we have run was an `E137` file.
 - Leave `S` and `DATE` files alone. The boot area holds the card updater, which is the way back from a bad update.
-- The updater reads the flash back after each write but does not compare it, and only the last write's status sets
-  the result lamp. Check a build on the desk before it goes to the camera.[^fw1]
+- The updater reads the flash back after each write but does not compare it, and only the last write's status sets the
+  result lamp. That is why we check every test build on the desk before it goes on a camera.[^fw1]
 
 ## Address reference
 
@@ -137,6 +131,10 @@ area block.[^fw4]
 *Addresses in the E-M5 III 1.7. The boot-area addresses are in stage 2 as it runs from RAM.*
 
 ## Sources and dates
+
+Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
+green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
+work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-30. Boot-area stage 2 of the E-M5 III 1.7.
 [^fw2]: Read in the firmware, 2026-12-06. Card updater in block 0 of the E-M5 III 1.7.

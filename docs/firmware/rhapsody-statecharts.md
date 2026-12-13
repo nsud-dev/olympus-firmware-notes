@@ -3,30 +3,31 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-09.*
+*Last reviewed 2026-12-13.*
 
-Much of the camera's shooting and control logic was drawn as statecharts in IBM Rhapsody and turned into C++ by its
-code generator. This page asks whether those state machines can be turned back into diagrams from the firmware. For the
-structure the answer is yes. The compiled code keeps the shape of Rhapsody's flat statechart output almost unchanged,
-so states, events, transitions, guards, timeouts and sent events can be read back mechanically. The names are gone,
-though. The build has no Rhapsody animation, so states come out as numbers and events as ids, and names have to be
-worked out from the class, the source files and what the camera does.[^fw1][^inf1]
+Much of the camera's shooting and control logic was drawn as statecharts in IBM Rhapsody and turned into C++ by its code
+generator. Their structure survives in the firmware well enough to draw them as diagrams again. The compiled code keeps
+the shape of Rhapsody's flat statechart output almost unchanged, so states, events, transitions, guards, timeouts and
+sent events can be read back mechanically. The names are gone, though. The build has no Rhapsody animation, so states
+come out as numbers and events as ids, and names have to be worked out from the class, the source files and what the
+camera does.[^fw1][^inf1]
 
 [Rhapsody and OXF](../guides/rhapsody-and-oxf.md) introduces the framework. Everything here was read from the
 E-M5 III 1.7 firmware. One chart was recovered by a script and checked by hand. Nothing was tried on a camera.
 
 ## Summary
 
-- **The framework shows in the code, not only in strings.** The OXF timeout event id -2, `getCurrentEvent`,
-  `isTypeOf(id)`, `scheduleTimeout(delay, NULL)` and the termination flag are all present, and generated code calls
-  them in the expected pattern.[^fw1]
-- **About 144 statecharts.** 225 classes descend from `OMReactive`. 144 of them override slot 33 of the vtable, the
-  `rootState_processEvent` slot, and 71 keep the base method because they have no chart of their own. Eleven sequence
-  part classes share one slot-33 method, a table of event and state handlers rather than a chart.[^fw1]
-- **One chart recovered.** A small script rebuilt the `CmpCst_Gps` statechart from our decompiled C. The same
-  four-state template turns up again in `CmpShc_ZoomRequest`.[^fw1]
-- **A Ghidra script is the realistic route for the rest.** It would key on the OXF framework calls and could emit
-  Mermaid, Graphviz, PlantUML or SCXML.[^inf1]
+- Rhapsody's runtime framework, OXF, shows in the code, not only in strings. The OXF timeout event id -2,
+  `getCurrentEvent`, `isTypeOf(id)`, `scheduleTimeout(delay, NULL)` and the termination flag are all present, and
+  generated code calls them in the expected pattern.[^fw1]
+- There are about 144 statecharts. 225 classes descend from `OMReactive`. 144 of them override slot 33 of the vtable,
+  the `rootState_processEvent` slot, and 71 keep the base method because they have no chart of their own. Eleven
+  sequence part classes share one slot-33 method, a table of event and state handlers rather than a chart. These groups
+  don't yet reconcile with the 225, so the chart count is approximate.[^fw1]
+- A small script rebuilt the `CmpCst_Gps` statechart from our decompiled C. The same four-state template turns up again
+  in `CmpShc_ZoomRequest`.[^fw1]
+- A Ghidra script is the realistic route for the rest. It would key on the OXF framework calls and could emit Mermaid,
+  Graphviz, PlantUML or SCXML.[^inf1]
 
 | item | value |
 |---|---|
@@ -103,7 +104,7 @@ ending the machine.[^inf1] The owner is the object at +0xa8, and the classes of 
 The other charts can be done the same way, by a script that works on Ghidra's p-code.
 
 1. Name the OXF framework functions in the symbol table.
-2. For each of the 144 classes, take slots 32 and 33 from its vtable.
+2. For each candidate class, about 144 of them, take slots 32 and 33 from its vtable.
 3. Walk slot 33 in Ghidra p-code. Collect the state compares, the `isTypeOf` constants, the calls between one test and
    the next (state-entry setter for the target, event constructor for a send, `scheduleTimeout`, terminate) and the
    guard conditions. Follow the parent fall-through for hierarchy.

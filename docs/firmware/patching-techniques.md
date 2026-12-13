@@ -38,7 +38,8 @@ their reports, credited and linked. We have not repeated them.
   so raising that constant makes the slack load with the section. A hook
   redirects a native jump or call into our code, which then returns to the original path.
 - Hooks into a section that is not ready yet go through a boot guard, and every feature acts only when armed. A build
-  without a guard boot-looped on our E-M5 III using test firmware.
+  without a guard boot-looped on our E-M5 III using test firmware.[^cam3]
+
 - The card updater (hold OK at power-on) runs before the main program's sections, so it still works when a build
   boot-loops.[^cam3]
 - A small flashed loader can load feature code from card files. OMKit, a separate project by necrostaz, does this on the OM-5 II, and our own loader
@@ -85,7 +86,7 @@ section.
 2. Change the bytes in the decoded block.
 3. Repack, and fix the block and file checksums. [Container format](container-format.md) describes the wrapper and
    checksum.
-4. Flash it from the card like an official update.
+4. The camera flashes the result from the card like an official update.
 
 **Pitfalls.** The camera checks the checksums, not whether the code makes sense. A correct checksum says nothing about
 whether the camera will start. Keep a known-good file on hand to flash back ([recovery](recovery.md)).
@@ -378,9 +379,9 @@ a small log to the card.
 
 **Method.**
 
-- The card updater (hold OK at power-on with the update file on the card) runs before the main program's sections. So
-  it still works when a build boot-loops. Flash the last good file
-  ([recovery](recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin)).
+- The boot-area card updater (hold OK at power-on with the update file on the card) runs before the main program
+  starts. So it still works when a build boot-loops, and the stock file puts the camera back
+  ([recovery](recovery.md#the-boot-area-loader)).
 - Check every build before it goes near the camera
   ([pre-flash checks](recovery.md#pre-flash-check-suite)). The checks cover these.
     - container and checksums
@@ -526,8 +527,9 @@ afterwards ([ARM co-processor](../hardware/arm-coprocessor.md), [Handheld High R
 
 ## 21. Load feature code from the card
 
-**What it gets you.** Flash the camera once with a small loader. After that, feature code and its updates are files
-on the card. A bad module costs a card edit, not a reflash. No card, or OK held at power-on, gives a stock camera.
+**What it gets you.** Flash the camera once with a small loader. After that, feature code and its updates are files on
+the card. A bad module costs a card edit, not a reflash. Starting without the mod card, or holding OK at power-on with
+no update file on the card, leaves every card mod unloaded.
 
 **Method.** This is how OMKit does it on the OM-5 II.
 

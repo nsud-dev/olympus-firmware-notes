@@ -14,23 +14,24 @@ Mods are written against our E-M5 III 1.7 card mod loader. The guide
 [Writing a card mod](../guides/writing-a-card-mod.md) walks through making one, and the method behind the loader is
 technique 21 in [Modifying the firmware](../firmware/patching-techniques.md#21-load-feature-code-from-the-card).
 
-The loader is version L5, with API version 4. It is flashed once as part of a test firmware. Addresses are E-M5 III 1.7
-block0 addresses (base `0x60021020`).
+This page describes the fixed-slot loader built on the E-M5 III 1.7, version L5 with API version 4. It is flashed once
+as part of a test firmware, and later test loaders differ in places. Addresses are E-M5 III 1.7 block0 addresses (base
+`0x60021020`).
 
 ## Summary
 
 - The camera is flashed once with a loader. After that each test feature is a file on the card.[^cam1]
-- The loader hooks a late start-up callback in the firmware and creates one low-priority task. The task waits for every firmware
-  section, reads the card, checks each mod and runs it.[^fw1][^cam1]
-- Each mod is linked at its own fixed address, its slot, inside a RAM window the camera never uses, so nothing needs moving at load
-  time. The loader refuses overlaps and anything outside the window.[^fw1]
+- The loader hooks a late start-up callback in the firmware and creates one low-priority task. The task waits for every
+  firmware section, reads the card, checks each mod and runs it.[^fw1][^cam1]
+- In this loader, each mod is linked at its own fixed address, its slot, inside a RAM window the camera never uses, so
+  nothing needs moving at load time. The loader refuses overlaps and anything outside the window.[^fw1]
 - A mod is known by a 4-letter tag in its header, not by its file name. Its on/off choice is kept in the unused tail of
   the camera's saved settings, so it survives power-off.[^fw1][^cam1]
 - Mods change firmware code only through the loader's patch helper. It checks the stock bytes, writes through the
   uncached view of memory (an address range that bypasses the processor's cache, since writing code through the cache
   resets the camera), writes the first byte last and reads back.[^fw1]
-- With OK held at power-on the loader does not touch the card, so the camera behaves as stock. Taking the card out does
-  the same.[^cam1][^fw1]
+- With no update file on the card, holding OK at power-on makes the loader skip the card, so no card mod loads. Starting
+  without the mod card also leaves them unloaded.[^cam1][^fw1]
 
 ## Overview
 
@@ -276,8 +277,9 @@ in the record.[^fw1][^emu1]
 
 Mods can also be written in C with our C kit. The output has the same header, fixed slot and entry contract as an
 assembly mod. A C hook goes through the patch helper. A generated trampoline saves every register, calls the C function
-with a pointer to the saved registers, and returns through the displaced instructions. The C builder so far targets
-another test firmware, and a stock E-M5 III 1.7 target is built and has run in om-emu, not yet on a camera. See [C mod kit](c-kit.md).[^fw2][^emu2]
+with a pointer to the saved registers, and returns through the displaced instructions. C mods have run on our E-M5 III
+with the stock 1.7 firmware plus the mod loader, including a file counter with two hooks. Doom ran on test firmware. See
+[C mod kit](c-kit.md).[^fw2][^cam3]
 
 ## Examples
 
@@ -358,6 +360,7 @@ work, and amber for a correction.
 [^inf1]: Inferred, 2026-11-22.
 [^cam2]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06. Our test firmware is based on the OM-5 II software.
 [^emu3]: Screens from om-emu, 2026-12-06, with the loader on our test firmware.
+[^cam3]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06 ([C mod kit](c-kit.md)).
 
 ## History
 

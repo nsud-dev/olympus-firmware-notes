@@ -3,12 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The E-M5 III's main chip has three control cores of the same kind, called CPU0, CPU1 and CPU2. CPU0 runs the menus,
-the shooting sequence and most of what we patch. This page explains what the other two do, where their memory is, how
-they start and how they hand work to each other. There is no separate firmware for CPU1 and CPU2, because each core runs
-its own copy of the operating system with its own fixed list of tasks.
+The E-M5 III's main chip has three control cores of the same kind, called CPU0, CPU1 and CPU2. CPU0 runs the menus, the
+shooting sequence and most of what we patch. Judging by their task names, CPU1 feeds the image engine and runs the
+wireless link and graphics, and CPU2 runs the movie recorder and three still-record helpers.[^inf2] There is no separate
+firmware for CPU1 and CPU2, because each core runs its own copy of the operating system with its own fixed list of
+tasks.
 
 All of it was read from E-M5 III 1.7 block0 and compared with the OM-5 II 1.1, and nothing here has been watched on a
 camera yet.[^fw1]
@@ -21,22 +22,20 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 
 ## Summary
 
-- **Same program, own kernel.** CPU1 and CPU2 run the same block0 program as CPU0, each under its own μITRON kernel
-  with its own static task table. There is no separate firmware image for them. Their task entry points are spread
-  over sections 0 to 9.[^fw1]
-- **CPU1 has 73 static tasks.**[^fw1] Its roles are the image-engine job workers DSP0 and DSP1, the MN103 half of
-  Wi-Fi, Bluetooth LE, PTP-IP and the OI.Share HTTP API, the ARM power manager, the c3d GPU and its EGL layer, the
-  movie file writer (AVM) and the C++ AV framework (H.264 encoder area). It also does the second-CPU part of AF image
-  processing, face beauty, and the section loading for sections 1 and 7.[^inf2]
-- **CPU2 has 29 static tasks.**[^fw1] Its roles are the movie recorder pipeline (MVR_*), three still-record helper
-  tasks (REC_*_CPU2), motion detection, scene detection, movie white balance, audio level and wake-up, movie-playback
-  audio, and the section loading for sections 2 to 6 and 8 to 10.[^inf2] The three helpers do white balance, the
-  preview pixel patch and the rec view. The record pipeline itself runs on CPU0.
-- **They load the program.** CPU1 and CPU2 load the main program's ten sections from flash during start-up, in number
-  order, while CPU0 carries on booting.[^fw1][^fix4]
-- **Each core has its own memory.** Each core has a reset entry in the boot stub, a kernel entry, a kernel config
-  block, a task stack pool, a system stack, kernel data, a 6 KB library copied into its local page, and its own
-  doorbell register block.[^fw1]
+- CPU1 and CPU2 run the same block0 program as CPU0, each under its own μITRON kernel with its own static task table.
+  Their task entry points are spread over sections 0 to 9.[^fw1]
+- CPU1 has 73 static tasks.[^fw1] Its roles are the image-engine job workers DSP0 and DSP1, the MN103 half of Wi-Fi,
+  Bluetooth LE, PTP-IP and the OI.Share HTTP API, the ARM power manager, the c3d GPU and its EGL layer, the movie file
+  writer (AVM) and the C++ AV framework (H.264 encoder area). It also does the second-CPU part of AF image processing,
+  face beauty, and the section loading for sections 1 and 7.[^inf2]
+- CPU2 has 29 static tasks.[^fw1] Its roles are the movie recorder pipeline (MVR_*), three still-record helper tasks
+  (REC_*_CPU2), motion detection, scene detection, movie white balance, audio level and wake-up, movie-playback audio,
+  and the section loading for sections 2 to 6 and 8 to 10.[^inf2] The three helpers do white balance, the preview pixel
+  patch and the rec view. The record pipeline itself runs on CPU0.
+- CPU1 and CPU2 load the main program's ten sections from flash during start-up, in number order, while CPU0 carries on
+  booting.[^fw1][^fix4]
+- Each of the three cores has its own reset entry in the boot stub, kernel entry, kernel config block, task stack pool,
+  system stack, kernel data, doorbell register block and a 6 KB library copied into its local page.[^fw1]
 
 See also: [Still image back end](../firmware/still-backend.md#tasks-and-cores).
 

@@ -5,24 +5,24 @@
 
 *Last reviewed 2026-12-10.*
 
-The camera can already hold several raw frames and average them on its image engine, which is how Live ND works. Many
-of the ideas on this page reuse that. Others come from newer OM System bodies, from other camera makers and Magic
-Lantern, the Canon firmware add-on, or are small changes to settings the camera already has. Each idea carries the same
-answer word as [Can we...?](../can-we.md), and ideas that have become card mods point to the
-[mods list](mods-catalogue.md).
+The OM-5's Live ND holds several raw frames and averages them on the image engine with job 11, and our test firmware
+does the same on the E-M5 III. Many of the ideas on this page reuse that. Others come from newer OM System bodies, from
+other camera makers and Magic Lantern, the Canon firmware add-on, or are small changes to settings the camera already
+has. Each idea carries the same answer word as [Can we...?](../can-we.md), and ideas that have become card mods point to
+the [mods list](mods-catalogue.md).
 
 ## Summary
 
-- **Most cheap ideas reuse Live ND.** Live ND proved that the camera can hold several raw frames and average them on the
-  image engine with job 11.[^cam1]
-- **Tripod noise reduction is the cheapest.** It averages several full exposures, and noise drops by √N for N
-  frames. Nothing on the image-engine list has been built yet.[^inf1]
-- **No native minimum or subtract.** The camera's own image-engine jobs are mapped, and none averages, subtracts or
-  takes the minimum of frames. So several ideas need a new job.[^fw2][^inf2]
-- **Some limits are only in the menu.** The 7-frame cap of AE bracketing is in the GUI only, and the focus-stacking
-  shot count has a setting but no menu item.[^fw1]
-- **Several ideas are now mods.** More focus-stacking shots, zebras, a red night view, a live RGB histogram and a
-  lightning trap exist as card mods.[^mods]
+- Most of the cheap ideas reuse Live ND, which proved that the camera can hold several raw frames and average them on
+  the image engine with job 11.[^cam1]
+- Tripod noise reduction is the cheapest idea. It averages several equal full exposures, and random noise falls to 1/√N
+  of one frame for N frames. Nothing on the image-engine list has been built yet.[^inf1]
+- The camera has no native minimum or subtract. Its own image-engine jobs 0 to 10 are known, and none of them averages,
+  subtracts or takes the minimum of frames, so several ideas need a new job.[^fw2][^inf2]
+- Some limits are only in the menu. The 7-frame cap of AE bracketing is in the GUI only, and the focus-stacking shot
+  count has a setting but no menu item.[^fw1]
+- Several ideas are now mods. More focus-stacking shots, zebras, a red night view, a live RGB histogram and a lightning
+  trap exist as card mods.[^mods]
 
 ## Image engine ideas
 
@@ -35,7 +35,7 @@ Each of these builds on what Live ND already does with several raw frames. Cheap
    accumulators look feasible.[^inf1]
 3. **Band records.** **Possible.** Merging only a sub-rectangle, for Live GND-style effects.[^inf1]
 4. **A new job for minimum, maximum or subtract.** **Hard.** It would unlock Bright and Dark multiple exposure,
-   dark-frame averaging and median stacks. The camera's own jobs 0 to 10 are mapped:[^fw2] job 8 is a hardware memory
+   dark-frame averaging and median stacks. The E-M5 III's own jobs 0 to 10 are known.[^fw2] Job 8 is a hardware memory
    copy, job 2 is the Live Composite raw combine and job 4 is a mesh warp, and none of them averages, takes a minimum or
    subtracts.[^inf2] See [the E-M5 III's own jobs](../hardware/image-engine.md#the-e-m5-iiis-own-jobs-0-to-10).
 

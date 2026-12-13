@@ -21,14 +21,14 @@ different ones, additions are welcome.
 
 ## Summary
 
-- **One platform.** The OM-5 II's low-level board code is the OM-5's, and the OM-5's matches the E-M5 III's almost
-  function for function.[^fw1]
-- **A handful of real hardware changes.** The OM-5 II has a different Wi-Fi and Bluetooth module, USB-C with a new
-  I/O expander, a newer motion sensor, a changed flash shoe start-up and a different dial set-up.[^fw1][^fw2][^cam1]
-- **Each change was found by its symptom.** Wi-Fi, USB, the level gauge and the flash each failed first on our
-  camera, then worked once the E-M5 III's own part was served the way it expects.[^cam1]
-- **Most of the camera just works.** Shooting, menus, the image engine, autofocus and the stabiliser needed no change.[^cam1]
-- **A few things stay open.** The phone app link drops after a while in some set-ups.[^cam1]
+- The three bodies are one platform. The OM-5 II's low-level board code is the OM-5's, and the OM-5's matches the
+  E-M5 III's almost function for function.[^fw1]
+- The real hardware changes are few. The OM-5 II has a different Wi-Fi and Bluetooth module, USB-C with a new I/O
+  expander, a newer motion sensor, a changed flash shoe start-up and a different dial set-up.[^fw1][^fw2][^cam1]
+- Each change was found by its symptom. Wi-Fi, USB, the level gauge and the flash each failed first on our camera, then
+  worked once the E-M5 III's own part was served the way it expects.[^cam1]
+- Shooting, menus, the image engine, autofocus and the stabiliser needed no change.[^cam1]
+- A few things stay open. The phone app link drops after a while in some set-ups.[^cam1]
 
 | area | E-M5 III | OM-5 II | what it meant on our camera |
 |---|---|---|---|

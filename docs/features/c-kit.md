@@ -141,9 +141,9 @@ A card mod in C can hook a spot in the firmware. When the camera reaches it, a g
 register and calls a C function with a pointer to them. The function can read or change the registers, and the camera
 then carries on as before.
 
-A resident mod is linked at its own fixed slot with the loader's 64-byte module header, the same contract as an
-assembly mod ([card mods](card-mods.md)). Start code clears bss and calls `mod_entry(slot, api)`. The kit
-adds a task macro, a shared-tick gate and hooks.[^fw3]
+For the loader described on [card mods](card-mods.md), a resident mod is linked at its own fixed slot with the loader's
+64-byte module header, the same contract as an assembly mod. Start code clears bss and calls `mod_entry(slot, api)`. The
+kit adds a task macro, a shared-tick gate and hooks.[^fw3]
 
 A hook site gets a 5-byte `jmp` to a trampoline. The trampoline does five things.[^fw3]
 
@@ -203,7 +203,7 @@ and E-M10 II. om-startrack builds C patches for the OM-1. Magic Lantern and CHDK
 before. The kit uses GCC, binutils, newlib and the GDB simulator, each under its own licence.
 
 What our kit adds is reach and a full C library. Its bridges cover tens of thousands of firmware functions, it runs
-standard C programs such as Doom, and it targets the E-M5 III, which no other public kit covers.
+standard C programs such as Doom, and it targets the E-M5 III.
 
 ## Further reading
 

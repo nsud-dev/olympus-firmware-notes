@@ -3,29 +3,28 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page describes the image sensor as the firmware sees it. It covers the sensor's size, how a raw frame is laid out
-in memory, the factory calibration values stored for it, and how the firmware asks the sensor to switch modes, for
-example for live view, half-press and still capture. The E-M5 III and OM-5 use the same sensor, which is one reason
-OM-5 features port well.
+The E-M5 III's sensor reads out 5240 × 3912 pixels and gives a 20 MP picture.[^fw1] The firmware stores each raw frame
+packed in memory, keeps the sensor's factory calibration, and switches the sensor between modes for live view,
+half-press and still capture. The E-M5 III and OM-5 use the same sensor, which is one reason OM-5 features port well.
 
 A raw frame is the unprocessed sensor data, one value per pixel in a Bayer colour pattern of red, green and blue,
 before the image engine turns it into a picture.
 
 ## Summary
 
-- **The same sensor as the OM-5.** It reads out 5240 × 3912 pixels and outputs a 20 MP picture of 5184 × 3888, with
-  on-sensor phase-detect AF pixels. The OM-5 shares its geometry constants and its defect and PD-pixel maps.[^fw1]
-- **Packed 12-bit raw frames.** Every 16 bytes hold 10 pixels plus one pad byte, so a full frame takes about 32 MB with
-  8,384 bytes per row. Black is about 256 and saturation is 4095, and the frame is stored upside down.[^cam1]
-- **Matching factory calibration.** The E-M5 III has 173 calibration entries, and 172 of them are identical in offset
-  and size in the OM-5.[^fw1]
-- **Fifteen sensor modes.** The mode table has 15 entries. Some read every pixel and others bin pixels to read faster.
-  4K movie is a 1:1 centre crop, about 1.27 times narrower than the full sensor, and C4K uses the full
-  width.[^fw2][^fw3][^inf2]
-- **Live ND's request is already understood.** The OM-5's Live ND long-frame request is already handled by the
-  E-M5 III's sensor side.[^cam1][^fw1]
+- The E-M5 III uses the same sensor as the OM-5. It reads out 5240 × 3912 pixels and outputs a 20 MP picture of 5184 ×
+  3888, with on-sensor phase-detect AF pixels. The OM-5 shares its geometry constants and its defect and PD-pixel
+  maps.[^fw1]
+- Raw frames are stored packed, at 12 bits per pixel. Every 16 bytes hold 10 pixels plus one pad byte, so a full frame
+  takes about 32 MB with 8,384 bytes per row. Black is about 256 and saturation is 4095, and the frame is stored upside
+  down.[^cam1]
+- The factory calibration table has the same layout as the OM-5's. The E-M5 III has 173 calibration entries, and 172 of
+  them are identical in offset and size in the OM-5.[^fw1]
+- The mode table has 15 entries. Some read every pixel and others bin pixels to read faster. 4K movie is a 1:1 centre
+  crop, about 1.27 times narrower than the full sensor, and C4K uses the full width.[^fw2][^fw3][^inf2]
+- The E-M5 III's sensor code already handles the request the OM-5 sends for Live ND's long frames.[^cam1][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. Works differently on the E-PL7. [All cameras](../bodies/cameras.md).*
 

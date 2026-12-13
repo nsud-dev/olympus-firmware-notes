@@ -6,7 +6,8 @@
 *Last reviewed 2026-12-11.*
 
 Plug an OM-5 into a computer and it turns up as an ordinary webcam, with no driver to install. The older E-M5 II could
-be used as a webcam too, but the E-M5 III can't, which is why a webcam mode was the first feature this project tried to
+be used as a webcam too, through Olympus's OM-D Webcam software on a computer rather than a webcam mode of its own. The
+E-M5 III was not on that software's list,[^ext1] which is why a webcam mode was the first feature this project tried to
 bring over.
 
 Our E-M5 III now introduces itself to a computer as a webcam, streams a small picture of its own and copes with being
@@ -153,4 +154,5 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-20.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^inf1]: Inferred, not tried.
+[^ext1]: Olympus OM-D Webcam Beta (2020), supported bodies E-M1X, E-M1, E-M1 II, E-M1 III and E-M5 II, as announced in July 2020.
 

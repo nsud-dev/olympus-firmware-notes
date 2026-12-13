@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-10.*
+*Last reviewed 2026-12-13.*
 
 The image engine can average sixteen full-size raw frames into one in about 143 ms.[^cam5] It is the part of the
 camera's system-on-chip (SoC) that runs small programs for heavy pixel work, such as merging the frames of focus
@@ -20,18 +20,18 @@ one and [History](#history) lists the change.
 
 ## Summary
 
-- **Jobs.** The control CPU hands the engine small programs called jobs. The E-M5 III has jobs 0 to 10. The E-M1 III,
-  OM-5 and OM-5 II add the Live ND jobs 11 and 12, the HHHR jobs 14 to 17 and an unknown job 18.[^fw1]
-- **Running jobs works.** We can load a job, give it its settings and run it on the E-M5 III, including the OM-5's
+- A control CPU hands the engine small programs called jobs. The E-M5 III has jobs 0 to 10. The E-M1 III, OM-5 and
+  OM-5 II add the Live ND jobs 11 and 12, the HHHR jobs 14 to 17 and an unknown job 18.[^fw1]
+- Using test firmware, we can load a job, fill in its parameter record and run it on our E-M5 III, including the OM-5's
   Live ND merge, job 11.[^cam1]
-- **Most of the E-M5 III's own jobs are mapped.** Jobs 0 to 10 are known, some firmly and some by inference. Job 4
-  already aligns frames. No job averages them, so Live ND still needs the OM-5's job 11.[^fw4][^inf3]
-- **The instruction set is largely decoded.** atx's field model from the E-M10 II reads every program we have. It
-  explains all of our own engine tests, and it turns the Live ND merge job into readable code.
-- **Job 11 is an exact average.** It merges up to 32 inputs in the camera's packed 12-bit raw format. Over 1,700 test
-  passes never stalled the engine, and sixteen full-size frames merge in about 143 ms.[^cam2][^cam5]
-- **One rule protects the camera.** If the check function refuses a record, the engine's worker task stops for good.
-  The camera then freezes the next time anything uses the engine, until the battery is pulled.[^cam1]
+- Most of the E-M5 III's own jobs are mapped. Jobs 0 to 10 are known, some firmly and some by inference. Job 4 already
+  aligns frames. No job averages them, so Live ND still needs the OM-5's job 11.[^fw4][^inf3]
+- The instruction set is largely decoded. atx's field model from the E-M10 II reads every program we have. It explains
+  all of our own engine tests, and it turns the Live ND merge job into readable code.
+- Job 11 is an exact average. It merges up to 32 inputs in the camera's packed 12-bit raw format. Over 1,700 test passes
+  never stalled the engine, and sixteen full-size frames merge in about 143 ms.[^cam2][^cam5]
+- Before a job runs, a check function reads its parameter record. If it refuses the record, the engine's worker task
+  stops for good. The camera then freezes the next time anything uses the engine, until the battery is pulled.[^cam1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
 

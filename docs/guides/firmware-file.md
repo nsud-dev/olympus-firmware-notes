@@ -11,10 +11,10 @@
 - The updater lives inside the main program, checks the whole file before writing anything, and writes the main program last.
 - A patch that crashes the camera early in every boot can leave it without a rescue from the card.
 
-This guide explains the firmware update file Olympus ships, `OLY_E_137_1700_0000_0000.BIN` for the E-M5 III 1.7. It
-covers how the file is put together, how the camera checks and installs it from an SD card, and what happens when the
-firmware on the camera is broken. Anyone patching their camera needs all three, and most of it applies, with different numbers, to
-the other bodies in the family.
+Olympus ships the firmware update as one file, `OLY_E_137_1700_0000_0000.BIN` for the E-M5 III 1.7. This guide follows
+how the file is put together, how the camera checks and installs it from an SD card, and what happens when the firmware
+on the camera is broken. Anyone patching their camera needs all three, and most of it applies, with different numbers,
+to the other bodies in the family.
 
 The file format and the updater are mapped from the code and confirmed by flashing our own builds. What runs before
 the main program, and whether there is any rescue path that doesn't need it, are not known.
@@ -149,7 +149,7 @@ There is no rollback. If the power fails while the main program is being written
 
 *The updater tasks, the validator and the lamp.*
 
-Sources: [recovery: the card updater](../firmware/recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
+Sources: [recovery: the card updater](../firmware/recovery.md#the-main-program-updater).
 </details>
 
 ## 5. Updater requirements

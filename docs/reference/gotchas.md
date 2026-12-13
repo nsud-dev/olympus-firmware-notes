@@ -3,11 +3,11 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page collects the mistakes that cost us a camera flash, a battery pull or a day of work, so nobody repeats them.
-Read it before designing a build, and add to it whenever something goes wrong or a belief turns out to be false. The
-lessons cover addresses, start-up, memory, the image engine, live view, the ARM co-processor and testing.
+These are the mistakes that cost us a firmware flash, a battery pull or a day of work, written down so nobody repeats
+them. Read them before designing a build, and add to the list whenever something goes wrong or a belief turns out to be
+false.
 
 Each section covers one area. A bullet starts with the rule we follow now, then gives what the camera did and why. Near
 the end are the beliefs we held and later corrected, and the dead ends not worth retrying. Addresses are in the
@@ -15,17 +15,16 @@ the end are the beliefs we held and later corrected, and the dead ends not worth
 
 ## Summary
 
-- **Every address is checked.** A pool table address with a one-digit typo reset the camera on the shutter press
-  across 4 flashes, and the simulators had copied the same typo.[^cam4]
-- **Start-up is fragile.** Hooks into sections that are not loaded yet need a guard. A section end raised right up to
-  memory another core uses reset the camera at every power-on. At least one cache line must stay free, better
-  4 KB.[^cam6][^cam10]
-- **Memory belongs to someone.** The main pool is two blocks, and a linear stride wrote 32 MB outside a frame slot.
-  Buffer pools share memory by mode, so the unused tail of a slot is not free RAM.[^cam5][^fw12]
-- **The emulator is not a boot test.** om-emu skips the real start-up chain and the shooting state machine. A static
-  check of the start-up path catches what it misses.[^fw6][^fw5]
-- **Beliefs and dead ends are recorded.** 26 corrected beliefs and the approaches we dropped are listed with the reason,
-  so nobody repeats them without a new idea.
+- Every address is checked. A pool table address with a one-digit typo reset the camera on the shutter press across 4
+  flashes, and the simulators had copied the same typo.[^cam4]
+- Hooks into sections that are not loaded yet need a guard. A section end raised right up to memory another core uses
+  reset the camera at every power-on. At least one cache line must stay free, better 4 KB.[^cam6][^cam10]
+- The main pool is two blocks, and a linear stride wrote 32 MB outside a frame slot. Buffer pools share memory by mode,
+  so the unused tail of a slot is not free RAM.[^cam5][^fw12]
+- The emulator is not a boot test. om-emu skips the real start-up chain and the shooting state machine. A static check
+  of the start-up path catches what it misses.[^fw6][^fw5]
+- 26 corrected beliefs and the approaches we dropped are listed with the reason, so nobody repeats them without a new
+  idea.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 

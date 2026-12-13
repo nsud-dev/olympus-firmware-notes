@@ -12,9 +12,8 @@
 - Every change stays inactive until the user asks for the feature, which keeps test builds safe.
 
 This guide follows one feature port from start to finish. The port is Live ND, taken from the OM-5 and running on the
-E-M5 III. The guide is about the order of the work and the decisions at each step. It covers which body to take the
-feature from, what to read before building anything, how to get a first result, how ported code meets native code, and
-how to see what went wrong when a test build fails on the camera.
+E-M5 III. The guide is about the order of the work and the decisions at each step, from choosing which body to take the
+feature from to finding out what went wrong when a test build fails on the camera.
 
 It is not a list of techniques. Each technique it uses (hooks, boot guards, arming, extra shooting states, menu rows)
 has its own section on [modifying the firmware](../firmware/patching-techniques.md), with its method and pitfalls. This

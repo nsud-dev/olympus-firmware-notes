@@ -3,12 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-12.*
 
-Olympus ships firmware updates as one `.BIN` file per camera model. This page explains how that file is put together.
-It covers the blocks inside it, the light obfuscation over each block (which is not encryption), the checksum the camera
-checks, and what each block holds on the E-M5 III. It is the first thing to understand before patching anything. The
-guide [Firmware files and updates](../guides/firmware-file.md) is a gentler introduction.
+An Olympus or OM System firmware update is one `.BIN` file per camera model. Inside it is a short run of blocks,
+each with a plain header, a payload whose bytes are inverted and shuffled, and a plain trailer. The inversion and
+shuffle stop the contents being read at a glance, but there is no key, so it isn't encryption. Patching anything starts
+with unpacking this file. The guide [Firmware files and updates](../guides/firmware-file.md) is a gentler introduction.
 
 Our tool `olyfw.py` lists the blocks, checks the checksums and unpacks the decoded payloads. The public copy only
 reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
@@ -16,16 +16,15 @@ reads. Tools that repack are listed by other projects on the OM Firmware Atlas.
 
 ## Summary
 
-- **Blocks back to back.** A firmware file is a series of blocks. Each has a plain header, an obfuscated payload and
-  a plain trailer. The E-M5 III 1.7 file has five.[^fw1]
-- **Obfuscation, not encryption.** Every byte is inverted and the bytes in each 16-byte group are shuffled in a fixed
-  pattern. There is no key.[^fw1]
-- **A plain sum as checksum.** The header, decoded payload and trailer sum to 0. One sub-block of block 2 has its own
-  checksum, which has to be fixed too after a change.[^fw1]
-- **The magic names the camera.** The first bytes of each block name the camera model, so a tool can tell the bodies
-  apart.[^fw1]
-- **Repacked images are accepted.** The camera accepted every repacked image we gave it, including ones with the same
-  version number as the installed firmware.[^cam1]
+- A firmware file is a series of blocks, each with a plain header, an obfuscated payload and a plain trailer. The
+  E-M5 III 1.7 file has five.[^fw1]
+- Every payload byte is inverted and the bytes in each 16-byte group are shuffled in a fixed pattern. There is no
+  key, so this is obfuscation, not encryption.[^fw1]
+- The checksum is a plain sum. The header, decoded payload and trailer add up to 0. One sub-block of block 2 has its
+  own checksum, which also has to be fixed after a change.[^fw1]
+- The first bytes of each block name the camera model, so a tool can tell the bodies apart.[^fw1]
+- The camera accepted every repacked image we gave it, including ones with the same version number as the installed
+  firmware.[^cam1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III and E-M1X. [All cameras](../bodies/cameras.md).*
 

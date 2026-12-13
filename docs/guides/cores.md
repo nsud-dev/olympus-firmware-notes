@@ -11,10 +11,10 @@
 - A small remote-call service lets one core run a function on another, inside an interrupt.
 - The ARM talks to the MN103 side through a hardware mailbox called ISC, which must not be used while the ARM is off.
 
-The system-on-chip has three MN103 cores (CPU0, CPU1 and CPU2) and an ARM Cortex-A9. Each MN103 core runs its own
-copy of the μITRON kernel with its own tasks. This guide explains how they cooperate. It covers the memory they share,
-the lock bits that keep them from treading on each other, the "doorbell" interrupts one core rings on another, the
-queue that lets one core run a function on another, and the mailbox (ISC) that links the MN103 side to the ARM.
+The system-on-chip has three MN103 cores (CPU0, CPU1 and CPU2) and an ARM Cortex-A9. Each MN103 core runs its own copy
+of the μITRON kernel with its own tasks. They cooperate through the memory they share, lock bits that keep them from
+treading on each other, "doorbell" interrupts one core rings on another, a queue that lets one core run a function on
+another, and a mailbox (ISC) that links the MN103 side to the ARM.
 
 All of this was read from the code. None of it has been watched on a running camera yet.
 

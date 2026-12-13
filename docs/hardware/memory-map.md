@@ -5,10 +5,9 @@
 
 *Last reviewed 2026-12-06.*
 
-This page is a guide to where things are in the E-M5 III's flash and RAM. It covers how much memory each camera has,
-how the 128 MB flash chip is divided, the RAM regions that matter when patching, how the camera hands out frame buffers
-("frame pools") and which spare regions we use for our own code. The guide
-[Frame pools and memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
+The E-M5 III has 128 MB of flash and about 1 GB of RAM. Image memory comes from pools of fixed-size buffers ("frame
+pools"), and our own code lives mostly in spare space after the main program's sections. The guide [Frame pools and
+memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
 
 - **Flash** holds the firmware permanently. **RAM** (DRAM) is the working memory, about 1 GB on this camera.
 - **Cached and uncached.** The same RAM is visible at two addresses. `0x6xxxxxxx` is the cached view and `0xaxxxxxxx`
@@ -19,18 +18,18 @@ how the 128 MB flash chip is divided, the RAM regions that matter when patching,
 
 ## Summary
 
-- **A 1 GB camera.** The E-M5 III's buffer map covers 924 MB, the class of a 1 GB camera. The OM-5 and OM-5 II use the
-  same span, while the E-M1 III and OM-1 need about 2 GB. So the OM-5 1.2 is the memory model for ports.[^fw1][^inf1][^pol1]
-- **128 MB of flash.** Outside a firmware update only three data windows may be written. A write anywhere else trips a
-  guard that resets the camera.[^fw2][^fw3]
-- **Wear is not the limit.** The flash should take tens of thousands of full flashes. A power cut while block0 is
-  written is the real risk.[^inf3]
-- **Frame pools.** Image memory comes from pools of fixed-size buffers, asked for by key. The main pool has 20 slots of
-  32.8 MB in two blocks, so an address must always come from the pool, never from a stride.[^cam1]
-- **Spare space per feature.** Each feature gets its own region, mostly slack after a block0 section, loaded by
-  raising one end constant.[^cam1][^fw10]
-- **A small heap.** The general allocator serves blocks up to 16 KB from about 786 KB in three classes. Anything big
-  must come from the frame pools.[^fw8]
+- The E-M5 III's image buffers span 924 MB, which puts it in the 1 GB class. The OM-5 and OM-5 II use the same span,
+  while the E-M1 III and OM-1 need about 2 GB. So the OM-5 1.2 is the memory model for ports.[^fw1][^inf1][^pol1]
+- The flash chip is 128 MB. Outside a firmware update only three data windows may be written. A write anywhere else
+  trips a guard that resets the camera.[^fw2][^fw3]
+- Wear is not the limit. The flash should take tens of thousands of full flashes. A power cut while block0 is written is
+  the real risk.[^inf3]
+- Image memory comes from pools of fixed-size buffers, asked for by key. The main pool has 20 slots of 32.8 MB in two
+  blocks, so an address must always come from the pool, never from a stride.[^cam1]
+- Each of our features gets its own spare region for its code, mostly slack after a block0 section. The camera loads a
+  region once that section's end constant is raised.[^cam1][^fw10]
+- The general memory allocator (the heap) is small. It serves blocks up to 16 KB from about 786 KB, in three size
+  classes. Anything big must come from the frame pools.[^fw8]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 

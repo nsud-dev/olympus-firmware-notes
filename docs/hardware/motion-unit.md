@@ -3,36 +3,33 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 EMS1 is a small fixed-function unit in the camera's system-on-chip that matches blocks of a picture between two
 live-view frames. It does one job very fast and cannot run a program. Tracking autofocus depends on it, and so do
 several other clients, so anyone who wants to improve tracking or follow a subject between network passes needs to know
 what it reports and where.
 
-This page covers its driver and job queue, its registers and presets, its clients, its result format, how the tracker
-reads the results frame by frame, and what that means for tracking. Most of it comes from reading the OM-5 II
-firmware. A first log on our E-M5 III using test firmware checked part of it.
+Most of what we know comes from reading the OM-5 II firmware, and a first log on our E-M5 III using test firmware
+checked part of it.
 
 Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come from the tracker's profiling table (see
 [Autofocus and tracking AF](../features/autofocus.md#names)).
 
 ## Summary
 
-- **Block matching.** EMS1 is a fixed-function block-matching unit. It compares blocks of a small picture between two
-  frames. For each block it returns a motion vector, a match cost and flags.[^fw1] "Match cost" is our reading of the
-  field.[^inf1]
-- **Shared, one job at a time.** One driver queue serves several clients, among them flicker, scene detection, tracking,
-  subject detection and the motion-AF helper. Jobs run one at a time from a FIFO, and each carries a complete register
-  image.[^fw1]
-- **Channels.** The unit has five channels and two block-compare passes (interrupts `BC1`, `BC11`–`BC14`, `BC2`,
-  `BC21`–`BC24`), plus three `TR` interrupts.[^fw1]
-- **Small grid for tracking.** Tracking reads at most a 3 × 3 block grid in each of three areas per frame. The limit is
-  in the tracker's data layout, not in the hardware.[^fw1][^inf1]
-- **Separate from the image engine.** The image engine (`0x9d000000`) runs the subject-detection network. The two do not compete for
-  the same hardware.[^fw1]
-- **Same address in other bodies.** The same base address is in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II block0.
-  The literal `0x9b500000` appears 4, 6 and 4 times.[^fw4]
+- EMS1 is a fixed-function block-matching unit. It compares blocks of a small picture between two frames. For each block
+  it returns a motion vector, a match cost and flags.[^fw1] "Match cost" is our reading of the field.[^inf1]
+- One driver queue serves several clients, among them flicker, scene detection, tracking, subject detection and the
+  motion-AF helper. Jobs run one at a time from a FIFO, and each carries a complete register image.[^fw1]
+- The unit has five channels and two block-compare passes (interrupts `BC1`, `BC11`–`BC14`, `BC2`, `BC21`–`BC24`), plus
+  three `TR` interrupts.[^fw1]
+- Tracking reads at most a 3 × 3 block grid in each of three areas per frame. The limit is in the tracker's data layout,
+  not in the hardware.[^fw1][^inf1]
+- The subject-detection network runs on the image engine (`0x9d000000`), not on EMS1, so it doesn't compete with
+  tracking for EMS1.[^fw1]
+- EMS1 sits at the same base address, `0x9b500000`, in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II firmware, where the
+  literal appears 4, 6 and 4 times.[^fw4]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 3 other cameras. [All cameras](../bodies/cameras.md).*
 

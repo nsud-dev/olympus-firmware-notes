@@ -3,28 +3,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Besides the MN103 cores that run the camera, the system-on-chip (SoC) has one ARM core running its own copy of Linux.
 It looks after wireless (Wi-Fi, Bluetooth, the OI.Share phone app) and one piece of computation for Handheld High Res
 (HHHR). The two sides talk through a hardware mailbox that Panasonic calls ISC ("Inter System Communication"). For
 anyone porting a wireless feature, or the HHHR helper, this is the other half of the camera.
 
-This page covers where the ARM's software lives in the firmware file, which programs run on it and which mailbox
-channels they use. It also covers how the MN103 can start the ARM, even from files on the SD card, how to reach a root
-shell on it, and what it is and isn't fast enough for.
+From its debug console the main program can start the ARM, even from files on the SD card, and run root commands on it
+through a stock shell.
 
 ## Summary
 
-- **One Cortex-A9 running Linux.** The E-M5 III's ARM is a single Cortex-A9 with NEON. Linux 4.4 on it sees only 36 MB
-  of RAM.[^fw1][^fw9]
-- **Wireless and one HHHR job.** It runs Wi-Fi, Bluetooth LE, the OI.Share interface, Wi-Fi remote live view and the
-  `hhhr` helper, which returns three 3×3 matrices for Handheld High Res. It does not do autofocus.[^fw1]
-- **A 48-channel mailbox.** The two sides talk through ISC, with 48 channels and 128 KB of shared memory. Each ARM
-  program uses its own channels.[^fw1]
-- **A root shell is built in.** Console lines starting `:cc` or `:ccr` run as root on the ARM, up to 27
+- The E-M5 III's ARM is a single Cortex-A9 with NEON. Linux 4.4 on it sees only 36 MB of RAM.[^fw1][^fw9]
+- It runs Wi-Fi, Bluetooth LE, the OI.Share interface, Wi-Fi remote live view and the `hhhr` helper, which returns three
+  3×3 matrices for Handheld High Res. It does not do autofocus.[^fw1]
+- The two sides talk through ISC, with 48 channels and 128 KB of shared memory. Each ARM program uses its own
+  channels.[^fw1]
+- Lines typed at the MN103 debug console that start with `:cc` or `:ccr` run as root on the ARM, up to 27
   characters.[^fw5]
-- **Too slow for full frames.** The ARM reaches the camera's image buffers only through slow uncached access, so
+- The ARM is too slow for full frames. It reaches the camera's image buffers only through slow uncached access, so
   full-frame work stays on the image engine.[^inf3]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 7 other cameras. Works differently on the OM-3, OM-1 II and OM-1. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*

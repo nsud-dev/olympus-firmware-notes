@@ -3,12 +3,11 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page explains how the E-M5 III turns live sensor frames into a movie file. It covers which processor core does
-what, how the H.264 settings are chosen and how the file is written. In firmware terms that is the tasks on each core,
-the record request, the H.264 and container settings, the bitrate table and the codec hardware of the E-M5 III 1.7.
-The OM-5 II 1.1 program is compared at the end.
+The E-M5 III turns live sensor frames into a movie file using three processor cores and one H.264 codec block. Pressing
+record sends one 36-byte request, and the encoder side expands it into the encoder and container settings. The OM-5 II
+1.1 uses the same code and codec block, with longer recording limits and a few other changes.
 
 Everything here was read in the firmware, and nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0
 addresses unless the OM-5 II is named, listed in the [address reference](#address-reference). Earlier movie facts, such
@@ -16,16 +15,16 @@ as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [M
 
 ## Summary
 
-- **Three cores share the work.** The main core only starts and stops a recording. The third core prepares the frames
-  and builds the record request. The second core encodes and writes the file.[^fw1]
-- **One request sets everything.** A 36-byte record request picks the size, frame rate and compression. Two filler
-  functions turn it into every encoder and container setting.[^fw1]
-- **Bitrates from one table.** Full HD runs at 200, 50, 28 or 16 Mbit/s for All-Intra, Super Fine, Fine and Normal.
-  4K is fixed at 100 Mbit/s.[^fw1]
-- **One H.264 block both ways.** The same codec block encodes movies and decodes them for playback, and only one small
-  library touches its registers.[^fw1]
-- **The OM-5 II differs in a few numbers.** It runs the same code on the same hardware, with a 2-hour limit for every
-  size, new 640-wide bitrates and an OM SYSTEM maker atom.[^fw1]
+- The main core (CPU0) only starts and stops a recording. The third core (CPU2) prepares the frames and builds the
+  record request. The second core (CPU1) encodes and writes the file.[^fw1]
+- A 36-byte record request picks the size, frame rate and compression. Two filler functions turn it into every encoder
+  and container setting.[^fw1]
+- Bitrates come from one table. Full HD runs at 200, 50, 28 or 16 Mbit/s for All-Intra, Super Fine, Fine and Normal. 4K
+  is fixed at 100 Mbit/s.[^fw1]
+- The same codec block encodes movies and decodes them for playback, and only one small library touches its
+  registers.[^fw1]
+- The OM-5 II runs the same movie code on the same hardware. It differs in a 2-hour limit for every size, new 640-wide
+  bitrates, no percent bitrate scaling and an OM SYSTEM maker atom.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 

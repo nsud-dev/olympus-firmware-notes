@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 [om-emu](https://github.com/flatpanda/om-emu) is an emulator for Olympus and OM System cameras, written by the om-emu
 contributors and MIT-licensed. It boots the E-M5 III firmware 1.7 through its menus, half-press, shutter and playback.
@@ -11,21 +11,19 @@ om-emu is built to show the camera's screens, and we also use it as a safety net
 camera.
 
 For that we added eleven small patches. They draw more of the E-M5 III's screens and add checks that fail a test build
-the real camera would crash on. This page lists each patch with its switch, what it adds and what it found, then how to
-run another body or a sleeping task, and the limits. The patches are our own changes to om-emu, shipped as plain
-`git diff` files with om-emu's MIT notice and credit rather than as a fork.
+the real camera would crash on. The patches are our own changes to om-emu, shipped as plain `git diff` files with
+om-emu's MIT notice and credit rather than as a fork.
 
 ## Summary
 
-- **Eleven patches.** They apply in order to a fixed om-emu commit, and upstream's own tests still pass with all of them
-  applied.[^fw1]
-- **More of the screen.** Four patches draw the GPU picture layer, a stand-in for live view, bitmaps without a colour
-  table and a log of display-controller writes.[^emu1][^inf1]
-- **Checks built from real crashes.** Each check was added after a real crash on the camera. It had to fail that build
-  and pass its fix and the stock firmware.[^cam1][^emu1]
-- **Second and third CPUs.** CPU 1 or CPU 2 can now run its own firmware beside CPU 0, one at a time.[^emu1]
-- **Not the shooting path.** The emulator has no sensor, image engine, ARM, Wi-Fi or memory protection, so the shooting
-  path is not tested.[^fw2]
+- They apply in order to a fixed om-emu commit, and upstream's own tests still pass with all of them applied.[^fw1]
+- Four patches draw the GPU picture layer, a stand-in for live view, bitmaps without a colour table and a log of
+  display-controller writes.[^emu1][^inf1]
+- Each check was added after a test build crashed on the camera, and it had to fail that build while passing its fix and
+  the stock firmware.[^cam1][^emu1]
+- The camera's second and third CPUs (CPU 1 and CPU 2) can each run their own firmware beside CPU 0, but only one at a
+  time.[^emu1]
+- The emulator has no sensor, image engine, ARM, Wi-Fi or memory protection, so the shooting path is not tested.[^fw2]
 
 ## Setup
 

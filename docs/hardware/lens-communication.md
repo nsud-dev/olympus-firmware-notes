@@ -3,33 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 A Micro Four Thirds lens has its own small processor. The camera body talks to it through the contacts on the lens
 mount. The body asks the lens what it is and how it behaves, then tells it where to focus, how far to close the
 aperture and, on power zoom lenses, where to zoom. Any feature that drives focus, such as focus stacking or Starry Sky
 AF, ends up in this code.
 
-This page describes how the E-M5 III 1.7 does that: the serial block, the request queue and tasks, the two-byte wire
-command set, the focus, aperture and zoom drive calls, and the `lens_info` record the body keeps for the attached lens.
-It is static reading only, with no camera runs, and much of it comes from the strings of the `lens` debug shell in
-block0.
+Every message to the lens starts with two bytes, a class and a command. What we know of the E-M5 III 1.7 side comes from
+reading the firmware, with no camera runs, much of it from the strings of the `lens` debug shell in block0.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and variable
 addresses are in the [address reference](#address-reference). Offsets into `lens_info` are written `+0x...`.
 
 ## Summary
 
-- **A dedicated serial controller.** The body talks to the lens through a serial block in the main chip that only the
-  70 functions of the low-level lens driver touch. It also serves a lens adapter.[^fw1]
-- **Two-byte commands.** Every wire command is a class byte then a command byte. The body's command table has 130
-  entries, and the class byte picks the frame format.[^fw1]
-- **Queued requests.** Callers fill an `0xa8`-byte request block and queue it. Two tasks, `LENS_MAIN` and
-  `LENS_ASKDATA`, serve the queue and read lens data.[^fw1]
-- **A 113 KB lens record.** When a lens is attached, the body keeps a `lens_info` record of about 113 KB in 38 sections,
-  with Olympus's own field names.[^fw1]
-- **Same code on the OM-5 II.** Its wire table is identical entry for entry, and the `lens_info` layout
-  matches.[^fw2]
+- The body talks to the lens through a serial block in the main chip that only the 70 functions of the low-level lens
+  driver touch. It also serves a lens adapter.[^fw1]
+- Every wire command is a class byte then a command byte. The body's command table has 130 entries, and the class byte
+  picks the frame format.[^fw1]
+- Callers fill an `0xa8`-byte request block and queue it. Two tasks, `LENS_MAIN` and `LENS_ASKDATA`, serve the queue and
+  read lens data.[^fw1]
+- When a lens is attached, the body keeps a `lens_info` record of about 113 KB in 38 sections, with Olympus's own field
+  names.[^fw1]
+- The OM-5 II runs the same code. Its wire table is identical entry for entry, and the `lens_info` layout matches.[^fw2]
 
 ## Layers
 

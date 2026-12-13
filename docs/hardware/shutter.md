@@ -3,29 +3,26 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The E-M5 III has a mechanical focal-plane shutter. A small motor winds it, magnets hold the curtains, and sensors
-report where the parts are. The main processor drives all of this through one driver, which the firmware calls "mec",
-and only that driver touches the shutter's own hardware block and clock. This page describes the driver, how a photo
-uses it and where the camera keeps its shutter count.
+The E-M5 III has a mechanical focal-plane shutter. A motor winds it, magnets hold the curtains, and sensors report where
+the parts are. A firmware driver called "mec" controls the shutter registers, keeps a release count and blocks shutter
+requests after a fault.[^fw1]
 
-It also covers the still-sequence states that use the driver, the shutter types, the anti-shock flags, the factory
-timing data and the shutter damage state. It is desk research, and nothing here was run on the camera. Addresses are
-E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 1.2 or OM-5 II 1.1 is named. OM-5 II addresses are in
-its expanded block0.
+Everything here comes from reading the firmware, and nothing was run on the camera. Addresses are E-M5 III 1.7 block0
+addresses (base `0x60021020`) unless the OM-5 1.2 or OM-5 II 1.1 is named. OM-5 II addresses are in its expanded block0.
 
 ## Summary
 
-- **One driver.** The mec driver is the only code that addresses the shutter's hardware block, with 358 absolute
-  operands. The OM-5 II driver has the same 358.[^fw1]
-- **Three shutter types.** A photo can use the mechanical shutter, an electronic first curtain (EFS) with a mechanical
-  second curtain, or no mechanical shutter at all. A burst can switch between EFS and mechanical frames.[^fw1][^inf1]
-- **The shutter count R.** It lives in a separate 64 KB store with two flash banks. The driver adds one for 4 of its
-  111 request descriptors, so a normal or EFS run counts and a dark-frame run does not.[^fw1][^inf1]
-- **Faults stop the shutter.** The damage state is normal, error or disabled. Fifteen mec fault codes set error, and
-  every request entry refuses to run while the state is not normal.[^fw1]
-- **Same steps on the OM-5 and OM-5 II.** Their step table is one group of 8 shorter, and that group is an unused
+- The mec driver is the only code that addresses the shutter's hardware block, with 358 absolute operands. The OM-5 II
+  driver has the same 358.[^fw1]
+- A photo can use the mechanical shutter, an electronic first curtain (EFS) with a mechanical second curtain, or no
+  mechanical shutter at all. A burst can switch between EFS and mechanical frames.[^fw1][^inf1]
+- The shutter count, called R on the hidden maintenance page, goes up when the mechanical shutter driver posts one of
+  four flagged request types out of 111. R is kept in its own 64 KB flash store with two banks.[^fw1]
+- The damage state is normal, error or disabled. Fifteen mec fault codes set error, and every request entry refuses to
+  run while the state is not normal.[^fw1]
+- The OM-5 and OM-5 II use the same steps. Their step table is one group of 8 shorter, and that group is an unused
   duplicate in the E-M5 III table.[^fw1][^inf2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
@@ -218,15 +215,20 @@ these to line the exposure up with the curtains.
 
 ## Shutter count and the other counters
 
-The camera keeps a release count called "R". It is one of seven counters on a hidden maintenance page, named R, S,
-C, U, V, B and L. R is the shutter count. It lives in a small store of its own, next to the user settings in flash, so
-resetting the settings does not touch it. At start-up the mec driver reads R into memory, and each counted release
-adds one and writes the new value back.
+On an E-M5 III with stock 1.7, the shutter count can be read through the [Wi-Fi debug
+shell](../features/wifi-debug-shell.md). In the firmware, `sdk dbgall` prints the hidden maintenance page, `Maintenance
+(PAGE 2)`, and R on that page is the shutter count.[^fw1] The shell connection itself was [tested on our
+E-M5 III](../features/wifi-debug-shell.md#first-camera-test), but the R readout has not been checked on a camera yet.
+
+R is the mechanical shutter driver's release count. It is one of seven counters in the maintenance report, named R, S,
+C, U, V, B and L. At start-up the driver reads R into memory. Posting a request flagged for counting adds one to that
+copy and updates the saved-counter property. The counter has its own flash store, separate from the user settings, and
+the all-stores save writes it to flash.[^fw1]
 
 ### Where they are read
 
-- The shell's `sdk` system info prints `Maintenance (PAGE 2)` with **R, S, C, U, V, B, L** (`%06d`). Each is
-  `Maintenance` vtable slot +44 with index R 0, S 1, C 2, U 3, V 4, L 5, B 6.[^fw1]
+- The system information report of `sdk dbgall` prints `Maintenance (PAGE 2)` with **R, S, C, U, V, B, L** (`%06d`).
+  Each is `Maintenance` vtable slot +44 with index R 0, S 1, C 2, U 3, V 4, L 5, B 6.[^fw1]
 - Slot +44 calls a function that fills a struct and picks a field.[^fw1]
 
 | letter | source | increments at |
@@ -255,33 +257,34 @@ The increment helper gets the value, adds 1 unless it is `0xffffffff`, and sets 
 The post routine adds one to R after posting a request whose descriptor has the count flag (byte 72) set. Four of the
 111 descriptors have it, indices 104, 106, 107 and 108.[^fw1]
 
-- **Groups of 8.** The table is built in groups of 8. Code picks a group base (0, 8, 16 ... 104) and adds the
-  request's **type byte** (request +4) × 80. The type is checked to be 0 to 6. Types 0, 1 and 4 take one path, and 2,
-  3, 5 and 6 the other. Anything else logs error `0x15006001`.[^fw1]
+- **Groups of 8.** The table is built in groups of 8. Code picks a group base (0, 8, 16 ... 104) and adds the request's
+  **type byte** (request +4) × 80. The type is checked to be 0 to 6. Types 0, 1 and 4 take one path, and 2, 3, 5 and 6
+  the other. Anything else logs error `0x15006001`.[^fw1]
 - **Which requests count.** So R counts the group-104 request, sent from four places, with **types 0, 2, 3 and 4**. It
   does not count types 1, 5 and 6.[^fw1]
-- **What that means.** The shell prints the shutter type as `0 NML, 1 Dark, 2 EFS`. So a normal or EFS run counts,
-  and a dark-frame run (shutter kept shut) does not.[^inf1] Types 3 and 6 take the exposure time minus the value at
-  state +72. That fits bulb or time-limited variants.[^inf1]
-- **Silent shots.** Because the count is in the mec driver, fully electronic (silent) shots cannot add to R.[^inf1]
+- **Which shots are expected to count.** The shell labels shutter types 0, 1 and 2 as normal, dark and electronic first
+  curtain. If those labels match the group-104 request types, normal and electronic-first-curtain requests count, and
+  dark-frame requests leave R unchanged. Fully electronic (silent) shots are expected to leave R unchanged, because the
+  increment is in the mechanical driver.[^inf1]
+- **Other request types.** Types 3 and 6 take the exposure time minus the value at state +72. That fits bulb or
+  time-limited variants.[^inf1]
 
 ### Where R is stored
 
-- **Store 63.** Properties `0x8344` and `0x8354`, `0x38b4` and `0x3874` are in the registry of **store 63**
-  (`0x3f`), which has 69 properties up to `0x8344`.[^fw1] It is a separate 64 KB store, not the user settings
-  (store 50).
-- **In RAM.** The store has an object pointer, a live image and a RAM bank, listed in the
-  [address reference](#address-reference).[^fw1]
-- **Flash.** There are two banks, **`0x402c0000` and `0x402e0000`**. The bank table entry is
-  `{size 0x10000, RAM bank, flash}`. This is the "second store" in data window A.[^fw1]
+- **Store 63.** Properties `0x8344` and `0x8354`, `0x38b4` and `0x3874` are in the registry of **store 63** (`0x3f`),
+  which has 69 properties up to `0x8344`.[^fw1] It is a separate 64 KB store, not the user settings (store 50).
+- **In RAM.** The store has an object pointer, a live image and a RAM bank, listed in the [address
+  reference](#address-reference).[^fw1]
+- **Flash.** There are two banks, **`0x402c0000` and `0x402e0000`**. The bank table entry is `{size 0x10000, RAM bank,
+  flash}`. This is the "second store" in data window A.[^fw1]
 - **Packed image.** The header is `{u16 store id, u16 check, u32 save counter}`. The values follow in registry order
-  **without ids, each aligned to its own size** (u16 on 2, u32 on 4), with strings byte-packed. The whole 64 KB sums
-  to 0 as u16 words. R is at image offset 13680, S at 13684, B at 712 and U at 716.[^fw1] This was checked against a
-  real flash bank.
+  **without ids, each aligned to its own size** (u16 on 2, u32 on 4), with strings byte-packed. The whole 64 KB sums to
+  0 as u16 words. R is at image offset 13680, S at 13684, B at 712 and U at 716. The layout was checked against a stored
+  flash image.[^fw1]
 - **Save path.** The all-stores save writes it. When that runs is in
-  [settings](../firmware/settings-and-menus.md#when-saved-settings-are-written).[^fw1] Whether the
-  power-down path saves store 63 is not checked. It probably does, because the save counter was 4118 on one
-  body.[^inf1]
+  [settings](../firmware/settings-and-menus.md#when-saved-settings-are-written).[^fw1] Whether the normal power-down
+  path saves store 63 is still open. One body's save counter of 4118 shows many saves, but not which path made
+  them.[^inf1]
 
 
 ### OM-5 and OM-5 II
@@ -339,8 +342,7 @@ table across bodies shows whether a newer program drives this shutter differentl
   both times in the type-checked picker with the type limited to 0 to 6. **Nothing in the image points into group
   48**, with no 32-bit reference anywhere. Removing either group gives the OM-5 table exactly. The OM-5 code uses the
   same group bases with the same 0 to 6 type check.[^fw1][^fix1]
-- **What that means.** So the OM-5 and OM-5 II drive the E-M5 III shutter with the same steps and parameters as stock.
-  The difference is an unused leftover in the E-M5 III table, not a hardware difference.[^inf2]
+- **Table comparison.** The OM-5 and OM-5 II descriptor tables match the E-M5 III table once one unused duplicate group is left out. The comparison covers the entries and their parameters, not the shutter's behaviour on a camera.[^fw1][^inf2]
 - **Other strings.** The OM-5 and OM-5 II add the condition SHUTTER_MOTOR_CLOSE_CHARGE_CONDITION_B and a
   `DelayInt MEC : CH3` print. The E-M5 III alone has `OBJ_NAME_E_MEC_ADJUST TIMEOUT`. All three have
   `rs ultra (Digital ND)`.[^fw1]

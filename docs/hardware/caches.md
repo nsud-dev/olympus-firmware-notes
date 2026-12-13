@@ -9,9 +9,9 @@ A cache is a small, fast copy of recently used memory, kept next to a processor 
 memory every time. Caches make the camera fast, and they also cause some of the hardest bugs in firmware patching,
 because what one part of the camera sees in memory isn't always what another part sees.
 
-This page covers how the E-M5 III's MN103 control cores cache memory, and how the firmware writes caches back and
-invalidates them. It also covers how the firmware keeps the three cores and the ARM helper in step, and the hardware
-access monitor the boot uses to guard memory.
+Each of the E-M5 III's MN103 control cores has its own 8 KB write-back data cache, and the hardware doesn't keep them in
+step. The firmware works around this, mostly by putting shared data where no cache sees it and writing lines back by
+hand where it can't.
 
 Everything here was read from the firmware's own code in E-M5 III firmware 1.7, block 0. Some details of what the
 hardware does are our interpretation, and one camera result backs the design up. Addresses are where the code runs,
@@ -19,29 +19,16 @@ and function addresses are in the [address reference](#address-reference).
 
 ## Summary
 
-- **8 KB data cache per core.** Each MN103 core has its own data cache of 2 ways, 256 sets and 16-byte lines,
-  write-back.[^fw1][^inf1]
-- **Two views of memory.** RAM is visible twice, `0x6xxxxxxx` through the cache and `0xaxxxxxxx` uncached, with the
-  same bytes.[^cam1]
-- **No hardware coherence.** The hardware does not keep the cores' caches coherent. The firmware puts shared data in
-  the uncached view. Where it does share through the cache, in messages to the ARM helper, it writes lines back by
-  hand.[^fw1][^inf1]
-- **The instruction cache is invalidated only when a core starts.** No routine in block 0 invalidates it later, so
-  code patched at run time must be written with care.[^fw1]
-- **An access monitor guards loading code.** During start-up a hardware monitor watches the parts of the program that
-  have not finished loading. Its end address is inclusive, so it covers one byte past the end.[^fw1]
+- Each MN103 core has its own 8 KB write-back data cache of 2 ways, 256 sets and 16-byte lines.[^fw1][^inf1]
+- RAM is visible twice, `0x6xxxxxxx` through the cache and `0xaxxxxxxx` uncached, with the same bytes.[^cam1]
+- The hardware does not keep the cores' caches coherent. The firmware puts shared data in the uncached view. Where it
+  does share through the cache, in messages to the ARM helper, it writes lines back by hand.[^fw1][^inf1]
+- The instruction cache is invalidated only when a core starts. No routine in block 0 invalidates it later, so code
+  patched at run time must be written with care.[^fw1]
+- During start-up a hardware access monitor watches the parts of the program that have not finished loading. Its end
+  address is inclusive, so it also covers the first byte after the range it guards.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
-## Summary
-
-- Each MN103 core has its own **8 KB data cache: 2 ways, 256 sets, 16-byte lines**, write-back.[^fw1][^inf1]
-- RAM is visible twice, **`0x6xxxxxxx` through the cache and `0xaxxxxxxx` uncached**, with the same bytes.[^cam1]
-- The hardware does **not** keep the cores' caches coherent. The firmware puts shared data in the uncached view. Where
-  it does share through the cache, in messages to the ARM helper, it writes lines back by hand.[^fw1][^inf1]
-- The **instruction cache is invalidated only when a core starts**. No routine in block 0 invalidates it later.[^fw1]
-- During start-up a hardware **access monitor** watches the parts of the program that have not finished loading. Its
-  end address is **inclusive**.[^fw1]
 
 ## Cache control register (CHCTR)
 

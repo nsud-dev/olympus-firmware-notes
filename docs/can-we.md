@@ -45,7 +45,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | focus stack with any lens? | **Works.** The lens list is one check, and a card mod skips it on the stock firmware. | [Focus stacking](features/focus-stacking.md) |
 | choose how many shots a focus stack takes? | **Works**, from 3 to 8. More than 8 needs more frame memory than the camera sets aside. | [Focus stacking](features/focus-stacking.md) |
 | have Live ND, like the OM-5? | **Works in test firmware.** ND2 to ND16 in one press, with a live preview of the blur. The research is closed. | [Live ND](features/live-nd.md) |
-| have Live ND beyond ND16? | **Possible**, not with the OM-5's method. Its merge stops at 16 frames, and the photo memory holds 20. It would need frames merged mid-shot to free memory. Changing the menu entry alone gives ND64's brightness but ND16's blur. | [Live ND](features/live-nd.md#beyond-nd16) |
+| have Live ND beyond ND16? | **Possible**, not with the OM-5's method. Its merge stops at 16 frames, and the photo memory holds 20. It would need frames merged mid-shot to free memory. Changing the menu entry alone to ND64 should give the right brightness, but the blur would cover only a quarter of the shown time (half for ND32). Untested. | [Live ND](features/live-nd.md#beyond-nd16) |
 | have Live GND? | **Hard.** The OM-1 II's gain curve runs on a newer image engine. A design on top of Live ND exists but was never built. | [Live GND](features/live-gnd.md) |
 | combine Live ND with High Res Shot? | **Possible in principle, not tried.** No body offers it and the firmware keeps the two apart, but nothing in the hardware forbids it. A tripod version with ND2 to ND8 would be a large piece of work. | [Live ND](features/live-nd.md#with-high-res-shot) |
 | shoot Handheld High Res? | **Possible, unproven.** The OM-5's engine programs load and the memory is free, but a full shot was never made. The research is closed. | [Handheld High Res](features/hhhr.md) |
@@ -82,7 +82,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | record 10-bit video? | **No.** It would need a newer encoder, as in the OM-1. | [Open gate video](features/open-gate.md) |
 | record higher-bitrate 4K? | **No.** The encoder is H.264 up to level 5.1, and the E-M1 III with the same chip has the same limits. | [Movie recording](features/movie.md) |
 | send clean video over HDMI? | **Not studied.** | |
-| use the camera as a USB webcam? | **Hard.** The camera already shows up as a webcam and streams a picture of its own. Live view would need shooting to stay on with USB plugged in. Parked. | [USB webcam](features/webcam.md) |
+| use the camera as a USB webcam? | **Hard.** On our E-M5 III with a test build, the camera showed up as a webcam and streamed a fixed test picture. Live view would need shooting to stay on with USB plugged in. Parked. Without any change, the Wi-Fi remote live view could feed a virtual webcam on a computer, untested. | [USB webcam](features/webcam.md) |
 
 *Movie recording and video output.*
 
@@ -114,7 +114,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 
 | can we… | answer | page |
 |---|---|---|
-| see the shutter count? | **Stock.** The camera keeps it as counter R on a hidden maintenance page. How to open that page isn't written up here yet. | [Shutter](hardware/shutter.md#shutter-count-and-the-other-counters) |
+| see the shutter count? | **Stock.** The camera keeps it as counter R on a hidden maintenance page. The `sdk dbgall` command of the stock [Wi-Fi debug shell](features/wifi-debug-shell.md) prints that page, read in the firmware but not yet tried on a camera. | [Shutter](hardware/shutter.md#shutter-count-and-the-other-counters) |
 | run our own code on the camera? | **Works.** After one flash, small programs load from the card at start-up, and they can be written in C. | [Card mods](features/card-mods.md), [C mod kit](features/c-kit.md) |
 | play Doom? | **Works in test firmware**, at about 16 to 20 frames a second. | [Doom](features/doom.md) |
 | run OM-5 II software on an E-M5 III? | **Works in test firmware.** Our test firmware is based on the OM-5 II software. The page lists the few hardware differences that mattered. We don't share test builds. | [E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md) |

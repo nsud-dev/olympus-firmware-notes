@@ -3,27 +3,27 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 Playback is everything the camera does after you press the play button. It shows pictures and movies, zooms in, shows
-the histogram and lets you edit, with JPEG edits, RAW development, rotate, protect, share orders and ratings. By function
-count it is the largest part of the firmware. This page describes how it is built in the E-M5 III and what changes in
-the OM-5 II program.
+the histogram and lets you edit, with JPEG edits, RAW development, rotate, protect, share orders and ratings. By
+function count it is the largest part of the firmware. On the E-M5 III and the OM-5 II its code sits in seven layers,
+from the screens at the top down to an engine of six tasks and the hardware below it.
 
 It is desk research with no camera runs, reading the E-M5 III 1.7 block0 and comparing it with the OM-5 II 1.1,
 OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1] Printing (DPOF and PictBridge) has its own page, [Printing](../features/printing.md).
 
 ## Summary
 
-- **Seven layers.** Playback is the largest part of the firmware by function count. Its code sits in seven layers,
-  from the screens at the top to a small engine written in C at the bottom.[^fw1][^fw2]
-- **A six-task engine.** The engine is six CPU0 tasks behind one router task. They load, decode, draw and edit
+- Playback code sits in seven layers, from the screens at the top to a small engine written in C at the
+  bottom.[^fw1][^fw2]
+- The engine is six CPU0 tasks, one of which routes every request to the others. They load, decode, draw and edit
   pictures. Their log strings name 213 engine functions.[^fw1]
-- **22 edit kinds.** One table lists 22 kinds of edit, and each kind calls one function in the engine.[^fw1]
-- **RAW development reuses the record pipeline.** In-camera RAW development unpacks the raw with the CIC codec and
-  sends it through the normal record pipeline. So an edited raw is developed like a new photo.[^fw1]
-- **The OM-5 II adds two features.** It has the same engine and edit table, and adds RAW development from a computer
-  over USB and star ratings.[^fw1]
+- One table lists 22 kinds of edit, and each kind calls one function in the engine.[^fw1]
+- In-camera RAW development unpacks the raw with the CIC codec and sends it through the normal record pipeline, so an
+  edited raw is developed like a new photo.[^fw1]
+- The OM-5 II keeps the same engine and edit table, and adds RAW development from a computer over USB and star
+  ratings.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 

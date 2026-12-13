@@ -3,15 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 When you press the shutter, a "shooting sequencer" in the main program steps through a series of states: standby,
-preparing, taking the exposure, developing and saving. This page describes that state machine and how it decides which
-path a shot takes. It also covers how the high-speed burst path streams frames, where the exposure
-settings for a shot are kept, and how the sequencer asks the sensor to change mode.
+preparing, taking the exposure, developing and saving. For each shot it picks one of five take states, such as a normal
+take or the StlUhs burst that streams frames. It fills each shot's exposure record and asks the sensor to change mode.
 
-It is the part of the firmware Live ND hooks into, so most of what is known here came from that work. For a gentler
-walk through the same path, start with the [Taking a photo](../guides/taking-a-photo.md) guide.
+Live ND hooks into the sequencer, so most of what we know about it came from that work. For a gentler walk through the
+same path, start with the [Taking a photo](../guides/taking-a-photo.md) guide.
 
 Terms used here:
 
@@ -22,17 +21,16 @@ Terms used here:
 
 ## Summary
 
-- **34 states.** The stock state table has 34 entries, for states 0 to 33. Every state change goes through one setter,
-  which has 53 call sites.[^fw1][^fw2]
-- **A route picks the path.** For each shot a route (0 to 4) and a live-view long-exposure flag pick the take state.
-  The choices are the normal take, the StlUhs burst, high-speed sequential, and the two live-view long-exposure
-  states.[^fw2]
-- **The take request is event 11.** The C++ take request reaches the sequencer as queue event 11, and Standby stores
-  the request pointer that leads to the shot's exposure record.[^fw3]
-- **The StlUhs burst runs at 60 fps.** Route 4 is a burst path at a fixed 60 fps whatever the shutter speed, with a
-  limit of 600 frames per burst. Its frame rows must come back every frame.[^cam2][^fw1]
-- **States can be added.** Copying the table to a free area with extra entries worked on our E-M5 III in a state test.
-  Our Live ND builds have 38 entries.[^cam1][^fw1]
+- The stock state table has 34 entries, for states 0 to 33. Every state change goes through one setter, which has 53
+  call sites.[^fw1][^fw2]
+- For each shot a route (0 to 4) and a live-view long-exposure flag pick the take state. The choices are the normal
+  take, the StlUhs burst, high-speed sequential, and the two live-view long-exposure states.[^fw2]
+- The C++ take request reaches the sequencer as queue event 11, and Standby stores the request pointer that leads to the
+  shot's exposure record.[^fw3]
+- Route 4 is the StlUhs burst path. It runs at a fixed 60 fps whatever the shutter speed, with a limit of 600 frames per
+  burst. Its frame rows must come back every frame.[^cam2][^fw1]
+- States can be added. Copying the table to a free area with extra entries worked on our E-M5 III in a state test. Our
+  Live ND builds have 38 entries.[^cam1][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 2 other cameras. [All cameras](../bodies/cameras.md).*
 

@@ -11,10 +11,8 @@
 - A patch that jumps into a section before it is loaded fails now and then, which is why our hooks carry a boot guard.
 - The card updater starts only near the end of the boot, so a build that can't boot that far can't be fixed from the card.
 
-This guide follows the main program from the moment it gets control until the camera is up. It covers the first
-instructions, the copy into RAM, the operating system starting, the first tasks, and the background loading of the
-rest of the program. It ends with what can go wrong, because the way this camera boots is the main reason a patch can work
-most of the time and still fail now and then.
+This guide follows the main program from the moment it gets control until the camera is up. The way this camera boots is
+the main reason a patch can work most of the time and still fail now and then.
 
 The early part (first instructions, copies, first tasks, section loading) is mapped from the code. What runs before
 the main program, and the last stretch up to the first live-view frame, are not.
@@ -239,7 +237,7 @@ How the camera gets from here to the first live-view frame on the screen is not 
 *Stages 2 to 5 and the card updater tasks.*
 
 Sources: [boot order](../firmware/boot-and-sections.md#boot-order-and-why-hooks-need-a-guard),
-[card updater](../firmware/recovery.md#the-card-updater-hold-ok-at-power-on-dcolympe1379999bin).
+[card updater](../firmware/recovery.md#the-main-program-updater).
 </details>
 
 ## 7. Failures
@@ -259,9 +257,10 @@ task keeps kicking. That needs a battery pull.
 E-P7 and OM-5 II, and kept restarting them if the change was saved as a setting. We keep state out of the program
 image.
 
-**Recovery needs the boot.** The card updater lives in the main program and starts late, so a build that can't boot
-that far can't be fixed from the card. That is why we keep the boot path stock and run a pre-flash check suite on
-every build ([recovery](../firmware/recovery.md)).
+**Recovery and the boot.** The main program's own card updater starts late, so it can't rescue a build that fails before
+then. Holding OK at power-on runs a second updater in the boot-area loader instead, which needs no main program as long
+as the boot area is intact. We still keep the boot path stock and run a pre-flash check suite on every build
+([recovery](../firmware/recovery.md)).
 
 <details><summary>Where in the firmware</summary>
 

@@ -2,32 +2,31 @@
 
 <!-- one page -->
 
-*Last reviewed 2026-12-09.*
+*Last reviewed 2026-12-13.*
 
-The camera body updates lens and flash firmware itself. A lens or flash cannot read a card or talk to a computer, so
-the body takes the update file, checks it, and then sends it to the accessory in small pieces over the accessory's own
-link. A lens goes over the lens mount serial link. A flash goes over the hot-shoe serial link. This page follows that
-path through the E-M5 III 1.7 body firmware, from the file arriving to the last packet and the restart.
+A lens or flash can't read a card or talk to a computer, so the camera body updates their firmware for them. The body
+takes the update file, checks it, and sends it to the accessory in small pieces, over the lens mount serial link for a
+lens and the hot-shoe serial link for a flash. We followed that path through the E-M5 III 1.7 body firmware, from the
+file arriving to the last packet and the restart.
 
-This page covers the body side only. Lens and flash images are treated as opaque payloads. Nothing
-here comes from reading lens or flash code, and nothing was run on a camera. The addresses
-were read in the stock E-M5 III 1.7 main program on 2026-12-09.
+We read only the body side. Lens and flash images are data the body passes on without reading, and nothing here comes
+from lens or flash code. Nothing was run on a camera. The addresses were read in the stock E-M5 III 1.7 main
+program on 2026-12-09.
 
 ## Summary
 
-- **Two ways in.** A computer can send the file over USB (PTP), or the body can find it on the card in `DCOLYMP`. The
-  card names are `L???????.BIN` for a lens and `F???????.BIN` for a flash. Both routes end in the same updater task.
-- **One updater, three accessory kinds.** The update server task `FIRMUP_SRV` takes kind 8 for a lens and kind 9 for
-  a flash. Inside a normal container file the block letters `L`, `F` and `M` (stabiliser) are routed the same way.
-- **Lens transfer.** Task `LENS_FIRM_UP` sends the image to the lens, or to an adapter or teleconverter, in
-  128-byte chunks over the lens link. The body reads each chunk back and compares it before
-  it moves on.
-- **Flash transfer.** `stb_ext_firmup.c` in task `STB_EXTERNAL` sends the image over the hot-shoe link in 128-byte
-  chunks with a byte checksum, and the flash echoes each chunk back.
-- **Retries, then a clean stop.** Every lens step is retried up to three more times while the lens stays attached.
-  Every flash step is tried three times. A failure sends ABORT to a flash. A lens keeps a failure record in the body.
-- **The body's own flash is never written.** A lens or flash update writes nothing to the camera's program. It ends
-  with the OK or NG update screen and a wait for the power switch.
+- A computer can send the file over USB (PTP, the camera's picture transfer protocol), or the body can find it on the card in `DCOLYMP`. The card names are
+  `L???????.BIN` for a lens and `F???????.BIN` for a flash. Both routes end in the same updater task.
+- The update server task `FIRMUP_SRV` takes kind 8 for a lens and kind 9 for a flash. In a combined update file,
+  `L` blocks go to the lens path and `F` blocks to the flash path, and the stabiliser parts have their own hand-off.
+- Task `LENS_FIRM_UP` sends the image to the lens, or to an adapter or teleconverter, in 128-byte chunks over the lens
+  link. The body reads each chunk back and compares it before it moves on.
+- For a flash, `stb_ext_firmup.c` in task `STB_EXTERNAL` sends the image over the hot-shoe link in 128-byte chunks
+  with a byte checksum, and the flash echoes each chunk back.
+- Every lens step is retried up to three more times while the lens stays attached. Every flash step is tried three
+  times. A failure sends ABORT to a flash. For a lens, the body keeps a failure record.
+- A lens or flash update writes nothing to the camera's own program. It ends with an update result screen, most
+  likely OK or NG, and a wait for the power switch.
 
 | | lens | flash (strobe) |
 |---|---|---|

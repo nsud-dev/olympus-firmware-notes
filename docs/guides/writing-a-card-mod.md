@@ -3,9 +3,10 @@
 *New to these guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first. The
 dense reference is [Card mods](../features/card-mods.md).*
 
-A card mod is a small file on the SD card that adds or changes something in the camera. The camera has to be flashed
-once with our loader. After that, every mod is just a file you copy to the card. The simplest mod needs no code. It is a
-list of byte changes, such as the one number that sets the 30-minute movie limit.
+A card mod is a small file on the SD card that adds or changes something in the camera. Our test loader reads these
+files at start-up. Once the loader is in the firmware, changing a test feature means changing a card file. The guide
+describes the module interface, and we don't share test builds. The simplest mod needs no code. It is a list of byte
+changes, such as the one number that sets the 30-minute movie limit.
 
 [Card mods](../features/card-mods.md) explains the idea for people who only want to use them.
 
@@ -15,7 +16,7 @@ The loader is a small piece of code in the flashed firmware. It starts late in t
 up, and does its work on a task of its own.
 
 1. It waits until every part of the main program has loaded.
-2. It skips everything if OK is held.
+2. It skips all mods if OK is held and there is no update file on the card.
 3. It opens the card's `MODS` folder and looks for `MOD00.BIN` to `MOD15.BIN`.
 4. It checks each file's header and checksum, and refuses anything meant for another camera or firmware.
 5. It copies each mod that is switched on into its own slot of memory, and calls its entry point.
@@ -175,8 +176,8 @@ the main program image cannot run there yet.
 On the camera, read `MODS\MODS.LOG` after the first power-on. Its first line names the loader version. Each mod then
 gets a line with its tag, version and the status its entry returned.
 
-If a mod stops the camera from starting, hold OK while switching on. The loader then does nothing at all. Switch the mod
-off in K. Mods or delete its file.
+If a mod stops the camera from starting, hold OK while switching on, with no update file on the card. The loader then
+loads no mods. Switch the mod off in K. Mods or delete its file.
 
 ## Further reading
 

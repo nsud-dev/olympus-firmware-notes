@@ -6,12 +6,10 @@
 *Last reviewed 2026-12-06.*
 
 The E-M5 III has two kinds of memory. The flash chip keeps the firmware and the settings while the camera is off, and
-the DRAM is the working memory while it runs. Each has its own controller inside the main chip, and this page explains
-how both work and what that means for safe patching.
+the DRAM is the working memory while it runs. Each has its own controller inside the main chip.
 
-It covers the DRAM controller and its physical interface (PHY), then the NAND flash controller and its driver, with
-error correction (ECC), bad-block remapping, the read, write and erase paths and the write guard, and finally how the
-flash stores sit on top of the driver.
+The flash controller corrects small read errors (ECC) on every read, the driver moves worn blocks to spare ones, and a
+write guard resets the camera if normal running writes outside four set windows.
 
 This is desk research, with no camera runs and no flash writes.[^fw1] One existing flash backup file (`FLF.BIN`, made on
 our camera) was read for the bad-block table.[^cam1]
@@ -21,41 +19,24 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 
 ## Summary
 
-- **Flash.** 128 MB raw NAND, 1024 blocks of 128 KB, 64 pages of 2 KB, 128 spare bytes per page. The controller at
-  `0x98d01000` does ECC in 1 KB sectors and moves data by DMA. The firmware fixes small read errors and moves worn
-  blocks to spare ones by itself.[^fw1]
-- **Flash addresses are names, not memory.** `0x40000000` to `0x47ffffff` (and `0x80000000` to `0x87ffffff`) are only
-  passed to the driver. The CPU never reads them, and the access monitor guards that range after start-up.[^fw1]
-- **Bad blocks and the write guard.** Bad blocks are remapped by a 1024-entry table. Blocks 992 to 1013 are the spare
-  pool. The table is kept three times, in blocks 1014 to 1016. A block is moved to a spare when a read needs more than
-  13 corrected bits or a program or erase times out. Normal running may write the flash only inside four windows.
-  The write guard does not protect the spare pool or the table. Its last window runs to `0x48000000`.[^fw1]
-- **DRAM.** 1 GB, two 16-bit channels (a 32-bit bus with four byte lanes), burst of 8. The controller "EMC" sits at
-  `0x98b00000` and the PHY "DFI" at `0x99e00000`. The memory PLL has 16 fixed settings from 840 to 1536 MHz. The
+- The flash is 128 MB of raw NAND, in 1024 blocks of 128 KB, 64 pages of 2 KB and 128 spare bytes per page. The
+  controller at `0x98d01000` does ECC in 1 KB sectors and moves data by DMA. It corrects small read errors, and the
+  firmware moves worn blocks to spare ones by itself.[^fw1]
+- Flash addresses are names, not memory. `0x40000000` to `0x47ffffff` (and `0x80000000` to `0x87ffffff`) are only passed
+  to the driver. The CPU never reads them, and the access monitor guards that range after start-up.[^fw1]
+- Bad blocks are remapped by a 1024-entry table. Blocks 992 to 1013 are the spare pool. The table is kept three times,
+  in blocks 1014 to 1016. A block is moved to a spare when a read needs more than 13 corrected bits or a program or
+  erase times out.[^fw1]
+- A write guard lets normal running write the flash only inside four windows, but it does not protect the spare pool or
+  the table. Its last window runs to `0x48000000`.[^fw1]
+- The DRAM is 1 GB on two 16-bit channels (a 32-bit bus with four byte lanes), with a burst of 8. The controller "EMC"
+  sits at `0x98b00000` and the PHY "DFI" at `0x99e00000`. The memory PLL has 16 fixed settings from 840 to 1536 MHz. The
   controller clock is a quarter of it.[^fw1] The DRAM type is DDR3-class, not LPDDR4.[^inf1] DRAM setup and training
   live in the boot area, not in block0. Block0 only re-runs PHY calibration after standby.[^fw1]
-- **The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool.** Its write guard allows
-  `0x46c40000` to `0x50000000`.[^fw1]
+- The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool. Its write guard allows `0x46c40000`
+  to `0x50000000`.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
-
-## Summary
-
-- **Flash.** 128 MB raw NAND, 1024 blocks of 128 KB, 64 pages of 2 KB, 128 spare bytes per page. The controller at
-  `0x98d01000` does ECC in 1 KB sectors and moves data by DMA.[^fw1]
-- **Flash addresses are names, not memory.** `0x40000000` to `0x47ffffff` (and `0x80000000` to `0x87ffffff`) are only
-  passed to the driver. The CPU never reads them, and the access monitor guards that range after start-up.[^fw1]
-- **Bad blocks** are remapped by a 1024-entry table. Blocks 992 to 1013 are the spare pool. The table is kept three
-  times, in blocks 1014 to 1016. A block is moved to a spare when a read needs more than 13 corrected bits or a program
-  or erase times out.[^fw1]
-- **The write guard does not protect the spare pool or the table.** Its last window runs to `0x48000000`.[^fw1]
-- **DRAM.** 1 GB, two 16-bit channels (a 32-bit bus with four byte lanes), burst of 8. The controller "EMC" sits at
-  `0x98b00000` and the PHY "DFI" at `0x99e00000`. The memory PLL has 16 fixed settings from 840 to 1536 MHz. The
-  controller clock is a quarter of it.[^fw1] The DRAM type is DDR3-class, not LPDDR4.[^inf1]
-- **DRAM setup and training live in the boot area**, not in block0. Block0 only re-runs PHY calibration after
-  standby.[^fw1]
-- **The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool.** Its write guard allows
-  `0x46c40000` to `0x50000000`.[^fw1]
 
 ## Address views
 

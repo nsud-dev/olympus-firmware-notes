@@ -16,16 +16,15 @@ probes that log what the camera does, so that a later feature can be built on fa
 
 ## Summary
 
-- **About a dozen features.** Focus stacking extras, three viewing aids, a release helper, a status lamp, a movie
-  limit change, a lightning trap, two menu changes and Doom.[^code1]
-- **Live switches.** Most mods follow their Mods row at once, with no restart. Turning a row Off puts back every byte
-  the mod changed.[^cam1][^code1]
-- **Probes too.** Heat, stabiliser, motion, hot shoe, raw-frame and autofocus loggers answer research questions and
-  write their findings to the card.[^code1]
-- **Proven on the camera.** Focus stacking, any-lens stacking, the red night view, the zebra view and Doom have all
-  worked on our camera.[^cam1][^cam2]
-- **Some still waiting.** Several mods have passed in om-emu but have not been run on the camera yet. Each section
-  says so.[^emu1]
+- The mods add about a dozen features: focus stacking extras, three viewing aids, a release helper, a status lamp, a
+  movie limit change, a lightning trap, two menu changes and Doom.[^code1]
+- Most mods follow their Mods row at once, with no restart. Turning a row Off puts back every byte the mod
+  changed.[^cam1][^code1]
+- Some mods are probes. Heat, stabiliser, motion, hot shoe, raw-frame and autofocus loggers answer research questions
+  and write their findings to the card.[^code1]
+- Focus stacking, any-lens stacking, the red night view, the zebra view and Doom have all worked on our
+  camera.[^cam1][^cam2]
+- Several mods have passed in om-emu but have not been run on the camera yet. Each section says so.[^emu1]
 
 | mod | what it does | state |
 |---|---|---|
@@ -112,7 +111,7 @@ part of the frame, such as a bird landing. It has passed in om-emu but has not r
 
 ## Hide menu items
 
-Our test firmware's menus come from the OM-5 II software, so they offer a few things the E-M5 III's hardware can't do.
+Our test firmware's menus offer a few things the E-M5 III's hardware can't do.
 A menu item that does nothing is confusing, and one that waits for missing hardware can be worse. This mod hides those
 items. It changes only which rows the menu lists, and its row puts them back when switched Off.[^code1][^cam1]
 
@@ -161,7 +160,7 @@ work, and amber for a correction.
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-22. See [Card mods](card-mods.md).
 [^code1]: Read in our mod sources and their notes, 2026-11-22 to 2026-12-06.
 [^emu1]: Seen in om-emu, 2026-11-22 to 2026-12-05.
-[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06. Our test firmware is based on the OM-5 II software.
+[^cam1]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06.
 [^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and an earlier loader, 2026-11-22.
 [^cam3]: Seen on our E-M5 III, 2026-12-06.
 

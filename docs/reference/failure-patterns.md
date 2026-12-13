@@ -10,9 +10,6 @@
 - Many of the checks run in the om-emu emulator, but it doesn't model the caches, timing, sensor or image engine.
 - So the shooting patterns are mostly found by reading the code and by static checks.
 
-This page lists the ways a changed firmware has failed on an E-M5 III. Each entry gives the symptom, the cause and
-a check that catches it before flashing.
-
 Many of the checks run in the [om-emu](https://github.com/flatpanda/om-emu) emulator. Our additions to it are
 described in [om-emu additions](../tools/om-emu-additions.md). Shorter one-line warnings are in
 [Gotchas](gotchas.md).

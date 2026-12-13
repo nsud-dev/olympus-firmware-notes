@@ -3,16 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The camera records sound for movies and voice memos, and plays beeps, shutter sounds, movie sound and slideshow music.
-This page explains which parts do that and how the program drives them. The codec chip is identified by its register
-layout rather than by name, and the OM-5 II program drives audio the same way, with a few small fixes.
+Sound passes through an external codec chip and, inside the main chip, a serial audio port and a sample converter. The
+codec chip is identified by its register layout rather than by name, and the OM-5 II program drives audio the same way,
+with a few small fixes.
 
-It covers the external codec chip and its control bus, the serial audio port and the sample converter in the main chip,
-the audio tasks, the codec register scripts (power, record, play, limiter, wind filter, plug-in power), beeps, the `aud`
-debug shell and the hand-off of PCM into the movie file, with the OM-5 II 1.1 compared at the end. Everything here is
-desk research, and nothing was run on the camera.
+Everything here is desk research, from the firmware and an emulator, and nothing was run on the camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II is named. They are listed in the
 [address reference](#address-reference). Codec register names follow the public WM8962 register map and are inferred
@@ -20,17 +18,15 @@ like the chip itself.[^inf2]
 
 ## Summary
 
-- **Three parts.** Sound passes through an external codec chip, a serial audio port and a sample converter in the main
-  chip. The codec's register layout matches the Wolfson (now Cirrus Logic) WM8962.[^fw1][^inf1]
-- **Ready-made lists.** The codec is set up from 37 ready-made lists of register writes, one for each situation. Most of
-  the fine tuning comes from the camera's settings tables, not from the lists.[^fw1]
-- **48 kHz by default.** Movies and voice memos record at 48 kHz 16-bit by default. A 96 kHz 24-bit mode is built in,
-  behind one flag in the movie settings.[^fw1]
-- **A stock quirk.** With the built-in mic and the limiter off, the stock 1.7 firmware starts recording with part of the
-  limiter-on settings. The OM-5 II firmware fixed this.[^fw1][^inf1]
-- **The OM-5 II is nearly the same.** 34 of the 37 lists are identical. It adds USB audio for the webcam mode and a
-  check of which audio formats a connected HDMI screen accepts.[^fw2][^fw1]
-- **Desk research only.** Everything here comes from reading the firmware, not from tests on the camera.
+- The codec's register layout matches the Wolfson (now Cirrus Logic) WM8962.[^fw1][^inf1]
+- The codec is set up from 37 ready-made lists of register writes, one for each situation. Most of the fine tuning comes
+  from the camera's settings tables, not from the lists.[^fw1]
+- Movies and voice memos record at 48 kHz 16-bit by default. A 96 kHz 24-bit mode is built in, behind one flag in the
+  movie settings.[^fw1]
+- With the built-in mic and the limiter off, the stock 1.7 firmware starts recording with part of the limiter-on
+  settings. The OM-5 II firmware fixed this.[^fw1][^inf1]
+- The OM-5 II is nearly the same. 34 of the 37 lists are identical. It adds USB audio for the webcam mode and a check of
+  which audio formats a connected HDMI screen accepts.[^fw2][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 3 other cameras. [All cameras](../bodies/cameras.md).*
 

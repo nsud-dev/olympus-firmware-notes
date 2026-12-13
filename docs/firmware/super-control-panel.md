@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-13.*
 
 Which setting a Super Control Panel cell edits is decided by a small table. On the E-M5 III, one 8-byte row per picture
 mode tells the Sharpness cell which setting to edit, and the table has empty rows to spare.[^fw1] Changing a row, or
@@ -15,14 +15,14 @@ setting on it is a cell, and the picture-mode cell is called a tile in the firmw
 
 ## Summary
 
-- **A plain cell's setting comes from a table.** For Sharpness, Contrast, Saturation and Gradation, one table each
-  maps the picture mode to the setting the cell edits. Changing a row changes what the cell edits.[^fw1]
-- **OK opens a direct-setting screen.** It needs a record for the cell's setting in a list of 195 records. A setting
-  with no record resets the camera when OK is pressed.[^fw1][^cam1]
-- **Values go through the settings object.** Cell values are read and written through one getter and one setter. Hooking
-  those two moves a cell to another setting with no table change, and the panel follows.[^fw1][^cam1]
-- **What a cell shows is text, plus a few icons.** Cell values are text widgets, not pictures.[^emu1]
-- **Touch is not traced** on any body yet.
+- The Sharpness, Contrast, Saturation and Gradation cells each have a table that maps the picture mode to the setting
+  the cell edits. Changing a row changes what the cell edits.[^fw1]
+- Pressing OK on a cell opens a direct-setting screen. It needs a record for the cell's setting in a list of 195
+  records. A setting with no record resets the camera when OK is pressed.[^fw1][^cam1]
+- Cell values are read and written through one getter and one setter. Hooking those two moves a cell to another setting
+  with no table change, and the panel shows the new setting's value.[^fw1][^cam1]
+- A cell's value is drawn as text, not a picture, with a few icons beside it.[^emu1]
+- Touch on the panel is not traced on any body yet.
 
 ## Cells and their settings
 

@@ -3,28 +3,28 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The camera's main program runs on three MN103 cores. Wi-Fi, Bluetooth and the phone app run on a separate ARM core
-under Linux. The two sides talk through a Panasonic driver called ISC ("Inter System Communication"). This page follows
-one message from the sender's call down to the hardware lock, the shared ring buffer and the interrupt, and then lists
-every channel and the two protocols that matter most, Wi-Fi control and the phone app's web interface.
+The camera's main program runs on three MN103 cores. Wi-Fi, Bluetooth and the phone app run on a separate ARM core under
+Linux. The two sides talk through a Panasonic driver called ISC ("Inter System Communication"). To send a message, one
+side takes a hardware lock, copies at most 128 bytes into the other side's 240-byte ring buffer and rings a doorbell
+that raises an interrupt there. Wi-Fi control and the phone app's web interface are the two protocols that matter most.
 
 Anyone who adds a Wi-Fi feature or logs from the ARM goes through this link. Its small inboxes, its one-reader rule and
 its unbounded stop wait are the traps to know before writing code on either side.
 
 ## Summary
 
-- **A small mailbox.** The main program and the ARM talk through 48 channels of Panasonic's ISC driver, built into both
-  sides. Each side's inbox holds 240 bytes, and a message is at most 128 bytes.[^fw1]
-- **Shared memory for bigger data.** Larger data goes through a 128 KB shared area in 4 KB pages, and the message only
-  carries a 16-byte handle to it.[^fw1]
-- **Several round trips.** A Wi-Fi command takes three round trips on the E-M5 III. The phone app's web requests take
-  several, and the camera serves one request at a time.[^fw1]
-- **Stopping the ARM waits for ever.** The main program waits for the ARM to confirm with no time-out, so an ARM that
-  has crashed hangs the camera at power-off.[^fw1][^inf1]
-- **One body on both sides.** The newer OM System bodies changed the protocol, so the main program and the ARM programs
-  must come from the same camera.[^fw1][^inf1]
+- ISC has 48 channels and is built into both sides. Each side's inbox holds 240 bytes, and a message is at most 128
+  bytes.[^fw1]
+- Larger data goes through a 128 KB shared area in 4 KB pages, and the message only carries a 16-byte handle to
+  it.[^fw1]
+- A Wi-Fi command takes three round trips on the E-M5 III. The phone app's web requests take several, and the camera
+  serves one request at a time.[^fw1]
+- When it stops the ARM, the main program waits for the ARM to confirm with no time-out, so an ARM that has crashed
+  hangs the camera at power-off.[^fw1][^inf1]
+- The main program and the ARM programs must come from the same camera model, because the newer OM System bodies changed
+  the protocol.[^fw1][^inf1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and 10 other cameras. Not on 10 other cameras. [All cameras](../bodies/cameras.md).*
 

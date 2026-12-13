@@ -3,16 +3,15 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
 The E-M5 III's in-body stabiliser has its own small computer. The main processor tells it what to do, and it does the
 fast work of keeping the sensor steady. Anyone who wants the stabiliser to do something new, such as follow the stars,
 has to work within what this controller accepts.
 
-The image-stabiliser (IS) controller is a separate chip with two MN10300-family cores. Its program ships in every
-update file as block 3, called "LUKE" (block kind `0x10e`). This page covers that program, read end to end: the memory
-layout, the two cores, the maths extension ops, the I/O blocks, the command path from the main processor, and how the
-program differs between the E-M5 III, OM-5 and OM-5 II.[^fw1]
+The image-stabiliser (IS) controller is a separate chip with two MN10300-family cores. Its program ships in every update
+file as block 3, called "LUKE" (block kind `0x10e`). We read that program end to end and compared it across the
+E-M5 III, OM-5 and OM-5 II.[^fw1]
 
 How the main program drives the stabiliser is on [Image stabiliser](stabiliser.md).
 Addresses are core 0 addresses (LUKE file offset + `0x40002400`) unless core 1 is named. They are E-M5 III 1.7 unless
@@ -20,16 +19,16 @@ the OM-5 1.2 or OM-5 II 1.1 is named.
 
 ## Summary
 
-- **A separate chip with two cores.** The controller is not part of the main processor. It has two cores of the same
-  MN10300 family, so the camera has five such cores across two chips.[^fw1][^inf1]
-- **Two jobs, two rates.** Core 0 takes commands and reads the gyro every 250 µs (4 kHz). Core 1 runs the servo loop
-  about 24,000 times a second.[^fw1]
-- **49 commands.** The controller's handler table has 248 slots, and 49 wire codes have a handler. The others do
-  nothing and send no reply.[^fw1]
-- **No drive to a position.** The controller ignores the "drive to a target position" command, so star tracking would
-  have to use its constant-speed or rotation drive.[^fw1][^inf1]
-- **Same servo in three bodies.** The servo code, filter coefficients, tuning defaults and calibration layout are the
-  same in the E-M5 III, OM-5 and OM-5 II.[^fw2][^inf2]
+- The controller has two cores of the same MN10300 family as the main processor, so the camera has five such cores
+  across two chips.[^fw1][^inf1]
+- Core 0 takes commands and reads the gyro every 250 µs (4 kHz). Core 1 runs the servo loop about 24,000 times a
+  second.[^fw1]
+- The controller's handler table has 248 slots, one per command code, and only 49 codes have a handler. The controller
+  ignores the rest and sends no reply.[^fw1]
+- The controller ignores the "drive to a target position" command, so star tracking would have to use its constant-speed
+  or rotation drive.[^fw1][^inf1]
+- The servo code, filter coefficients, tuning defaults and calibration layout are the same in the E-M5 III, OM-5 and
+  OM-5 II.[^fw2][^inf2]
 
 *Other cameras: Also on the OM-5, OM-5 II and E-M1 III. [All cameras](../bodies/cameras.md).*
 

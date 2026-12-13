@@ -3,29 +3,28 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-07.*
+*Last reviewed 2026-12-13.*
 
 Everything the E-M5 III shows on its screens, and much of how its photos look, comes from a handful of tables in the
 firmware. Icons come from one numbered picture table, the picture mode editors are drawn by a small 3D graphics unit
 from texture sheets, and tone and colour come from lookup tables that the camera rebuilds when you change a setting.
 
-These tables are where a mod would start to add a picture mode, a new editor screen or a custom tone curve. This page
-explains each of them, how they connect, and how they compare across bodies. It ends with the one place every button
-press passes, which a mod can watch to filter keys. All addresses are E-M5 III 1.7 block0 addresses. The live-view
+These tables are where a mod would start to add a picture mode, a new editor screen or a custom tone curve. Every key press and dial turn also passes through one firmware function, which a mod can hook to filter keys. Addresses are E-M5 III 1.7 block0 addresses unless another body is named. The live-view
 tone table was also watched on our E-M5 III using test firmware while the tone settings were changed.
 
 ## Summary
 
-- **One picture table.** GUI pictures are looked up by number through one table. Each has a 24-byte header and a
-  run-length stream in a 16-colour or a 12-bit format.[^fw1]
-- **3D editors from texture sheets.** Color Creator and the art filter screens are drawn by the c3d unit from texture
-  sheets in block 2. A kind table maps each screen kind to a drawing type.[^fw2]
-- **Swappable tone LUTs.** The photo develop step and live view each read their tone curve through a pointer. The
-  pointer names a ROM straight line while Highlight, Shadow and Midtone are 0, and a rebuilt RAM table otherwise.[^fw3][^cam1]
-- **12 colour sectors.** One builder turns a fixed 12-sector table and the current settings into hue, saturation and
-  lightness records. The sector table is identical on five bodies.[^fw4]
-- **One key path.** Every key press, release and dial step passes the app-event post function. Its entry can take a
-  5-byte jump without splitting an instruction.[^fw5][^inf1]
+- GUI pictures are looked up by number through one table. Each has a 24-byte header and a run-length stream in a
+  16-colour or a 12-bit format.[^fw1]
+- Color Creator and the art filter screens are drawn by the c3d unit, the camera's small 3D graphics processor, from
+  texture sheets in block 2. A kind table maps each screen kind to a drawing type.[^fw2]
+- The photo develop step and live view each read their tone curve through a pointer. The pointer names a ROM straight
+  line while Highlight, Shadow and Midtone are 0, and a rebuilt RAM table otherwise.[^fw3][^cam1]
+- Picture mode colour settings act on 12 sectors around the colour wheel. One builder turns a fixed table of those
+  sectors and the current settings into hue, saturation and lightness records. The sector table is identical on five
+  bodies.[^fw4]
+- Every key press, release and dial step passes one function, the app-event post function, so a mod that hooks its entry
+  sees every input. The entry can take a 5-byte jump without splitting an instruction.[^fw5][^inf1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 7 other cameras. [All cameras](../bodies/cameras.md).*
 

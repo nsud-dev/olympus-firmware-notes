@@ -3,15 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-The E-M5 III's in-body image stabiliser (IBIS) moves the sensor to cancel camera shake. This page explains how the main
-program controls it, the command set it uses, which image stabilisation (IS) settings exist, and how the OM-5's "IS
-Level" movie setting compares with what the E-M5 III already has. Small motors called voice coils move the sensor,
-and sensors measure where it is. Gyros and an accelerometer measure how the camera moves.
-
-The key point is that the stabiliser has its own small processor. The main program doesn't run the servo loop. It sends
-commands to that processor over a serial link.
+The E-M5 III's in-body image stabiliser (IBIS) moves the sensor to cancel camera shake. It has its own small processor,
+so the main program doesn't run the servo loop. It sends commands to that processor over a serial link.[^fw1] Small
+motors called voice coils move the sensor, and sensors measure where it is. Gyros and an accelerometer measure how the
+camera moves.
 
 Terms used here:
 
@@ -21,18 +18,16 @@ Terms used here:
 
 ## Summary
 
-- **A processor of its own.** A separate small processor runs the stabiliser's servo loop. The main program only sends
-  it commands, over a serial link.[^fw1]
-- **57 named commands.** The firmware names 57 stabiliser commands in its own Japanese. A 58th entry in the command
-  table has no name, and nothing in the stabiliser answers it.[^fw1][^fw7]
-- **Drives that stock never uses.** The firmware holds drives for constant-speed and rotating sensor movement. Only a
+- The firmware names 57 stabiliser commands in its own Japanese. A 58th entry in the command table has no name, and
+  nothing in the stabiliser answers it.[^fw1][^fw7]
+- The firmware holds drives for constant-speed and rotating sensor movement that are never sent in normal use. Only a
   debug command sends them, and the stabiliser's own program handles both.[^fw1][^fw2]
-- **Movement reports once per frame.** The stabiliser reports camera movement once per live-view frame. On our E-M5 III
-  using test firmware, we use that to restart the Live ND preview when the camera moves.[^cam1]
-- **IS Level is half there.** The E-M5 III has two of the OM-5's three movie IS Level parameter sets and dormant code for
-  the +1 level. A test build for +1 waits for a camera run.[^fw1][^fw4]
-- **The same tuning on newer bodies.** The OM-5 and OM-5 II use the same control loop, filter settings and tuning values
-  as the E-M5 III.[^fw6]
+- The stabiliser reports camera movement once per live-view frame. On our E-M5 III using test firmware, we use that to
+  restart the Live ND preview when the camera moves.[^cam1]
+- The OM-5's movie IS Level setting has three positions, each with its own parameter set. The E-M5 III lacks the setting
+  but already has two of the three sets, and dormant code for the +1 position. A test build for +1 waits for a camera
+  run.[^fw1][^fw4]
+- The OM-5 and OM-5 II use the same control loop, filter settings and tuning values as the E-M5 III.[^fw6]
 
 ## Stabiliser processor
 

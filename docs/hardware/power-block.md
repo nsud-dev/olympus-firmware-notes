@@ -10,28 +10,24 @@ always-on block of the system-on-chip (SoC), driven by the main CPU through regi
 trickle of power while the camera is off. It decides why the camera wakes, and its watchdog is what resets the camera
 after a fatal error.
 
-This page covers how the firmware talks to that block, its register map, the watchdog, the power-on cause, power-off
-and standby, and how the same block looks in other bodies.
-
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The 6 KB fast-memory library at
 `0x47000800` is copied there from flash by the boot stub.
 
 ## Summary
 
-- **No power sub-CPU.** Earlier pages called the block's register window "the power sub-CPU". The register use reads as
-  a small always-on block instead. It has a seconds clock, 14 backup words, five wake inputs, two alarms, a watchdog, a
-  power-off request and the power-on cause flags. The main CPU writes shadow registers and then commits them. Nothing
-  is sent as a message, and nothing answers.[^fw1][^inf1]
-- **No firmware for it.** No update file of the E144 family (E-M5 III, OM-5) has a sub-CPU block. Whether the block is
-  plain logic or a tiny ROM-coded controller can't be seen from the main firmware.[^fw1][^inf1]
-- **The same block in four bodies.** The E-M5 III, OM-5 and E-M1 III use the same layout of 35 offsets, with the commit
-  at `+0xa4` and 19 commit sites each. The OM-1, a newer SoC, has a remapped layout of the same block. All four use the
-  same four keys, which read like dates.[^fw1][^inf1]
-- **The E-M1 III and OM-1 also have a real power microcontroller.** It is an STM32 on a serial link, served by the
+- The E-M5 III has no power sub-CPU. The register use reads as a small always-on block. It has a seconds clock, 14
+  backup words, five wake inputs, two alarms, a watchdog, a power-off request and the power-on cause flags. The main CPU
+  writes shadow registers and then commits them. Nothing is sent as a message, and nothing answers.[^fw1][^inf1]
+- No update file of the E144 family (E-M5 III, OM-5) carries firmware for the block, and none has a sub-CPU block.
+  Whether the block is plain logic or a tiny ROM-coded controller can't be seen from the main firmware.[^fw1][^inf1]
+- The same block turns up in the E-M5 III, OM-5 and E-M1 III, with the same 35 register offsets, with the commit at
+  `+0xa4` and 19 commit sites each. The OM-1, a newer SoC, has a remapped layout of the same block. All four use the
+  same four fixed key values, which read like dates.[^fw1][^inf1]
+- The E-M1 III and OM-1 also have a real power microcontroller. It is an STM32 on a serial link, served by the
   `PER_SCPU` task, with its firmware in update block 5. It owns the battery, charger and USB power delivery, and on the
   E-M1 III the keys and dials. The E-M5 III has none of it.[^fw1]
-- **One separate processor.** The E-M5 III's only separate processor with its own firmware is the image stabilisation
-  (IS) processor. Its driver calls it "scpu".[^fw1] See [Stabiliser](stabiliser.md).
+- The E-M5 III's only separate processor with its own firmware is the image stabilisation (IS) processor. Its driver
+  calls it "scpu".[^fw1] See [Stabiliser](stabiliser.md).
 
 ## Commit protocol
 

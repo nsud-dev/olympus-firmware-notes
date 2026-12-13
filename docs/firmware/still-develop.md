@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-13.*
 
 A normal photo on the E-M5 III is developed without a single image-engine program. The raw frame goes through the
 image pipe, a fixed-function block at `0x9f000000` that turns Bayer data into a YC picture in one or more hardware
@@ -17,21 +17,21 @@ listed in the [address reference](#address-reference).
 
 ## Summary
 
-- **A normal photo uses the image pipe, not the image engine.** The image engine's programs (jobs) are used only by
-  multi-frame modes such as focus stacking and High Res Shot, by Live Composite and by autofocus.[^fw1]
-- **Job 9 most likely combines a High Res Shot.** Its only caller is the step for multi-frame type 6, which reads 8 frames,
+- A normal photo uses the image pipe, not the image engine. The image engine's programs (jobs) are used only by
+  multi-frame modes such as focus stacking and High Res Shot, by Live Composite, by autofocus and for one memory
+  copy.[^fw1]
+- Job 9 most likely combines a High Res Shot. Its only caller is the step for multi-frame type 6, which reads 8 frames,
   measures each frame's black level and brightness, and matches their gains. It is not raw development.[^fw1][^inf1]
-- **The develop structures describe themselves.** The firmware has debug dump functions that print every field of the
-  develop structures by name, so the whole parameter block has names and offsets.[^fw1]
-- **A develop request is a list of passes.** The request engine, software on CPU0, turns it into hardware passes. One base pass turns Bayer into YC. Each art effect adds passes or rides
-  on the last one. Up to 16 steps run in order.[^fw1]
-- **The image pipe has two halves and about 30 register blocks.** Software first writes the settings into two
-  records in memory that mirror the hardware registers (shadow records), and one uploader copies the changed parts
-  in.[^fw1]
-- **The gamma and tone tables are known.** The R, G and B gamma tables and the tone curve are loaded into the image
-  pipe's table memory at `0x9f00a400`, from the same record offsets the E-P7 uses for its split tone.[^fw1]
-- **The OM-5 II is the same.** It has the same develop structures (one field added), the same request engine and the
-  same 103 image-pipe and JPEG register addresses.[^fw2]
+- Every field of the develop parameter block has a name and an offset, because the firmware's own debug dump functions
+  print each one by name.[^fw1]
+- A develop request is a list of passes. The request engine, software on CPU0, turns it into hardware passes. One base
+  pass turns Bayer into YC. Each art effect adds passes or rides on the last one. Up to 16 steps run in order.[^fw1]
+- The image pipe has two halves and about 30 register blocks. Software first writes the settings into two records in
+  memory that mirror the hardware registers (shadow records), and one uploader copies the changed parts in.[^fw1]
+- The R, G and B gamma tables and the tone curve are loaded into the image pipe's table memory at `0x9f00a400`, from the
+  same record offsets the E-P7 uses for its split tone.[^fw1][^inf1]
+- The OM-5 II has the same develop structures (one field added), the same request engine and the same 103 image-pipe and
+  JPEG register addresses.[^fw2]
 
 *Other cameras: Also on the OM-5 II, with the same structures and register addresses.[^fw2] The OM-1 keeps the same names, most likely with a newer engine.[^fw3]*
 

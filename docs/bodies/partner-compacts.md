@@ -10,25 +10,24 @@ filters and Olympus branding. Inside, it is a different camera. It runs a partne
 processor, shared with the XZ-10 and the SZ and SP zoom compacts, and none of them shares code with Olympus's own
 cameras.
 
-This page compares the XZ-2 firmware (version 1.3) with the other partner-built compacts and with Olympus's own MN103
-cameras. It covers the container, the processor, the platform's own parts, the bytes shared with Olympus bodies and our
-reading of why the XZ-2 is not an MN103 camera. It complements [Firmware history](firmware-history.md).
+We compared the XZ-2 firmware (version 1.3) with the other partner-built compacts and with Olympus's own MN103 cameras,
+as a companion to [Firmware history](firmware-history.md).
 
-All of it is a desk reading of firmware files from the manufacturer's update server. Nothing was run on a camera.
+All of it is a desk reading of firmware files from the manufacturer's update server, and nothing was run on a camera.
 
 ## Summary
 
-- **ARM, not MN103.** The XZ-2 main program is ARMv5TE code with ARM926-style cache and idle operations and no
-  floating-point code. Olympus's own bodies, including the XZ-1, are MN103.[^fw1]
-- **A partner platform.** The XZ-2 shares its container, header, real-time system and libraries with the SZ, SP and
-  XZ-10 compacts filed under the server's second maker code. 75% of its 32-byte chunks are identical to the XZ-10.[^fw1]
-- **No Olympus code.** No source or class names from Olympus's framework, no µITRON and no Olympus image pipeline names
-  appear.[^fw1]
-- **Shared data, not shared code.** A 2,359,264-byte table is byte-identical in the XZ-2, XZ-1, Stylus 1, E-M5 and
-  E-M5 III.[^fw1] The menu and help text in all languages is Olympus's own. About 10,000 of the XZ-2's 18,800 UI
-  strings are word for word the same as in the E-M5, stored in a different table layout.[^fw2]
-- **A choice, not a limit.** The XZ-1 before it and the Stylus 1 beside it run Olympus's own firmware, so Olympus could
-  build compacts on its own processors in the same years.[^fw1][^inf1]
+- The XZ-2 main program is ARMv5TE code with ARM926-style cache and idle operations and no floating-point code.
+  Olympus's own bodies, including the XZ-1, are MN103.[^fw1]
+- The XZ-2 shares its container, header, real-time system and libraries with the SZ, SP and XZ-10 compacts filed under
+  the server's second maker code. 75% of its 32-byte chunks are identical to the XZ-10.[^fw1]
+- The XZ-2 firmware contains no Olympus code. No source or class names from Olympus's framework, no µITRON and no
+  Olympus image pipeline names appear in it.[^fw1]
+- The XZ-2 shares data with Olympus bodies, not code. A 2,359,264-byte table is byte-identical in the XZ-2, XZ-1, Stylus
+  1, E-M5 and E-M5 III.[^fw1] The menu and help text in all languages is Olympus's own. About 10,000 of the XZ-2's
+  18,800 UI strings are word for word the same as in the E-M5, stored in a different table layout.[^fw2]
+- Using the partner platform looks like a choice rather than a limit. The XZ-1 before it and the Stylus 1 beside it run
+  Olympus's own firmware, so Olympus could build compacts on its own processors in the same years.[^fw1][^inf1]
 
 ## Container
 

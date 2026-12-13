@@ -11,10 +11,11 @@
 - Adding screens, pictures and sliders on the GUI layers works on our E-M5 III.
 - A wheel can be drawn correctly in memory and still never appear if the wrong layer layout is chosen.
 
-This guide explains how the camera puts menus, icons and the colour wheel on the rear screen and in the viewfinder.
-There are two drawing systems. The **GUI layers** (GUI for graphical user interface) carry almost everything you see. A 2D engine draws them, and the display
-controller lays them over the live picture. The **c3d layer** is used only by the colour-wheel editors and is drawn by a
-small vector-graphics processor (GPU). The second half follows the Color and Mono Profile editors we added, which use both.
+The camera uses two drawing systems to put menus, icons and the colour wheel on the rear screen and in the viewfinder.
+The **GUI layers** (GUI for graphical user interface) carry almost everything you see. A 2D engine draws them, and the
+display controller lays them over the live picture. The **c3d layer** is used only by the colour-wheel editors and is
+drawn by a small vector-graphics processor (GPU). The second half follows the Color and Mono Profile editors we added,
+which use both.
 
 We are on firm ground with the GUI layers. We have added screens, pictures and sliders, and they work on the camera.
 For the c3d layer we know how to start it, feed it and get its picture on screen, but so far we have only run existing

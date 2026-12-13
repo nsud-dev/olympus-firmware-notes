@@ -3,13 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-06.*
+*Last reviewed 2026-12-13.*
 
-This page shows how to draw your own shapes on the E-M5 III screen with the firmware's own 2D drawing calls. It covers
-what each call does, how the layers stack and blend, and the limits. Every recipe here was drawn and checked in om-emu
-on the E-M5 III 1.7 image, unless a note says otherwise. There the firmware's own code ran natively, and om-emu's
-display model composed the picture.[^emu1] Nothing on this page has run on a camera yet. The emulator driver that ran
-every recipe is in this repo's `tools/osdlab/`, with a README there.
+The E-M5 III's own 2D drawing calls can fill boxes, plot dots, copy areas, draw pictures and write text in the camera
+font, and a mod can use them to draw its own shapes on the screen. Every recipe here was drawn and checked in om-emu on
+the E-M5 III 1.7 image, unless a note says otherwise. There the firmware's own code ran natively, and om-emu's display
+model composed the picture.[^emu1] Nothing on this page has run on a camera yet. The emulator driver that ran every
+recipe is in this repo's `tools/osdlab/`, with a README there.
 
 Related pages:
 
@@ -22,17 +22,16 @@ Related pages:
 
 ## Summary
 
-- **Three 8-bit layers.** The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 is empty on
-  the shooting screen, so it is the safe layer for our own overlays.[^fw1][^emu1]
-- **Boxes, dots, pictures and text.** The firmware's own calls fill boxes, plot dots, copy areas, draw pictures and
-  draw text in the camera font. There is no diagonal or curve primitive.[^fw1][^emu1]
-- **Palette colours.** A pixel is an index into 128 palette entries, with an opacity of 0 to 31 per entry. Entry 127
-  is transparent, and `GPISetPalette` sets own colours in free entries.[^emu2][^emu1]
-- **Double buffering.** Draw into the hidden buffer, then `gpiUpdateDisplay` switches all three layers at once. A
+- The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 is empty on the shooting screen, so
+  it is the safe layer for our own overlays.[^fw1][^emu1]
+- There is no call for diagonal lines, curves or circles. A mod plots them with dots or short bars.[^fw1][^emu1]
+- A pixel is an index into 128 palette entries, with an opacity of 0 to 31 per entry. Entry 127 is transparent, and
+  `GPISetPalette` sets own colours in free entries.[^emu2][^emu1]
+- Drawing is double-buffered. Draw into the hidden buffer, then `gpiUpdateDisplay` switches all three layers at once. A
   12-frame moving box ran this way.[^fw1][^emu1]
-- **Emulator first.** Every recipe was drawn in om-emu on the E-M5 III 1.7 image. Nothing on this page has run on a
-  camera yet.[^emu1]
-- **The same calls on other bodies.** The gpi calls have byte-identical code in every body checked.[^fw1][^emu1]
+- Every recipe was drawn in om-emu on the E-M5 III 1.7 image. Nothing on this page has run on a camera yet.[^emu1]
+- The drawing calls for boxes, lines, dots, copies, pictures and layer order have byte-identical code in every camera
+  checked, and om-emu drew a filled box with them on the OM-5, OM-5 II and OM-1.[^fw1][^emu1]
 
 ## What you can draw
 
