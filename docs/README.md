@@ -1,9 +1,10 @@
 # Docs map
 
-Most Olympus and OM System cameras of the last ten years share one firmware design, and these notes explore it. How a shot runs from the half-press to the card, how the image engine merges frames, how settings
-and menus are stored and how autofocus finds a subject are the kind of things we explore here. The E-M5 Mark III is our main research body. [Cameras](bodies/cameras.md) shows where firmware desk checks on 24 other
-bodies found the same design, differences or gaps, and each page says under its summary which cameras share it. [Pages by camera](bodies/by-camera.md) lists every page for one body. Mod
-results name the camera and firmware used for each test. Along the way the research has also
+Most Olympus and OM System cameras of the last ten years share one firmware design. On our main research body,
+the E-M5 Mark III, we follow a shot from half-press to card. We also look at how autofocus finds a subject,
+how the image engine merges frames and where the camera stores settings and menus.
+
+Mod results name the camera and firmware used for each test. Along the way the research has also
 produced working mods, such as a Mods menu loaded from the SD card, neural network subject detection on the E-M5 III, stock menu alterations, and other small utilities.
 
 **This is a research wiki.** It explains how the cameras work and gives advice on making mods. It doesn't ship mods,
@@ -15,12 +16,17 @@ Where to start?
 - **[The overview](overview.md)** is a plain tour of the camera and what we have worked on.
 - **[The guides](guides/README.md)** follow one process at a time, such as taking a photo or starting up.
 
+[Pages by camera](bodies/by-camera.md) groups checks by model. [Cameras](bodies/cameras.md) compares 24 bodies
+by topic, with selected examples. We checked six by hand and used a tool for the rest. Coverage varies.
+“Holds” can mean just a name matched. “Not there” can mean a search failed, as for the OM-1 II stabiliser
+controller. Filter [cameras.csv](bodies/cameras.csv) by camera and page and check [what the result means](bodies/cameras.md#what-the-words-mean).
+
 A few conventions:
 
 - Addresses are E-M5 III firmware 1.7 block0 addresses (base `0x60021020`) unless another body is named.
 - How a fact is known and when we found it sits in a footnote. The footnote colour shows whether it was seen on
   a camera, read in the firmware, or inferred.
-- Unfamiliar names (TruePic, iseq, StlUhs, DigitalNd, ...) are in the [glossary](reference/glossary.md).
+- Unfamiliar names (TruePic, `iseq_nd`, StlUhs, DigitalNd, ...) are in the [glossary](reference/glossary.md).
 
 ## What's new
 

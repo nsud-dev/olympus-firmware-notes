@@ -260,6 +260,13 @@ passed in by the caller. Owners marked "open" are not known yet.[^fw1]
 AVM_COM / AVM_P1V task starts. Its 53 driver functions follow `CAvpiVsoVideoSource.cpp`. It is the H.264 codec block,
 shared by recording and playback.[^fw1] See also: [movie encoder stack](../firmware/movie-stack.md#codec-hardware).
 
+**Request engine slot 5.** The unit at `0x9cb00000`, on line 152, is slot 5 of the image request engine. A job starts
+by writing 1 and then 2 to its go word `+0x74`. The dispatcher then enables the end by writing 1 to `+0x0c`, `+0x28`
+and `+0x18`. The handler `0x6036e6db` reads status `+0x20` and enable `+0x28`, writes both back and ends the slot's
+job.[^fw3] In our emulated shooting sequence, the E-M5 III ran a job of kind 15 on this slot after each picture,
+started at `0x60364d05`.[^emu1]
+
+
 ### Serial ports
 
 One driver serves 8 channel slots. It has register tables at `0x5c` bytes per channel and three line tables (level,
@@ -550,6 +557,9 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-25, with mn10300-elf objdump of block0 and a decoded-instruction census.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-25.
 [^inf1]: Inferred, 2026-11-25.
+[^fw3]: Read in the E-M5 III 1.7 firmware, 2026-12-16.
+[^emu1]: Seen in om-emu on our shooting-path work, 2026-12-16.
+
 [^fix1]: Read in the firmware, 2026-11-25. Corrects an earlier reading (see [History](#history)).
 [^fix2]: Read in the firmware, 2026-11-30. Corrects an earlier reading (see [History](#history)).
 
@@ -559,6 +569,9 @@ work, and amber for a correction.
   completion interrupts. Corrected 2026-11-30.
 - 2026-11-25: line 7's unit was first guessed as `0x9c800100`. It is the sensor serial command unit at `0x9b000200`.
 - 2026-11-25: lines 133, 136, 137, 147 and 152 were first guessed as `mvr`. They are the image request engine units.
+- 2026-12-16: identified the unit on line 152 as [request engine slot 5](#line-table) and its job after each
+  picture.
+
 - 2026-11-25: closed line 2 (shutter), lines 7, 20, 22 and 145, the CPU1 unit `0x99400000`, the serial line roles and
   line 170.
 

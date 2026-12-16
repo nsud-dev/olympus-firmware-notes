@@ -233,17 +233,22 @@ Sources: [OSD drawing](../hardware/osd-drawing.md#showing-it-double-buffering-an
 
 ## 8. Touch and buttons
 
-The touch panel reports up to two points to a touch task. The task turns them into gestures (touch, long touch,
-release, tap, double tap, slide, flick) and the GUI receives them as a touch message with the kind and the point in
-screen pixels (720 × 480).
+Drawing a box and a label on layer 2 gives you the visible part of a button. Whether it responds to a touch
+depends on the screen's handler.
 
-The GUI then looks the point up in the current screen's list of touch areas. An area is a rectangle with an action
-number. When the point is inside it, the GUI sends that action on. Posting a touch at the Wi-Fi icon in the emulator
-lit the icon's box.
+The E-M5 III's [panel controller](../hardware/small-devices.md#where-gestures-are-decided) recognises gestures
+and reports up to two points to the touch task. The driver filters the events and passes on one point in
+720 × 480 screen coordinates. GUI message 107 carries that point and the kind of event (touch, long touch,
+release, tap, double tap, slide or flick).
 
-A button of your own is a box and a label on layer 2, and either an area in your screen's list (the GUI
-does the hit test) or your own handler for the touch message that checks the point against the box. Keys and dials
-arrive as control events in the same way (UP, DOWN, the two dials, OK).
+In om-emu, posting a touch at the Wi-Fi icon on the shooting screen lit its box. In the test profile editor the
+[touch handler](../hardware/osd-drawing.md#touch) object was null, so the GUI dropped message 107 before any
+screen code ran. Whether the panel driver keeps reporting touches while a menu is open is still unknown.
+
+On the shooting screen the handler routes the point to the screen's list of touch areas. Each area has a
+rectangle and an action number. A hit sends the action on. For a button on a screen that uses this filter, an
+area entry lets the GUI do the hit test. A screen with its own touch handler can check the point against the
+box itself. Keys and dials (UP, DOWN, OK and the two dials) arrive separately as control events.
 
 <details><summary>Where in the firmware</summary>
 

@@ -32,7 +32,7 @@ Four layers of the main program take part:
 
 Two pieces of hardware are steered along the way. The **sensor** is switched into a different readout mode for each
 phase. For an ordinary still, the fixed-function **image pipe** does the pixel work. The programmable image engine is
-not used for a normal photo (section 5).
+not used to develop a normal photo (section 5).
 
 <details><summary>Where in the firmware</summary>
 
@@ -108,13 +108,18 @@ All 34 state numbers and every transition: [shooting sequencer](../firmware/shoo
 
 ## 1. Half-press
 
-Before the half-press the camera is in live view. The sensor reads out a reduced picture 120 times a second, and the
-frames flow through the image engine to the screen without the CPU copying any pixels
-([graphics pipeline](../hardware/graphics-pipeline.md#live-view-frames)).
+In live view the E-M5 III asks the sensor for a reduced picture at 120 frames a second. On a half-press for
+focusing and metering, the request changes to 60 fps in this example. We also saw requests for 30 fps. Auto exposure
+has its own mode numbers and switches with the sensor.
 
-During the half-press the sensor runs a different mode at 60 frames a second, used for focusing and metering. The
-switch is made with a sensor mode request. Auto exposure switches with it. It has its own mode numbers, one for live
-view and one for half-press.
+The rate in the [sensor request](../hardware/sensor.md#sensor-mode-requests) can differ from the rate the
+firmware sees. In a separate [live view](live-view.md) measurement, we counted 361 calls to the
+movie-recorder task's per-frame hook in six seconds, about 60 a second. We didn't measure the screen refresh rate.
+
+The stock preview probably goes through the fixed-function image pipe. The corresponding code on the OM-5 II
+shows no programmable image-engine job for that conversion. We haven't traced which hardware writes the finished
+preview on the E-M5 III. At the [display update](../hardware/graphics-pipeline.md#live-view-frames), the CPU
+points the display controller at the picture without copying the pixels.
 
 The three RdyFcsRdy states are the focusing phase. What each one waits for isn't traced yet. Focusing itself runs in
 the focus task (FCS), and one of the image-engine jobs (job 0) is probably its image processing.
@@ -123,8 +128,8 @@ the focus task (FCS), and one of the image-engine jobs (job 0) is probably its i
 
 | what | where | known from |
 |---|---|---|
-| live-view sensor mode | mode 9 (MSPD), 120 fps | [camera] |
-| half-press sensor mode | mode 0 (HSSC), 60 fps | [camera] |
+| live-view sensor request | mode 9 (MSPD), 120 fps | [camera] |
+| half-press sensor request | mode 0 (HSSC), 60 fps | [camera] |
 | sensor mode request sender | 0x601fce30 | [code] |
 | auto exposure ids | live view 323, half-press 270 | [camera] |
 | image-engine job 0 | 0xa411f540, `FCS_IP` code cluster | [inferred] |
@@ -228,12 +233,12 @@ Sources: [frame pools](../hardware/memory-map.md#frame-pools),
 
 ## 5. Development
 
-"Development" is the camera's own word for turning a raw frame into a finished picture. The finished frame is handed to
-a development queue. At that point the recording layer fills in the black level and white balance (they are measured
-for this frame, not fixed when the shot was set up). Then a fixed-function **image pipe** does the pixel work, as a
-list of passes: one base pass from raw to YC, plus extra passes for art effects. The programmable image engine is not
-used for a normal photo. Its jobs 3 to 9 serve multi-frame modes only (job 9 is the High Res Shot compose, not raw
-development, corrected 2026-11-30). Details: [Still develop](../firmware/still-develop.md).
+"Development" is the camera's own word for turning a raw frame into a finished picture. The camera queues the
+captured raw frame for development. The recording layer fills in the black level and white balance measured for this
+frame. Neither is fixed at shot set-up. The fixed-function **image pipe** turns the raw data into YC in one base
+pass, with extra passes for art effects. The programmable image engine plays no part in [ordinary still
+development](../firmware/still-develop.md). Its jobs 3 to 9 serve multi-frame modes only (job 9 is the High Res
+Shot compose, not raw development, corrected 2026-11-30).
 
 The hand-over itself is short. It pairs the frame with a free development slot, or parks it until one is free. This
 is pseudocode in our own words. Its helpers don't have names yet (see the box):

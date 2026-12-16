@@ -359,7 +359,6 @@ work, and amber for a correction.
 [^fw2]: Read in our C kit's source, 2026-12-05.
 [^cam1]: Verified on E-M5 III, loader running on our camera since 2026-11-22.
 [^emu1]: Seen in om-emu, 2026-11-22, with a tick test module.
-[^emu2]: Seen in om-emu, 2026-12-05. A C port of a logging mod and a C hook test both ran. Neither has run on a camera yet.
 [^ext1]: OMKit by necrostaz, the card-loader pattern on the OM-5 II. Credited on [Card mods](#credits).
 [^inf1]: Inferred, 2026-11-22.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24 to 2026-12-06.

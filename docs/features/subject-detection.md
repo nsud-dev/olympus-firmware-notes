@@ -13,30 +13,30 @@ research into running detection on the E-M5 III is on
 
 ## Summary
 
-- The E-M1X runs its network on the image engine of a second, otherwise spare chip. The OM-1 family runs it on a
-  separate AI hardware block (DML), driven from an extra processor core (CPU3).[^fw1]
+- From the E-M1X firmware we infer that the first chip sends live-view pictures to the second, whose image engine
+  runs the network. The OM-1 family uses a separate AI hardware block (DML), driven from an extra processor core
+  (CPU3).[^fw1]
 - The E-M1X network has 25 layers and does 143 million multiply-adds on a 480 × 480 picture, with 16-bit integer
   weights. It finds a body, a head and an eye for each subject.[^fw1]
 - The OM-1 offers the detector a picture 30 times a second, or 60 in its faster mode. By default it puts the AF point
   on the subject's body, in single AF (S-AF), continuous AF (C-AF) and tracking alike.[^fw1]
-- The E-M1 III, OM-5 and OM-5 II carry the E-M1X's picture sender, subject list and AF-point setters, but no network
-  or weights.[^fw1]
+- The E-M1 III, OM-5 and OM-5 II retain parts of the E-M1X's picture and autofocus code but lack the network and
+  weights.[^fw1]
 - The E-M5 III's one chip is the same kind (dc13, the TruePic VIII generation) that the E-M1X uses for detection on
-  its second chip.[^fw1] Our research into
-  using it is on [Bringing subject detection to older bodies](subject-detection-older-bodies.md).
+  its second chip.[^fw1]
 
 *Other cameras: Also on the OM-3, OM-1 II and OM-1. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Detection by body generation
 
-Subject detection uses a neural network. A network is a long chain of simple sums over the picture. It needs a lot of
-arithmetic, so each camera generation found a different place to run it.
+A network is a long chain of simple sums over the picture. To keep up with a moving subject the camera has to
+repeat that work while it continues to produce live view.[^fw1]
 
 | | E-M1X 2.4 | OM-1, OM-1 II, OM-3 | E-M1 III, OM-5, OM-5 II | E-M5 III 1.7 |
 |---|---|---|---|---|
 | chip | two dc13 chips (TruePic VIII class) | TruePic X | one dc13 chip | one dc13 chip |
 | where the network runs | image engine of the second chip | DML block, driven from CPU3 | nowhere (master-side code only) | nowhere in stock |
-| weights | about 6.6 MB data block on the second chip, 4 × 1.4 MB int16 networks | 5 (OM-1) or 6 (OM-1 II, OM-3) weight sets of 9.3 MB | none | none |
+| weights | 4 × 1.4 MB of 16-bit weights in a roughly 6.6 MB bank that also holds programs | 5 (OM-1) or 6 (OM-1 II, OM-3) weight sets of 9.3 MB | none | none |
 | picture to the network | sent from the first chip to the second | handed to CPU3 | (sender stub) | (none) |
 | results back | over a serial link to the first chip | from CPU3 | | |
 
@@ -44,8 +44,9 @@ arithmetic, so each camera generation found a different place to run it.
 
 See also: [Chip overview](../hardware/soc-overview.md) and [body comparison](../bodies/comparison.md).
 
-The E-M1X gives detection a whole spare chip. The E-M5 III has one chip of the same kind, so a network there would
-have to share one engine with live view. Our [benchmark](subject-detection-older-bodies.md#benchmark) shows it fits.
+On the E-M1X the first chip can carry on producing live view while the second works on a picture.
+On our E-M5 III using XF2 test firmware the image engine ran the network while live view continued on
+the same chip.[^fw1][^cam1]
 
 ```mermaid
 flowchart LR
@@ -54,18 +55,35 @@ flowchart LR
     A1["First chip<br/>live view"] -- "pictures" --> A2["Second chip<br/>network on its image engine"]
     A2 -- "subjects" --> A1
   end
-  subgraph E["E-M5 III"]
-    B1["One chip<br/>live view and network<br/>share one image engine"]
+  subgraph E["E-M5 III experiment"]
+    B1["One chip<br/>live view alongside<br/>the network job"]
   end
   X ~~~ E
 ```
 
-*The E-M1X gives detection a whole spare chip. On the E-M5 III, live view and a network would share one engine.*
+*The E-M1X design inferred from its firmware and the [live-view experiment](subject-detection-older-bodies.md#benchmark) on our E-M5 III.[^fw1][^cam1]*
 
 ### E-M1X
 
-The E-M1X splits detection across its two chips. The second chip runs its own MN103 program and greets with
-"Hello DC13's Slave System".[^fw1]
+I'd expected the E-M1X to run detection on a CPU, or perhaps on dedicated hardware like the
+[face detector](face-detect.md). It hadn't occurred to me to use the image engine for this.[^note1]
+
+The second TruePic VIII chip has its own MN103 program, complete with the greeting
+`Hello DC13's Slave System`. Among the programs it loads for its image engine are jobs for handheld high
+resolution shots. In the [same bank](../hardware/soc-overview.md#e-m1x-subject-detection-the-second-chips-job-bank-and-network)
+we found the program for the entire detection network.[^fw1]
+
+I thought that was a particularly clever use of the image engine. For the first time I could imagine trying
+subject detection on the E-M5 III, even if it ran slowly.[^note1] Its one chip has a programmable image
+engine too.[^fw1]
+
+We compared the E-M1X network program with 93 image-engine programs from five camera models.
+Of its 6,759 instructions, 6,621 used only field values we'd seen before.[^fw1] The comparison couldn't
+tell us whether the engine could handle the unfamiliar instructions or how much time a pass would leave
+for live view. We could [try the whole job on the E-M5 III](subject-detection-older-bodies.md#benchmark).
+
+On the E-M1X, the second chip loads the weights at start-up. For each picture it processes, it sends
+a list of subjects back to the first chip for autofocus.[^fw1]
 
 ```mermaid
 flowchart TD
@@ -86,9 +104,9 @@ flowchart TD
 
 | from | to | what moves | path | started by | how often |
 |---|---|---|---|---|---|
-| first chip, live view | second chip | live-view pictures (`MDET_DL_SND_IMG`) | from chip to chip, link not named | first chip | not traced |
+| first chip, live view | second chip | live-view pictures (`MDET_DL_SND_IMG`) | chip-to-chip link (`CCI` in the firmware) | first chip | not traced |
 | picture queue | image engine | one picture per pass | an image-engine job | second chip | not traced |
-| second chip | first chip | the subject list | serial link | second chip | per pass |
+| second chip | first chip | the subject list | serial link (UART) | second chip | per pass |
 
 *Transfers in E-M1X detection.[^fw1] How often the E-M1X runs the job has not been traced.*
 
@@ -113,9 +131,12 @@ Detection runs on CPU3 and the DML block.[^fw1]
 
 ### Middle generation
 
-The E-M1 III, OM-5 and OM-5 II carry the master half of the E-M1X design. That is the picture sender, the subject list
-and the AF-point setters. None of them carries a network or weights. Their menus show subject names because the menu
-text is shared across the range.[^fw1]
+The E-M1 III, OM-5 and OM-5 II retain the first chip's side of the design, including code for sending pictures,
+keeping a subject list and setting AF points. There is no second chip to receive the picture, and none of the
+three carries a network or weights.[^fw1] In the OM-5 II 1.1 firmware the three
+[AF-point setters](subject-tracking.md#tracking-start-source) for detected subjects are empty.[^fw2]
+The subject names survive in shared menu text. The [OM-5 II menu check](af-detect.md#menus-and-strings)
+found no way to select them.[^emu1]
 
 ## Further reading
 
@@ -132,6 +153,10 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware of each body, 2026-11-24 to 2026-11-26.
+[^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-25.
+[^emu1]: Seen in om-emu running OM-5 II 1.1, 2026-11-05.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24.
+[^note1]: Recollection of the 2026-11-24 investigation, recorded 2026-12-14.
 
 ## History
 

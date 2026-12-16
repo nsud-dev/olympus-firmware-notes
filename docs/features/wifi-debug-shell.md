@@ -7,9 +7,12 @@
 
 The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card makes
 the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. Nothing
-has to be flashed, because it works on the stock firmware, and taking the file off the card turns it off again. A few of its commands can damage the camera (see
-[Risks](#risks)). The
-shell runs alongside normal shooting and has become our main test tool.
+has to be flashed, because it works on the stock firmware.[^inf3]
+
+**The network has no password.** We haven't verified that removing the file and restarting the camera keeps the
+network off. A stock E-M5 III 1.7 user reports that the setting survived the restart without the file.[^inf6]
+Some commands can damage the camera (see [Risks](#risks)). On our camera the shell ran alongside normal shooting
+and became our main test tool.[^cam1][^cam3]
 
 We learned about it from fishcu/oly_fw_analysis, and a forum user reports it working on an E-M5 III 1.7.[^inf3] It also
 passed on our own E-M5 III (see [First camera test](#first-camera-test)).[^cam1] With our
@@ -21,7 +24,9 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in [Addr
 ## Summary
 
 - A settings file in the card's `PARAMDT` folder sets one internal camera setting, and the camera starts its own Wi-Fi
-  network with no password and a text console on network port 23. The setting lasts until power-off.[^fw1][^inf1][^inf3]
+  network with no password and a text console on network port 23.[^fw1][^inf1][^inf3]
+  A stock E-M5 III 1.7 user reports that the setting persisted without the file after power-off. We haven't
+  verified that the network stays off after a restart.[^inf6]
 - The shell answers with the prompt `USR>` and lists 58 commands. It takes one connection per power-on and cuts each
   line at 31 characters.[^cam1][^cam2]
 - Only commands that just print information are safe. Some commands write flash or settings, and `flash running` erases
@@ -36,7 +41,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in [Addr
 At power-on the camera looks for settings files in a folder called `PARAMDT` on the card. Each line in such a file
 sets one of the camera's internal properties. One of those properties tells the camera to start a debug Wi-Fi network.
 Once the camera is ready, it brings up an open network and listens for a connection on port 23, the usual port for a
-plain text console. The setting is not saved, so the file has to be on the card at every power-on.
+plain text console. A stock E-M5 III 1.7 user reports that the last import remained active at the next
+power-on even without the file. We haven't verified whether the network returns.[^inf6]
 
 The start-up runs in four steps on the E-M5 III 1.7.[^fw1]
 
@@ -54,19 +60,19 @@ See also: [OS and framework](../firmware/os-and-framework.md#debug-consoles).
 
 Without the card file, the callback only needs ready bit 7, and then it calls the two start functions.[^fw2] The card
 mod loader's Wi-Fi shell row on the Mods menu calls the same two functions from its task at the next power-on.[^fw2]
-No stop routine is known, so a power cycle is the only way to turn it off.[^fw2]
+No stop routine is known.[^fw2] Ending a session by switching off tells us nothing about whether the imported
+setting survives.
 
 The same Wi-Fi starter is reachable from a shell command with the sub-commands `init`, `start`, `info` and `auto`.
 `auto` is the second start function.[^fw3]
 
-The setting lasts until power-off. On the PEN-F the import is a RAM override, and no flash write was found on that
-path. The E-M5 III uses the same import and callback pattern.[^inf1] Removing the file and power-cycling should undo
-it. The test plan checks this.[^inf1]
+On the PEN-F the import is a RAM override, and no flash write was found on that path. The E-M5 III uses the same
+import and callback pattern.[^inf1] That similarity led us to expect the setting to clear at power-off, but we
+haven't confirmed that on the E-M5 III.[^inf2][^inf6] In the code a new import is the only thing that rebuilds
+the override table ([settings and menus](../firmware/settings-and-menus.md#property-hash-layout)).[^fw11]
 
-A stock-camera user reports two things we have not checked. The last import stays active after a power cycle with no
-file on the card, and with the shell file on the card the camera cannot shoot (switching to shooting over Wi-Fi times
-out after 30 s).[^inf6] In the code a new import is the only thing that rebuilds the override table
-([settings and menus](../firmware/settings-and-menus.md#property-hash-layout)).[^fw11]
+The same stock-camera user also reports that with the shell file on the card the camera cannot shoot.
+Switching to shooting over Wi-Fi timed out after 30 s. We haven't checked that report either.[^inf6]
 
 The forum report describes an open Wi-Fi network and a debug console on port 23.[^inf3] OI.Share still connects. The
 camera sometimes needs a brief battery pull before boot.[^inf3]
@@ -105,7 +111,7 @@ The user shell cuts each line at 31 characters.[^cam2] A longer line silently lo
 ## Risks
 
 The network has no password. Run the test only where nobody else is in Wi-Fi range, keep the session short, and switch
-the camera off after.
+the camera off after. The imported setting may still be active at the next power-on, even without the file.[^inf6]
 
 Some shell commands write flash or settings. Never run any of these, or anything not on the list in
 [How to try it](#how-to-try-it).
@@ -138,6 +144,9 @@ The shell runs inside the normal firmware, so it is no help if the camera won't 
 
 ## How to try it
 
+**We haven't verified that removing the file undoes the import on a stock E-M5 III 1.7.**
+The imported setting may persist and the network has no password.[^inf6][^inf3]
+
 You need a spare card, a laptop and a place where nobody else is in Wi-Fi range. With the card mod loader, set the
 Wi-Fi shell row in K. Mods to On, switch the camera off and on again, then go straight to step 4. On a stock camera,
 use the settings file as below. Connect with `nc -c`, because the shell ignores a line unless it ends with a carriage
@@ -160,7 +169,8 @@ This works on stock 1.7, with nothing flashed.
    gateway (`192.168.0.10` on OI.Share networks).[^inf1] Connect with `nc 192.168.0.10 23` or `telnet`.
 5. First commands, read-only only. Send `help`, then `echo hello`, then `help` for these groups only: `fcs`,
    `iseq`, `take`, `dbg` and `wifi`. Save the session text (copy the terminal) for the readout.
-6. **Undo.** Power off, delete `PARAMDT\CP000001.CSV` (or the whole folder) and power on. Check that the open
+6. **Undo is unverified.**
+   Power off, delete `PARAMDT\CP000001.CSV` (or the whole folder) and power on. Check that the open
    network does **not** appear and that OI.Share pairing behaves as before.
 7. Report the network name, the IP, whether a battery pull was needed, the `help` output and step 6's result.
 
@@ -384,8 +394,8 @@ See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Open questions
 
-- Whether removing the card file and power-cycling turns the network off on the E-M5 III. The undo check has not been
-  reported yet.
+- Whether removing the card file and power-cycling turns the network off on the E-M5 III. We have no result
+  from our own undo check. A stock user reports that the setting persisted.[^inf6]
 - The form of per-command help in the shell.
 - Whether system shell output reaches the Wi-Fi session.
 - The E-M5 III values of the console log switch.

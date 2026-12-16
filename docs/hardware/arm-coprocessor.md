@@ -99,7 +99,7 @@ RAM-disk root (`slram=mtd0,0x05140000,+0x000ec0000`).[^fw4]
 
 ## Programs on the E-M5 III
 
-At boot `/etc/init.d/S99oly` starts `dc13_rtc`, `sccore start` and `hhhr`.[^fw1] Each program uses its own mailbox
+When Linux boots on the ARM, `/etc/init.d/S99oly` starts `dc13_rtc`, `sccore start` and `hhhr`.[^fw1] Each program uses its own mailbox
 channels.
 
 | binary | job | ISC channels |
@@ -120,8 +120,9 @@ channels.
 The request holds three fields.[^fw1]
 
 - +0 is a pointer to the Y (brightness) image.
-- +4 is another pointer.
-- +8 is a u16 frame index. 0 is the reference path, which only maps ptr+4.
+- +4 points to the statistics buffer.
+- +8 is a u16 frame index. For frame 0 the helper maps the Y image at +0. For later frames it uses the
+  pointer at +4 and skips the first `0x40` bytes.[^fix1]
 
 The helper adds `0x80000000` to the addresses and maps them through `/dev/mem`. It replies with 112 bytes even if the
 mapping fails. A mailbox error makes it exit. Its send time-out is 100 kernel ticks, which is 100 ms or 1 s
@@ -146,9 +147,19 @@ interrupts, and has the full channel map and the Wi-Fi and web protocols.
 
 ### Power
 
-The ARM normally runs while Wi-Fi or Bluetooth is in use. The task `TSK_CA9PWR_MNGR` powers the ARM up and down with `sys_util_ca9_start` and `sys_util_ca9_stop`. It is a CPU1
-task (`SYS_CA9_PWR_MNG`, id `0x101c`).[^fw6] Whether the ARM is powered while Wi-Fi and Bluetooth are off is the first
-HHHR test's question.
+The E-M5 III has the `hhhr` helper installed, but the ARM has to be awake to answer it. In our
+[Handheld High Res tests](../features/hhhr.md#camera-results) the ARM was off with Wi-Fi and Bluetooth off.
+Enabling wireless alone left it off. With a phone connected through OI.Share it was running.[^cam1]
+
+The CPU1 task `TSK_CA9PWR_MNGR` (`SYS_CA9_PWR_MNG`, id `0x101c`) controls power through `sys_util_ca9_start`
+and `sys_util_ca9_stop`.[^fw6] It accepts [requests from two users](isc-link.md#start-and-stop), Wi-Fi and
+the shooting system (Take). By making Take requests between shots we could start and stop the ARM cleanly
+without Wi-Fi.[^cam1]
+
+> [!WARNING]
+> With Wi-Fi off, the camera powered off after we pinged the sleeping ARM. The camera reset on both shots
+> where we sent a Take request during capture, once for power on and once for power off. The records don’t show whether
+> either power change took place. Between shots, both requests worked.[^cam1]
 
 ## Debug command `arm`
 
@@ -242,7 +253,6 @@ A few findings point at features we could build on the ARM side.
 
 ## Open questions
 
-- Whether the ARM is powered while Wi-Fi and Bluetooth are off. The first HHHR test answers it.
 - Whether the OM-1's die has more A53 cores that are fused off or held in reset.
 - The ARM's CPU clock.
 
@@ -263,7 +273,7 @@ E-M5 III 1.7 block0 addresses (MN103 view) unless a body or the ARM view is name
 | E-M1 III 1.6 | sub-block `0x46000000` |
 | OM-5 1.2 | sub-block `0x44ba0000` |
 | OM-5 II 1.1 | sub-block `0x44640000` |
-| OM-3 1.1 | bank 8, `0x48200000` |
+| OM-3 1.1 | bank 8, `0x48200000`[^fw2] |
 
 *Where each body's firmware file holds the ARM software.*
 
@@ -314,6 +324,8 @@ Each note says how a fact is known and when. On the notes site the number's colo
 green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
 work, and amber for a correction.
 
+[^cam1]: Seen on our E-M5 III, 2026-11-05 and 2026-11-06.
+[^fix1]: [Handheld High Res ARM link](../features/hhhr.md#arm-link), corrected 2026-11-05.
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-24.
 [^fw3]: Read in the firmware, 2026-11-21.
@@ -330,6 +342,7 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-16: corrected the frame 0 pointer here from +4 to +0 to match the handheld High Res finding.[^fix1]
 - 2026-11-30: the `hhhr` time-out was given as 100 ms. It is 100 kernel ticks, and the tick rate is not known.
 
 - Before 2026-11-07: how to reach the debug console on a retail body was unknown. Since 2026-11-07 the card console is

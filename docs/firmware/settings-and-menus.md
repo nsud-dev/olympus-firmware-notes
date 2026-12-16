@@ -23,8 +23,9 @@ Two kinds of number matter, and they are easy to mix up.
   has 902 properties and the OM-5 956, with 890 shared.[^fw1]
 - There are no free setting ids. The id tables are packed back to back and every entry has a property, so no range can
   grow in place. Our plan is a new range 16000 to 16031.[^fw2]
-- The user settings store lists 1028 properties and is backed up as 256 KB in two flash banks. The values are packed in
-  order, without ids. Appending at the end is safe. Inserting in the middle shifts every later value.[^fw1]
+- The E-M5 III packs 1,028 properties into a 256 KB user-settings image in RAM. The flash driver alternates
+  between [two banks](#how-saved-settings-are-stored) when it writes changes. Inserting a value in the middle
+  shifts every later value because the image stores them in order without ids.[^fw1][^fw9]
 - Restriction rules grey out menu options. One table of 305 records and 3,039 rules maps one setting's value when
   another setting has a given value.[^fix2]
 - Feature settings can live on the card. The caduceus project keeps them in a validated card file. The E-M5 III has the
@@ -35,8 +36,8 @@ Two kinds of number matter, and they are easy to mix up.
 ## From setting ids to properties
 
 A table maps menu setting ids to properties. On the E-M5 III it covers ids 0 to 1649, checked by 23 `cmp 1649` bounds
-checks. On the OM-5 it covers ids 0 to 1892.[^fw1] Setting ids differ between bodies (High Res is 771 on one and 772 on
-the other), so map via the property.[^fw1]
+checks. On the OM-5 it covers ids 0 to 1892.[^fw1] To compare bodies, follow the property.
+Property `0xf1a1` maps to setting 772 on the E-M5 III and 771 on the OM-5.[^fw1][^fw3]
 
 - The E-M5 III has 902 properties and the OM-5 956, with 890 shared. The first 760 ids are identical. After that they
     are shifted.[^fw1]
@@ -100,20 +101,25 @@ and none can grow in place.**[^fw2]
 
 ## How saved settings are stored
 
-The user settings live in store id `0x32`. Its registry lists 1028 properties, and its backup is 256 KB in two flash
-banks.[^fw1]
+On the E-M5 III running 1.7, [High Res Shot](#one-stock-row-end-to-end) occupies one byte in RAM.
+The menu calls it setting 772. Its property, `0xf1a1`, is one of 1,028 entries in the registry for store 50
+(`0x32`). At normal power-off the camera compares the settings image with the saved copy, so even a one-byte
+change can cause a save.[^fw3][^fw4]
 
-- A bank is valid if its header u16 equals the store id and its 16-bit sum is 0.
-- The newer bank wins, by the counter at +4.
-- Otherwise the whole store is reset.
+The live image occupies 256 KB at `0x623d1000`. A **bank** is a saved copy in flash. The
+[store set-up](maintenance.md#address-reference) lists two flash addresses for store 50, `0x40240000` and
+`0x40280000`. The [flash driver](../hardware/memory-and-storage.md#flash-stores-on-top) alternates between
+them on writes. Its cache at `0xa294e000` is in RAM.[^fw9]
 
-What that means for patches.[^fw1]
+At boot, a bank is valid if the first 16 bits of its header match the store id and its 16-bit sum is zero.
+For stores with two valid banks, the counter at +4 picks the newer one. Boot loads the whole valid bank it selects into
+the live image. If neither is valid, the whole store resets to defaults.[^fw1][^fw4][^fw9]
 
-- Values are packed in registry order **without ids**.
+- Values are packed in registry order **without ids**.[^fw1]
 - **Appending at the end and keeping the id is safe.** Range-check the new value, because the backup's tail isn't
-    cleared.
+    cleared.[^fw1]
 - Custom modes are saved by setting id (property 34260, slot × 3300 + bank × 1650 + id). Ids above 1649 are ignored,
-    and there are no free ids at or below 1649.
+    and there are no free ids at or below 1649.[^fw1]
 - Saved settings must not be lost.[^pol1]
 
 > [!WARNING]
@@ -128,7 +134,9 @@ See also: Settings kept in the camera.
 
 ### When saved settings are written
 
-A store object is 28 bytes.[^fw4]
+The save trace for store 50 followed the comparison against the cached copy at `0xa294e000` in RAM.[^fw4][^fw9]
+The [flash driver](../hardware/memory-and-storage.md#flash-stores-on-top) alternates between two banks when
+it writes changes. The 28-byte store object records which bank is in use.[^fw4][^fw9]
 
 | offset | field |
 |---|---|
@@ -141,15 +149,14 @@ A store object is 28 bytes.[^fw4]
 
 *Layout of a store object.*
 
-- Store 50 has one bank. Boot loads the **whole** bank into the live image.[^fw4]
-- The save function compares the whole image (from +8, size − 12 bytes) with the bank. It writes only if anything
-    differs, with the counter, the 16-bit sum, a cache write-back and the flash write. **Raw bytes in the unused tail
-    are saved too.**[^fw4]
+- The save function compares the live image with the cached copy (from +8, size − 12 bytes). It writes only
+    if anything differs, with the counter, the 16-bit sum, a cache write-back and the flash write.
+    **Raw bytes in the unused tail are saved too.**[^fw4]
 - Callers that save store 50 are the power-down path, a "Power ???" path, "acc flash write" (all stores) and the shell
     command "w". The power-down path saves store 50, then spins with interrupts masked until power is cut.[^fw4]
 - A battery pull loses changes since the last save.[^inf3]
 
-Other stores sit beside store 50.
+Store 50 also holds the camera’s damage history. The shutter count belongs to a separate store.[^fw9]
 
 - **Store 63 (`0x3f`)** is a separate 64 KB store, the "second store", with its own registry, live image and two
     flash banks. It holds the maintenance counters, shutter count R = `0x8344` among them. Packed values are aligned to
@@ -373,7 +380,7 @@ avoids it.[^fw10]
 - This is camera-proven on the E-P7. For us it is inferred.[^inf4]
 
 The E-M5 III has the same file API layout and message codes, with **ftell** on message `0x10007` and **fseek** on
-`0x10008`, and a caller classifier.[^fw10] It also has the same HLS_EVENT task: priority 54, stack 16360, task id at
+`0x10008`, and a caller classifier.[^fw10] Its HLS_EVENT task also has priority 54, a stack of 16360, the task id at
 mgr+172 and an appevent get.[^fw10]
 
 The half-press hook site matches too.[^fw5]
@@ -383,20 +390,16 @@ The half-press hook site matches too.[^fw5]
 - That is the same place as the E-P7's tracker call that caduceus hooks for its first-half-press card load.
 - Half-press is event `0x02000100`, which is also tested in a second function.
 
-Other findings from the same study follow.
+The matching hook site explains where the card load could run. The menu code differs between bodies.[^fw5][^fw11]
 
 - The E-M5 III has **no** E-P7-style settings facade vtable. The candidate is 85 "not implemented" tag stubs. There is
     also no 20-byte validator table in a scan of the settings area.[^fw10]
 - Allowed values probably live in per-setting class objects, such as the one for 1448.[^inf4]
-- The plan is CS0 to CS4: trace, card config loader, write-back, card names via kind-5 labels and settings
-    backup.[^inf4]
 - caduceus is not a reusable UI framework. It is 444 E-P7-only byte edits, about 43 KB of new bytes. Its ports are
     separate per-body repos that share only the look format and the Control Panel.[^fw11]
 - Most of its UI hangs off the Colour Profile wheel, which the E-M5 III lacks on screen.[^fw11]
 - About 12 KB of their code sits in dead EVF gamma tables, because the E-P7 has no EVF. On the E-M5 III those tables
     are live.[^inf5]
-- The verdict is to build our own feature hub (CS0 to CS3, plus M1 and M2) with their patterns. One half-press
-    dispatcher and one label-builder hook are shared by all consumers.[^inf5]
 - A lesson from their Lowest S/S row (MIN_SHUTTER m2 to m4, E-P7) applies to our first menu step. Adding a row for a
     hidden stock setting needs both the page's row-info records and the drawn row list. Their m2 patched only the
     records and got no row. A long inline value column overflows, so open the stock picker screen instead, as their m4
@@ -450,7 +453,8 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 |---|---|
 | store `0x32` (50) registry | `0x60098998` to `0x600bd004` |
 | High Res Shot entry in that registry | `0x600bcc48` |
-| store 50 pointer, live image, bank | `0xa2637870`, `0x623d1000`, `0xa294e000` |
+| store 50 pointer, live image in RAM, bank cache in RAM | `0xa2637870`, `0x623d1000`, `0xa294e000` |
+| store 50 flash banks | `0x40240000`, `0x40280000` ([store set-up](maintenance.md#address-reference))[^fw9] |
 | boot load of the bank | `0x6005aa15` → `0x6005ad45` |
 | save, flash write | `0x6005aaaf`, `0x6005a177` |
 | save callers: power-down, "Power ???", "acc flash write", shell "w" | `0x60128eb1`, `0x601fc9a7`, `0x60062e44`, `0x6005bad0` |
@@ -571,6 +575,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-16: our notes on the 2026-11-18 save trace called the cached copy at `0xa294e000` a bank. The 2026-11-25
+  driver map identifies that address as RAM and shows two flash banks for store 50.[^fw4][^fw9]
 - 2026-11-19: earlier notes read the page records one field off. They start with the key.
 - 2026-11-19: the E-M5 III half-press hook site matching caduceus's was first listed as open. The match was found.
 - 2026-11-21: the restriction table was first read as starting at `0x60477dbc`, about 280 20-byte records

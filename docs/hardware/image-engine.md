@@ -5,50 +5,54 @@
 
 *Last reviewed 2026-12-13.*
 
-The image engine can average sixteen full-size raw frames into one in about 143 ms.[^cam5] It is the part of the
-camera's system-on-chip (SoC) that runs small programs for heavy pixel work, such as merging the frames of focus
-stacking and High Res Shot, while the control CPUs beside it run the camera's main program. The engine never runs that program itself. A
-control CPU loads a small program for it, called a job, fills in a parameter record, submits it and waits for it to
-finish. This arrangement is common to every Olympus and OM System body from the E-M5 II on, and the differences between
-cameras are under [Jobs by camera](#jobs-by-camera).
+The image engine can average sixteen full-size raw frames into one in about 143 ms.[^cam5] We measured
+that on our E-M5 III using test firmware based on the stock 1.7 software. The program doing the averaging
+was the OM-5's [Live ND](../features/live-nd.md) merge, known to the firmware as job 11.[^cam5]
 
-Jobs are written in wide microcode words. Most of their instruction set has been decoded by atx, working on the
-E-M10 II, which uses the same format (the fenykl project, https://github.com/atx/fenykl, branch `feat-dsp`, with a
-write-up at https://m.atx.name/dsp.html). That decode is what lets us read the E-M5 III's own jobs and the OM-5's Live
-ND merge, which we ran on our camera. Where one of our earlier readings turned out wrong, this page gives the corrected
-one and [History](#history) lists the change.
+An ordinary photograph on the E-M5 III takes a different route. The [fixed image pipe](../firmware/still-develop.md#two-engines)
+develops the raw frame without running an image-engine job. In [focus stacking](#the-focus-stack-pipeline)
+the camera develops each frame and then uses the programmable engine to align the pictures and blend
+the sharp parts of each.[^fix3][^fw10][^inf7]
+
+The control CPUs run the camera's main program. The image engine on the [same chip](soc-overview.md)
+runs small programs called jobs. A CPU loads a job and fills in a record with the image dimensions and the
+locations of the input and output buffers. A [worker](#how-the-worker-drives-the-engine) starts the job
+and waits for the engine to signal that it's finished.[^fw5] We see this division of work across
+the Olympus and OM System bodies we've studied from the [E-M5 II onwards](#older-and-newer-bodies).[^fw2][^fw3][^fw9]
 
 ## Summary
 
-- A control CPU hands the engine small programs called jobs. The E-M5 III has jobs 0 to 10. The E-M1 III, OM-5 and
-  OM-5 II add the Live ND jobs 11 and 12, the HHHR jobs 14 to 17 and an unknown job 18.[^fw1]
-- Using test firmware, we can load a job, fill in its parameter record and run it on our E-M5 III, including the OM-5's
-  Live ND merge, job 11.[^cam1]
-- Most of the E-M5 III's own jobs are mapped. Jobs 0 to 10 are known, some firmly and some by inference. Job 4 already
-  aligns frames. No job averages them, so Live ND still needs the OM-5's job 11.[^fw4][^inf3]
-- The instruction set is largely decoded. atx's field model from the E-M10 II reads every program we have. It explains
-  all of our own engine tests, and it turns the Live ND merge job into readable code.
-- Job 11 is an exact average. It merges up to 32 inputs in the camera's packed 12-bit raw format. Over 1,700 test passes
-  never stalled the engine, and sixteen full-size frames merge in about 143 ms.[^cam2][^cam5]
-- Before a job runs, a check function reads its parameter record. If it refuses the record, the engine's worker task
-  stops for good. The camera then freezes the next time anything uses the engine, until the battery is pulled.[^cam1]
+The [E-M5 III's own jobs](#jobs) are numbered 0 to 10. Job 4 can already align frames, but we found no job
+that averages them. The [E-M1 III, OM-5 and OM-5 II](#jobs-by-camera) add jobs 11 and 12 for Live ND,
+14 to 17 for Handheld High Res Shot (HHHR) and job 18, used for single autofocus on the OM-5 II 1.1.[^fw1][^fw4][^inf3][^fw7]
+
+We gave the OM-5's job 11 our own [parameter record](#the-job-11-record-420-bytes).
+It averaged up to 32 packed 12-bit raw inputs. We ran over 1,700 [small-image tests](#job-11-on-the-camera)
+without stalling the engine.[^cam1][^cam2]
+
+The [record check](#safe-submission) runs before the engine starts. If it rejects a record, the worker
+stops for good. The camera freezes the next time it needs the engine, until the battery is pulled.[^cam1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-M1 II. [All cameras](../bodies/cameras.md).*
 
 ## Jobs
 
-The table is the short answer to "what does each E-M5 III job do". The sections below give the detail, the program
-sizes and the evidence.
+On the E-M5 III 1.7 the job number selects a program. We can often tell what it does from the code
+that calls it. Job 9 has just one caller. It measures black level and matches brightness for eight
+separate frames. That rules out our first reading of eight strips of one photograph. The frame count,
+shot kind 20 and pixel-shift names point to tripod High Res Shot.[^fix3]
+
+[Program addresses, sizes and callers](#what-each-job-does) · [Instruction format](#program-format) · [Address reference](#address-reference)
 
 | job | what it does | how sure |
 |---|---|---|
 | 0 | image processing for autofocus | likely |
-| 1 | unknown | |
+| 1 | unknown | two callers |
 | 2 | combines 2 or 3 raw frames, used by Live Composite | likely |
-| 3, 5, 6, 7 | steps of the in-camera focus-stack merge | strong |
+| 3, 5, 6, 7 | steps of the [in-camera focus-stack merge](#the-focus-stack-pipeline)[^inf2][^fw10] | strong |
 | 4 | aligns a frame to a reference using motion vectors | read in the code |
 | 8 | fast memory copy | read in the code |
-| 9 | combines the 8 frames of a tripod High Res Shot, not raw development[^fix3] | strong |
+| 9 | combines 8 frames, most likely for tripod High Res Shot[^fix3] | strong inference |
 | 10 | a fixed filter or resampler | read in the code |
 | 11 to 17 | empty placeholders | read in the code |
 
@@ -84,24 +88,34 @@ See also: [Frame pools and memory](../guides/frame-pools-and-memory.md).
 
 ## Jobs by camera
 
-Which jobs a body has decides what can be ported from it. The E-M1 III, OM-5 and OM-5 II have the same engine as the
-E-M5 III, with the same jobs 0 to 10 byte for byte, and add the Live ND and HHHR jobs on top. The OM-5 II's High Res
-jobs differ slightly from the OM-5's. The image-engine data shared by all jobs is identical on the E-M5 III, E-M1 III
-and OM-5, so anything that draws on it is already in the E-M5 III.
+A job number can appear in a table even when the camera has no program to do the work.
+The E-M5 III has [timeouts](#how-the-worker-drives-the-engine) for jobs 11 to 17, but each program is
+a [stub](#the-common-frame) that returns without processing a picture.[^fw5]
 
-| job | E-M5 III | E-M1 III 1.6 | OM-5 1.2 | OM-5 II | use |
+The four cameras below use the same generation of image engine. Jobs 0 to 10 match byte for byte.
+The data common to all jobs also matches on the E-M5 III, E-M1 III and OM-5. The OM-5 II's High Res
+programs differ slightly from the OM-5's.[^fw1]
+
+| job | E-M5 III 1.7 | E-M1 III 1.6 | OM-5 1.2 | OM-5 II 1.1 | use |
 |---|---|---|---|---|---|
-| 0-10 | yes | same | same | same | the camera's own jobs, see the next section |
+| 0-10 | yes | same | same | same | [E-M5 III jobs](#what-each-job-does) |
 | 11 | empty (`0x600` placeholder) | `0x4400` | same | same | **Live ND photo merge** (average of N raw frames) |
 | 12 | empty | `0xb600` | same | same | **Live ND live-view accumulator** (start, add, roll) |
-| 13 | empty | empty | empty | empty | placeholder everywhere |
+| 13 | empty | empty | empty | empty | stub in all four stock banks[^fw5] |
 | 14 | empty | `0x48000` | `0x41800` | `0x42a00` (changed) | HHHR compose into 4 planes |
 | 15 | empty | `0xe000` | `0xd600` | `0x9000` (changed) | HHHR hole fill |
 | 16 | empty | `0x29c00` | same | same | HHHR RGB |
 | 17 | empty | `0x7200` | `0x7600` | same | HHHR resize |
-| 18 | absent | `0x4400` | same | same | unknown (OM-5 setter `0x603292c0`) |
+| 18 | absent | `0x4400` | same | same | OM-5 II 1.1 focus task, one-shot S-AF on slot 0[^fw7]. Exact calculation unknown. OM-5 setter `0x603292c0` |
 
-*Job programs by body, with the program size in bytes. Read in each body's firmware file.*
+*Stock programs and sizes in bytes. “Same” refers to the column immediately to the left.[^fw1]*
+
+The E-M1X firmware points to two image engines. Jobs 0 to 10 on the first match those in the four
+cameras above.
+The second has a [separate bank](soc-overview.md#e-m1x-subject-detection-the-second-chips-job-bank-and-network)
+including a job for [subject detection](../features/subject-detection.md#e-m1x).[^fw-em1x]
+On our E-M5 III using XF2 test firmware, [that job ran alongside live view](../features/subject-detection-older-bodies.md#benchmark)
+on a single chip.[^cam-em1x]
 
 ### Older and newer bodies
 
@@ -121,19 +135,20 @@ and OM-5, so anything that draws on it is already in the E-M5 III.
   vocabulary.[^fw6]
 - **PEN-F** job 16 is byte-identical to our job 8 (hardware memcpy). Its job 7 is 88% the same as job 2 (Live
   Composite). Only words 1411-1589 differ. Its jobs 13, 15 and 17 match nothing in the newer bodies. So the PEN-F (2016)
-  to the OM-5 II (2023) share one microcode generation.[^fw3]
+  to the OM-5 II share one microcode generation.[^fw3]
 - **E-M5 (Mark I) 2.3** has no programs of this format in any block and no `0x9d200010` reference.[^fw3] See
   [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
-- **OM-1 and OM-1 II** have a new engine. **None** of their job programs match any of the above (compared by sha256 per
-  entry), so OM-1 jobs can't be used.[^fw3]
+- **OM-1 and OM-1 II** have a new engine. None of their programs match the earlier jobs by SHA-256
+  per entry.[^fw3] The instruction format also differs. These jobs use all 64 bytes of a code line,
+  where the E-M5 III uses the first 40. We can't use OM-1 jobs on the E-M5 III.[^fw-x]
 
 See also: [Camera comparison](../bodies/comparison.md).
 
 ## The E-M5 III's own jobs 0 to 10
 
-The E-M5 III's own jobs are the building blocks a port can use without bringing in donor code. Two findings stand
-out. The camera already aligns frames, and it has no job that averages them. [Reuse](#reuse) spells out what that
-means for ports.
+For a new multi-frame mode, it matters which steps the camera can [reuse](#reuse). Job 4 takes
+motion vectors from the motion detector and aligns one frame with another. The way the camera
+combines the aligned frames depends on the mode.[^fw4][^fw10]
 
 ### How the firmware runs them
 
@@ -151,7 +166,7 @@ means for ports.
 | job | RAM program | size | purpose |
 |---|---|---|---|
 | 0 | `0xa411f540` | `0x51400` | AF image processing (FCS_IP cluster, caller `0x606aff4c`)[^inf3] |
-| 1 | after job 0 | `0x5b200` | unknown (no setter, frame + rectangle, callers `0x602aaa89`, `0x6056281e`) |
+| 1 | after job 0 | `0x5b200` | unknown (frame + rectangle, callers `0x602aaa89`, `0x6056281e`) |
 | 2 | `0xa41cc140` | `0x19000` | full-sensor raw combine of 2-3 frames, used by **Live Composite** (`0x602a7745` → `0x602bf7b4` → `0x603720a9`).[^inf3] One 0/1 option (record word 10). Natively only 0 runs. The blend mode is inside the microcode. 0 is likely lighten.[^inf3] 1 is unknown, and proving it needs a camera run.[^fw4] |
 | 3 | `0xa41e5540` | `0x14400` | focus-stack weight maps. It writes one 8-bit plane per pyramid level, 4480 × 3360 down to 140 × 105, saying how much of the new frame to keep[^fw10][^inf7] |
 | 4 | `0xa41f9d40` | `0x11400` | **motion-compensated warp**. It aligns a 4736 × 3616 YC frame into 4480 × 3360 planar, using a 22 × 16 motion-vector field (buffer `0x36016` from `MDET_CALC_FLAME_VECTOR` `0x605de1f5`, caller `0x60381776`).[^fw4] It is the alignment step of in-camera focus stacking (shot kind 19). Its output is three 8-bit planes (format `0x307`).[^fw10] |
@@ -159,7 +174,7 @@ means for ports.
 | 6 | `0xa4217540` | `0x4800` | focus-stack blend of one pyramid level, a + (b − a) · c / 128 per pixel with c from the weight map[^fw10] |
 | 7 | `0xa421c540` | `0xe800` | focus-stack pyramid rebuild, coarsest level first. The final pass writes the result into the reference frame's buffer[^fw10][^inf7] |
 | 8 | `0xa422b540` | `0x1600` | **hardware memcpy** (`CAvpiPcomMemToMemHwcpy`, `0x603f43b8`). 128 KB chunks, waits on flag `0x60041200`. Window `0x00` source, `0x04` destination, `0x08` length[^fw4] |
-| 9 | `0xa422d140` | `0x38000` | **High Res Shot compose of 8 frames**, not raw development. Its only caller (`0x6038799e`, step `0x60386ee9`, multi-frame type 6) loops over 8 frames, averages each frame's black level and matches their brightness. Normal photos run no image-engine job: they are developed by the image pipe (still develop)[^fix3] |
+| 9 | `0xa422d140` | `0x38000` | **Eight-frame merge**, most likely tripod High Res Shot. Its only caller (`0x6038799e`, step `0x60386ee9`, multi-frame type 6) loops over 8 frames, averages each frame's black level and matches their brightness. The [image pipe](../firmware/still-develop.md#two-engines) develops a normal photo without an image-engine job.[^fix3] |
 | 10 | `0xa4265540` | `0x11c00` | fixed-coefficient filter or resampler, **not a gain map**. Record: input `0x10`, output `0x14`, mode class `0x18` (from caller record +40). The setter `0x60319cfd` copies static tables from `0x604e22dc`.. by mode: 3-tap weights summing to 1024 (614/205/205, 410/614/...), a monotonic index ramp (0,1,3,4,6,8,...), and 102 phase weights in steps of 71 = 853/12. It has no per-pixel or per-row gain input, so it can't give a smooth GND. Still task `0x6056175a`, caller `0x60561eb2`[^fw4][^inf3] |
 
 *Jobs 0 to 10 on the E-M5 III. RAM program is the load address. Size is in bytes.*
@@ -186,8 +201,13 @@ merge through the IPCR command path.[^fw4]
 
 ## Program format
 
-A job program is a list of wide instructions, each 320 bits long. Each instruction controls many parts of the engine
-at once, rather than doing one small step. This style is called horizontal microcode.
+The E-M5 III uses the same 320-bit instruction format as the E-M10 II. Working on the E-M10 II,
+atx decoded most of the instruction set in [fenykl](https://github.com/atx/fenykl) (branch `feat-dsp`).
+The [write-up](https://m.atx.name/dsp.html) explains how to read the fields. That model lets us read
+every job we examined in this format, including the OM-5's Live ND merge. It explains all five rounds of
+[camera tests](#job-11-on-the-camera). [History](#history) records the corrections.[^fix1]
+
+A single instruction controls several parts of the engine in parallel. This is called horizontal microcode.
 
 Each instruction drives a small scalar processor and four vector units at once. Each vector unit works on 32 pixels of
 16 bits in one step. One adds and compares, one shifts, one multiplies and one moves data between pixels. An
@@ -212,7 +232,8 @@ E-M1 III 1.6 and PEN-F 3.1 byte for byte. Readings that atx's decoded model corr
 
 ### The common frame
 
-- Every program starts with the same 10-11 words. The `0x600` "empty" program (E-M5 jobs 11-17, and job 13 everywhere)
+- Programs in this format start with the same 10-11 words. The `0x600` "empty" program
+  (E-M5 III jobs 11-17 and job 13 in all four [stock banks](#jobs-by-camera))
   is that start sequence plus an end. It is a stub that does nothing.[^fw5]
 - **Every E-M5 III and OM-5 program has the same frame**[^fix1]. Word 0 calls the job routine at word
   10. The routine's last real word is a return. The halt is word 5, where the call returns. Our own lister checked this
@@ -249,6 +270,7 @@ The op field is bits 313-319 (7 bits).[^fw5]
   Word 2845 of OM-5 job 14 targets 2844, a loop.
 - In OM-5's programs, 1,013 words have bits 315-319 = 0 and bit 229 = 0, and 1,012 of them have a target inside their
   own program. 159 of the 231 branches confirmed by diffs have this form. Most of the rest have bits 315-319 = 2.[^inf4]
+
 ### Immediates
 
 - Apart from branch targets, the commonest change between versions of the same job is in bits 0-14 alone. Examples are
@@ -271,22 +293,30 @@ The op field is bits 313-319 (7 bits).[^fw5]
 
 ## Job 11 on the camera
 
-To learn what the fields do, we ran the OM-5's job 11 on the E-M5 III on small test images, changing one part of one
-instruction at a time. We ran it in five rounds of tests, at 80 × 64 pixels. The test inputs were gradients and constants,
-such as A = 256 + 32x and B = 1280. Each round changed the program or the record, ran the job and compared the output.
-The first four rounds came to more than 1,600 runs. Over 1,700 passes ran in all.[^cam2]
+To see which instructions average the pixels, we ran the OM-5's job 11 on our E-M5 III with small
+80 × 64 test images. In round 1 we used a gradient for input A (256 + 32x) and a constant for B (1280).
+In rounds 2 to 4 we kept A and gave B a different slope (1024 + 16x). We could then compare each
+output pixel we sampled with the expected average as we varied the program and its parameter record.
+We made more than 1,600 runs in the first four rounds and over 1,700 in all five.[^cam2]
 
 ### Robustness
 
-- **No change stalled or crashed the engine.** All 382 passes of round 1 (one lane of one main-loop word made idle),
-  all 474 of round 2 (single flipped bits), all 746 of round 3 (every value of 84 fields) and all 73 of round 4
-  (record only, black level 0-512 per input, clip 1000-4095) ended cleanly.[^cam2]
-- A run at this size takes 10-11 ms whatever the change, so the time is fixed overhead.[^cam2]
+No change stalled or crashed the engine. All four rounds below finished cleanly. Each run at this size
+took 10–11 ms, mostly fixed overhead.[^cam2]
+
+- Round 1 had 382 passes. Passes 0 and 1 established the baseline. In each of the other 380 we made
+  part of one main-loop instruction idle.[^cam2]
+- Round 2 had 474 passes, two baselines and 472 single-bit changes.[^cam2]
+- Round 3 tried every value of 84 fields in 746 passes.[^cam2]
+- In round 4 we varied black levels (0–512 per input) and clip values (1000–4095) across 73 passes.
+  We tested both the stock program and changes to individual instructions in words 198 and 211.[^cam2]
 
 ### The merge rule
 
 - With two inputs the output is exactly (A + B) / 2, black level included.[^cam2]
-- The full rule fits every printed value: out = OB + round_half_even(Σ(in − OB) × ceil(2^19/N) / 2^19).[^cam3]
+- For N inputs with the same black level OB, this model fits every printed value in the 36 passes
+  of round 5.[^cam3]
+  `out = OB + round_half_even(Σ(in − OB) × ceil(2^19/N) / 2^19)`
 - Job 11 merges **up to 32 inputs** unchanged. 3 and 15 inputs only fit rounding to nearest.[^cam2]
 - The small test runs took about 10 ms whatever N, the rows or the width, so that time is fixed overhead.[^cam2] Full-size
   merges take longer as N grows. Two frames took 32.5 ms, eight about 87 ms and sixteen about 143 ms.[^cam5]
@@ -309,13 +339,17 @@ See also: [Live ND](../features/live-nd.md).
 
 ### What single words do
 
-Rounds 1 to 3 changed single words of the main loop and recorded the effect. The words "destination", "source" and
-"gain" in our first notes were guesses. Under the decoded model each is a write-port register number or an operand
-of a vector unit. The camera results below stand.[^cam3]
+In the first three rounds we changed individual instruction words in the main loop. We called two
+groups of bits “lane A” and “lane B”. These labels identify the changes we tried, separately from
+the test pictures A and B. The [decoded instruction](#program-format) has four vector units working
+across 32 lanes. Fields we called “destination”, “source” and “gain” select write registers or vector
+operands.[^fix1][^cam3]
 
-- 95 of the 382 lane changes altered the output (49 in lane A, 46 in lane B). 285 did nothing visible. Most effects hit
-  only the start or only the end of a line. The start and end words repeat at a fixed offset (116-122 ↔ 129-135,
-  155-161 ↔ 172-178), so the main loop holds one copy of a block per line segment.
+Of the 380 changes in round 1, 95 altered the output (49 labelled A and 46 labelled B) and 285 had
+no visible effect. Most of the 95 affected only the start or only the end of a line. The corresponding words
+repeat at fixed offsets (116–122 ↔ 129–135, 155–161 ↔ 172–178), suggesting a copy of the same block
+for each line segment.[^cam3]
+
 - Word groups:
     - input B fetch or add (w151, w155, w130, w172, w173, w213, w228). Changing them gives (A + 256) / 2.
     - black-level add-back (w194). Changing it removes 256.
@@ -352,9 +386,10 @@ of a vector unit. The camera results below stand.[^cam3]
 
 ## The parameter window at 0x9d000000
 
-The address range from `0x9d000000` is how the CPU hands parameters to a job. It is a **parameter window** into the
-engine's local memory, not separate hardware. Each job has a setter function in a per-job table, indexed by job
-number. A setter writes the job's parameter words and writes the job's program address to `0x9d200010`.[^fw5]
+The CPU hands parameters to a job through the address range starting at `0x9d000000`. It is a **parameter window** into the
+engine's local memory, not separate hardware. The job number indexes a table of setter functions.
+For slot 0 the setter writes the job's parameter words and puts the program address at
+`0x9d200010`.[^fw5]
 
 - On the E-M5 III, job 8 uses `0x00`-08, job 10 uses `0x10`-18 and job 7 uses `0xac`-c0. The range `0x1c`-0x54 is unused.[^fw5]
 - The OM-5's job 12 setter writes 15 words at `0x1c`-0x54. They include **65536/N and log2(N)** from field +36, where N
@@ -465,7 +500,7 @@ Read in the E-M5 III's engine worker. Per engine slot s (0 or 1, the low nibble 
     4. Call the job's setter. It fills the window and sets `E+0x200010` to the program address.
     5. `E+0x200004 = 0`, `E+0x200000 |= 0x400 | 8 | 2`, `E+0x80000c = 1`.
     6. **`E+0x800004 = 1` starts the program.**
-- **Status** is `E+0x200000` bit 5.[^fw5] The driver reads it with `mov (0x200000,a0),d2` then `btst 32,d2` at `0x6032dcf1` (OM-5 II 1.1), which was the native evidence for our slot-1 busy test.[^fw8] Reading it from our own code is not safe: on 2026-12-09 a raw read of `0x9e200000` raised an address error (ADDEC) at half-press and at the EVF / rear-screen switch, when the window is not decoded. The driver reads it only inside its worker. Our runner now learns completion from its own callback only.[^cam-addec]
+- **Status** is `E+0x200000` bit 5.[^fw5] The driver reads it with `mov (0x200000,a0),d2` then `btst 32,d2` at `0x6032dcf1` (OM-5 II 1.1), which was the native evidence for our slot-1 busy test.[^fw8] Reading it from our own code is unsafe. A raw read of `0x9e200000` raised an address error (ADDEC) at half-press and at the EVF / rear-screen switch, when the window is not decoded. The driver reads it only inside its worker. Our runner now learns completion from its own callback only.[^cam-addec]
 - **Stop:** `E+0x800040 = 0`, `E+0x800000 = 1`, interrupt clear `0x988001c4 = 1 << (21 + s)`.[^fw5]
 - **Reset:** `E+0x800004 = 0`, `E+0x800000 = 2`, then wait for `E+0x800008` bit 2.[^fw5]
 - **Completion.** The worker waits on the slot's event flag, which the slot's interrupt (bit 21+s) sets. A wait result
@@ -591,12 +626,15 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
+[^fw-x]: Read in the OM-1 1.9 and OM-1 II 1.3 job banks, 2026-11-24.
+[^fw-em1x]: Read in the E-M1X 2.4 firmware, 2026-11-24. See [Chip overview](soc-overview.md#e-m1-ii-and-e-m1x-the-same-chip-one-or-two-of-them).
+[^cam-em1x]: Measured on our E-M5 III using XF2 test firmware, 2026-11-24.
 [^cam1]: Seen on our E-M5 III.
 [^inf1]: Inferred, not tested directly.
 [^fw2]: Hashes read in the firmware. The generation is inferred, 2026-11-21.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^fw4]: Read in the firmware, 2026-11-06.
-[^inf2]: Inferred from strong evidence, 2026-11-06.
+[^inf2]: Focus-stack job order inferred from strong evidence, 2026-11-06.
 [^inf3]: Inferred, not tested directly, 2026-11-06.
 [^fw5]: Read in the firmware, 2026-11-19.
 [^fw6]: Read in the firmware, 2026-11-21. Bank 5 at base 0x43160000 in the E-M5 II file, field histogram over all words.
@@ -621,6 +659,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-16: we described all 382 passes in the first job 11 test as changes. Two were baseline passes,
+  leaving 380 changes.[^cam2]
 - 2026-12-11: the opening said the engine develops raw frames and resizes pictures. Normal photos are developed by
   the separate image pipe ([Still develop](../firmware/still-develop.md)), so the opening now names frame merging.
 - 2026-11-30: we left open whether the engine's two slots can run at the same time. A camera run showed that they
@@ -629,7 +669,7 @@ work, and amber for a correction.
   only. Full-size merges take longer as N grows. Corrected 2026-12-06.[^cam5]
 - 2026-11-06: we read job 9 as raw development in 8 strips and job 5 as the still resize. Job 9's only caller is the
   8-frame High Res Shot step, and job 5's is a focus-stack step. A normal photo uses no image-engine job. Corrected
-  2026-11-30 in still develop.
+  2026-11-30 in [still develop](../firmware/still-develop.md).
 - 2026-11-19: we read the words at `0x99200264`, `0x99300264` and `0x99b00264` as memory-port selects and packet +69
   as a global mode byte. They are interrupt-controller words for lines 153 and 154, and +69 is the submitting core.
   We also stated that `0x9e000000` is slot 1 of the same engine. That is open. Corrected 2026-11-30.

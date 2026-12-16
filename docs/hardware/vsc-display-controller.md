@@ -12,7 +12,7 @@ the big picture start with [Graphics pipeline](graphics-pipeline.md). For the on
 live-view frame pointer see [Display and OSD](display.md).
 
 Everything you see on the rear screen or in the viewfinder passes through this one block last. That makes it the place
-for "view assists" that change only what you see, never the photo. Examples are a red night view, zebra stripes on
+for "view assists" that change only what you see, never the photo. Examples are a red night view, warnings on
 bright areas, an RGB clipping view and peaking colours.
 
 Most of the page is read from the code. The sources are the stock block0 disassembly, with every VSC register access
@@ -32,11 +32,15 @@ addresses are in the [Address reference](#address-reference).
 - The registers named ROT1-4 are a colour block, saturation gains for the Vivid and Natural display colour mode, not
   picture rotation. The highlight and shadow unit is also the zebra unit, with two thresholds, two colours, a window and
   a blink rate. COLMAT (the 3 × 3 colour matrix) is never written by stock code.[^fw1][^fix2]
-- A red night view takes two zeroed gamma tables and one GAM1 write on the EVF. Zebras and their colours are set by
-  `set_hi_sh`. Peaking colours are four fixed YCbCr words. Mirror and desqueeze have no obvious register yet. See [View
-  assists](#view-assists).[^inf2]
-- Two view assists work on the camera. A red night view and an RGB clipping view run as card mods. Zebras need more
-  work, because the camera keeps rewriting the registers involved.[^cam1]
+- On our E-M5 III, the red night view and RGB clipping card mods changed the colours of the menus along with the
+  picture. The red view worked on both the rear screen and the EVF. The [gamma](#gamma) curves apply to the
+  combined picture.[^cam1]
+- The camera keeps rewriting the highlight and shadow registers. Our mod hooked the driver and showed solid red
+  highlights and blue shadows in [mode 1](#highlight-and-shadow-zebra). We haven't seen stripes.[^cam1]
+- [Peaking](#peaking) uses four fixed YCbCr colours.[^fw1] A live-view request with peaking enabled sets
+  the threshold and colour. Switching it off leaves the threshold alone.[^fw6]
+- Mirror and desqueeze have no obvious register yet.
+  See [View assists](#view-assists).[^inf2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and TG-7. Mostly the same on the E-PL7. Not on the E-P5. The E-PL7 has no panel serial engine and a single display channel with no TFT or EVF selector. [All cameras](../bodies/cameras.md).*
 
@@ -51,7 +55,7 @@ and channel 1 is HDMI. A selector function picks the channel.[^fw1]
 | `+0x400` to `+0x7e8` | latched copies `*_VL` (`+0x400` of the live register), read-only, take effect at the frame boundary | names[^fw1], behaviour[^emu1] |
 | `+0x800` to `+0x1fff` | OSD palettes. Plane q at `+0x800 + 0x800 × q`, 128 words, second bank `+0x200` (bit 4 of OSD14/16/18) | writer[^fw1], layout[^emu1] |
 | `+0x2000` to `+0x2bff` | **gamma tables**: 3 components × 2 banks × 128 words (see [Gamma](#gamma)) | `gamma_data_set`, dump `GMA_TBL.bin`[^fw1] |
-| `+0x2c00` on | histogram bins (64, 128 or 256) | `hist_get_calc_result`[^fw1] |
+| `+0x2c00` on | histogram counts, two per 32-bit word | `hist_get_calc_result`[^fw5] |
 | `+0x2e00` on | external-OSD copy data | `extosd_cpdata_set`[^fw1] |
 | `+0x3200` to `+0x323c` of channel 0 | panel **serial engine** (start = `+0x3214` bit 0, done = INTST1 bit 15), command words at `+0x3800` | serial functions[^fw1], role[^emu1] (`vsc.mjs` SERIAL_START) |
 | separate block | OSD draw engine | [graphics pipeline](graphics-pipeline.md) |
@@ -83,7 +87,7 @@ fields we could read.
 | output | TVTFT1-17, DENC, TFTOUT1-4, HDMI1-2, DAC, SYNC1-12, SYNCV1-2, VSRST1-2, VMASK1, CLKPATHSEL, DATAPATHSEL1-3, CYCLE1 | panel and HDMI timing and routing | output_init, sync_init |
 | filter | LPF1-6 `+0x268` to `+0x27c` | low-pass filters (output init only)[^inf1] | output_init |
 | **gamma** | GAM1 `+0x204`, GAM2 `+0x208`, tables `+0x2000` | per-component LUTs, double-buffered | gamma_select, gamma_read_switch, gamma_data_set |
-| **histogram** | HIST1-3 `+0x244` to `+0x24c`, bins `+0x2c00` | Y/R/G/B histogram of the shown image | hist_* |
+| **histogram** | HIST1-3 `+0x244` to `+0x24c`, bins `+0x2c00` | one channel per measurement (Y, R, G or B) | hist_* |
 | **hi/sh, zebra** | HILIGHT1-4 `+0x250` to `+0x25c`, AREA28-30, BC3 `+0x350` | highlight and shadow warning = zebra | set_hi_sh, exec_hi_sh, set_hi_sh_blink |
 | **colour** | ROT1-4 `+0x288` to `+0x294` | saturation gains (display colour mode)[^inf1] | set_rot |
 | **chroma** | CRM1-7 `+0x298` to `+0x2b0` | chroma conversion, set once at init[^inf1] | set_chroma |
@@ -137,7 +141,8 @@ could read them.
   panel. The EVF set holds the **EVF colour temperature** steps. Ids 4-6 cut c1 and most of all c2 (warm: c2 ends at
   180, 210, 235). Id 7 is neutral. Ids 8-10 cut c0 most (cool: c0 ends at 240, 225, 210).[^fw1] So **c0 = R, c1 = G,
   c2 = B** is the natural reading, which also makes the block an RGB gamma after the YCbCr → RGB step.[^inf1] The camera
-  later confirmed c0 = R (see [Camera results](#camera-results)).
+  confirmed c0 = R. Even though the stock TFT tables leave the colours unchanged, our red curve affected the
+  [rear screen and its menus](#camera-results).[^cam1]
 - The firmware rewrites gamma only on a DISP gamma request (device change, EVF colour temperature), not per frame. There
   is a single caller chain.[^fw1]
 - **Bank choice.** The writer picks the hidden bank **from the GAM1 register itself**, not from a RAM copy.
@@ -151,37 +156,41 @@ could read them.
 
 ### Histogram
 
-- The element (Y, R, G or B) is HIST2 bits 24-25 (`hist_targetelement_set`). HIST1 = run and enable
-  (`hist_calc_enable`). The window is AREA19-21. The bins are at `+0x2c00`, and `hist_get_calc_result` reads HIST3_VL
-  first.[^fw3]
-- `hist_prm_set` always sets HIST2 bit 20, sets bit 12 when the device is not active, and takes the low bits from the
-  bin count (64 → 0, 128 → 1 or 2). The compare chain is not fully decoded.[^fw3] More in
-  [Display and OSD](display.md).
+On the E-M5 III 1.7, `hist_targetelement_set` writes 0, 1, 2 or 3 for Y, R, G or B in HIST2 bits 24–25
+(`+0x248`). AREA19–21 set the window. `hist_calc_enable` controls the run and enable bits in HIST1.[^fw3]
 
-**How live view uses it, and where RGB lives.**[^fw3]
+- **Bin count.** The driver clamps the request at `0x62105aa0` to 32–128. The lower-level `hist_prm_set` writes
+  1 for 64, 2 for 128 and 3 for 256 in HIST2 bits 0–1. All other inputs, including 32, select 0. This fallback
+  leaves hardware support for intermediate counts open. The routine always sets bit 20 and sets bit 12 when
+  the device is inactive.[^fw5]
+- **Readback.** Starting at `+0x2c00`, `hist_get_calc_result` reads half the supplied count, rounded down, in
+  32-bit words. It takes two 16-bit counts per word, low half first, caps each at the value in bits 16–31 of
+  `+0x64c` and stores each in a separate 32-bit slot. It returns the number of counts copied. A request for
+  32 therefore takes 16 word reads from the result area.[^fw5]
 
-- **Driver request.** It is 6 words: `+4` Y main, `+8` Y sub-area, `+0xc` R, `+0x10` G, `+0x14` B buffer, `+0x18`
-  event. A driver mode byte selects the behaviour.
-    - **Mode 1** = continuous Y on main and sub area (element 1, then "element 5" = sub buffer).
-    - **Mode 3** = one-shot. The first non-zero slot of `+4`, `+0xc`, `+0x10` and `+0x14` → element 1, 2, 3 or 4
-      (= Y, R, G, B, confirmed by the slot order).
-- **App layer.** `CapHis_Histogram` does the calculation. Its facade `CapHis_HistogramFacade` has slot 17 start, slot 18
+**[Live view and picture review](../features/histogram.md#channels).**[^fw3]
+
+- **Driver request.** Five buffer addresses start at `+4` (main Y), `+8` (sub-area Y), `+0xc` (R), `+0x10` (G)
+  and `+0x14` (B). The event follows at `+0x18`.[^fw5]
+    - **Mode 1** alternates between the two Y areas. Driver state 5 selects the sub-area buffer.
+    - **Mode 3** takes one measurement using the first non-zero main address in Y, R, G, B order.
+- **App layer.** `CapHis_Histogram` schedules the measurements. Its facade `CapHis_HistogramFacade` has slot 17 start, slot 18
   stop and slot 14 = setParam(calcMode, Y, R, G, B enable flags, ...). A global holds the calc mode.
     - **`0x11` = live view "through".** One continuous request with all five buffers (Y, Ysub, R, G, B, `0x400` bytes
       each), which runs only Y main and sub.
     - **`0x20` = Rec View.** Four one-shots Y → R → G → B, stopping between them.
     - Four enable flags (Y, R, G, B) sit next to the calc mode.
-- **Plumbing.** `CmpSqp_SequencePartsBase::startThroughHistogram` already passes per-channel R, G and B flags into
-  setParam with calcMode `0x11`. `getHistogramData` returns all four channels (`0x404` bytes each: valid flag, main
-  bins, sub bins) when the flags are set. So RGB is plumbed end to end. Only the through mode never measures it.
-- **Drawing.** `guiDrawHistogram::draw_shooting` and `draw_play_detail` call `draw_Histogram_Parts` per channel, with a
-  colour index set through a helper.
-- **An RGB live-view histogram.** The unit must be time-shared (stop through, three one-shots R, G and B, restart
-  through), like Rec View does. All of this is app code inside the loader patch range, so it can be a card mod.[^inf2]
+- **Channel flags.** `CmpSqp_SequencePartsBase::startThroughHistogram` passes R, G and B flags to setParam with
+  calcMode `0x11`. `getHistogramData` can return all four channels (`0x404` bytes each for a valid flag and main
+  and sub counts). Stock live view fills only the two Y buffers.[^fw3]
+- **Drawing.** `guiDrawHistogram::draw_shooting` calls `draw_Histogram_Parts` twice with different data offsets.
+  `draw_play_detail` uses the same helper. A separate routine sets the colour index.[^fw3][^fw5]
+- **Live RGB experiment.** We inferred that a card mod could pause continuous Y measurement, take three single
+  measurements for R, G and B, then resume Y.[^inf2]
 - **Driving it without CapHis.** The histogram API start (a0 = {Y, Ysub, R, G, B, device}) and stop (d0 = device from a
   helper called with 1, 1) send DISP COM commands 14 and 15. 13 = set and 16 = calc end. The dispatcher table is indexed
   by cmd − 2. The driver state holds the mode, the element, the buffer (cleared when a one-shot ends), the sub buffer
-  and an event divider and counter.[^fw1][^emu2] Details: Live RGB histogram.
+  and an event divider and counter.[^fw1][^emu2] See the [live RGB experiment](../features/histogram.md#live-rgb-histogram).
 
 > [!WARNING]
 > The stock Rec View histogram pass waits for its end event with no time-out (message 443). Calling it from a mod task
@@ -212,7 +221,7 @@ pointers (a1 highlight, d1 shadow).[^fw1] The record holds:
 
 *Highlight and shadow registers as `set_hi_sh` fills them.[^fw1] Window values from om-emu.[^emu2]*
 
-- **Two-level zebras in hardware.** One threshold marks highlights and the other shadows, each with its own colour, in
+- **Two warning levels.** One threshold marks highlights and the other shadows, each with its own colour, in
   a window, optionally blinking.[^fw1] The OM-1's newer VSC uses the same HILIGHT1 bits `0x330` for its zebra. It adds
   ZEBRA1_1 to 7 and ZEBRA2_1 to 7 pattern registers (zebra record {onoff, 200, 100}).[^emu1]
 - **Colours are YCbCr** (Cr << 16 | Cb << 8 | Y). The DISP hi/sh request converts the GUI's RGB colours with BT.601
@@ -237,6 +246,17 @@ pointers (a1 highlight, d1 shadow).[^fw1] The record holds:
 
 ### Peaking
 
+On the E-M5 III 1.7, `display_update_through_image` checks the word at byte offset `+0x48` in the live-view
+request. The two calls to `exe_peaking` handle different cases.[^fw6]
+
+- **1** requests peaking. The driver calls `set_peaking_thresh`, updates the edge settings and calls
+  `exe_peaking` with peaking enabled. A later request with this value can overwrite a custom threshold.
+- **0** switches peaking off if it was on. The driver calls `exe_peaking` with peaking disabled and skips
+  `set_peaking_thresh`. If peaking was already off, it skips both calls.
+
+In either call, `exe_peaking` sets the palette through `set_peak_color_palette` before calling `set_peak_area`.
+A mod can hook the palette setter to apply a custom colour whenever the driver writes it.[^fw6]
+
 - **Window and enable.** `set_peak_area`/`set_peak_ctrl` copies the chosen IMG plane's area into AREA25-27 (`+0x314` to
   `+0x31c`) and writes PEAK1 (`+0x32c`) bit 0 = on.[^fw1]
 - **Colour.** `set_peak_color_palette` writes the same word to PEAK4 and PEAK5 (`+0x340`/`+0x344`), as
@@ -248,11 +268,7 @@ pointers (a1 highlight, d1 shadow).[^fw1] The record holds:
   `0xfefafa24`, `0xfeff`, ...). Then PEAK10 = 154, PEAK11 = `0x7ed1002c` and PEAK12-14 = `0x86ff0086`.[^fw1] A 3 × 3
   kernel is the likely reading.[^inf1]
 - **Threshold.** `set_peaking_thresh` writes PEAK2 = t & `0xfffff` and PEAK3 = t ^ `0x1fffff`, with t from a table by
-  peaking level (low, standard, high) and magnification. It runs from `display_update_through_image`, so the firmware
-  **re-writes the threshold every live-view update**. Our own value would be overwritten.[^fw1]
-- **Colour too.** `exe_peaking` (which calls `set_peak_color_palette` and `set_peak_area`) is also called from
-  `display_update_through_image`, at two sites. So PEAK4/5 are probably rewritten per update as well. A custom peaking
-  colour needs a hook at `set_peak_color_palette`, not a polling task.[^fw1]
+  peaking level (low, standard, high) and magnification.[^fw1]
 - Console: `disp pkg` (`tl <level>`, `on`, `off`) and `disp dl ep` (debug level).[^fw1]
 
 ### Colour, chroma and colour matrix
@@ -335,8 +351,8 @@ one. The emulator we use stores the registers but does not draw most of the pict
 
 ## View assists
 
-A view assist changes only what you see. Most of them come down to a few registers, but the camera rewrites some of
-those registers all the time, which decides whether a simple card mod is enough or a hook is needed.
+A view assist changes only what you see. Whether a single write from a card mod will last depends on when
+the camera next sets the same registers. For peaking, a later request can replace the colour a mod chose.[^fw6]
 
 <p class="shots">
 <a href="../images/view-assist-red-night.webp"><img src="../images/view-assist-red-night.webp" alt="The red night view on the shooting screen" width="360"></a>
@@ -345,15 +361,15 @@ those registers all the time, which decides whether a simple card mod is enough 
 
 *Left, the red night view. Right, the RGB clipping view, where only the brightest parts of the sky stay at full strength. The emulator does not apply gamma, so each mod's own curves were applied to the frame afterwards. Emulator screenshots.*
 
-| assist | registers | how | open |
+| assist | registers | how | results and limits |
 |---|---|---|---|
-| red night view (EVF) | gamma c1, c2 (`+0x2400`/`+0x2800` banks), GAM1 | write zeros to the G and B tables in the hidden bank and identity to R, then flip GAM1. It stays until the next gamma request. | **works on the camera** on both screens as a card mod. c0 = R, and gamma applies on the rear screen too. It tints menus too. |
-| red night view (any screen) | COLMAT | Y-only matrix into R | reset value, whether COLMAT is active at all |
-| two-level zebras | HILIGHT1-4, AREA28-30, BC3 | `set_hi_sh` with chosen thresholds and colours, then `exec_hi_sh` | stripes or flat fill (colours are YCbCr). The camera rewrites these all the time, so zebras need a hook at `set_hi_sh`/`exec_hi_sh`. |
+| red night view (TFT and EVF) | gamma c1, c2 (`+0x2400`/`+0x2800` banks), GAM1 | write zeros to the G and B tables in the hidden bank and identity to R, then flip GAM1 with one write. It stays until the next gamma request. | The card mod turned both screens red, menus included. This confirms c0 = R.[^cam1] |
+| red night view (proposed for any screen) | COLMAT | Y-only matrix into R | reset value, whether COLMAT is active at all |
+| two-level zebras | HILIGHT1-4, AREA28-30, BC3 | `set_hi_sh` with chosen thresholds and colours, then `exec_hi_sh` | [Mode 1](#highlight-and-shadow-zebra) gave a flat YCbCr fill with hooks at both calls. The camera keeps rewriting the registers.[^cam1] |
 | RGB clipping view | gamma (3 LUTs) | each channel dimmed to 50%, values ≥ 250 at full | **works on the camera** as a card mod. It tints menus too. |
-| peaking colours | PEAK4/5 | any YCbCr word instead of the four stock ones | threshold and probably colour rewritten each update, so it needs a hook at `set_peak_color_palette` |
+| peaking colours | PEAK4/5 | any YCbCr word instead of the four stock ones | [Requests with peaking enabled and transitions to off](#peaking) both write the palette. Hook `set_peak_color_palette` for a custom colour.[^fw6] |
 | false colour | gamma (3 LUTs) or COLMAT | stepped LUTs per channel give a crude false colour on luminance only if the matrix can feed Y to all three | needs COLMAT |
-| mirror, desqueeze | RSZ, AREA, DMA stride | desqueeze = IMG1 horizontal scale (RSZ1-5). Mirror has no known register (the swivel command talks to the panel). | RSZ field layout for IMG1 |
+| mirror, desqueeze | RSZ, AREA, DMA stride | proposed desqueeze via IMG1 horizontal scale (RSZ1-5). Mirror has no known register (the swivel command talks to the panel). | RSZ field layout for IMG1 |
 | brightness boost | gamma, BG1 | curve | none |
 
 *Which registers each view assist needs. Inferred from the register map,[^inf2] with the camera results below.*
@@ -385,7 +401,8 @@ E-M5 III. They showed the following.[^cam1]
 
 ## Proposed camera tests
 
-None of these has been run. Each is read-only or undoes itself at power-off.
+These checks are separate from the card mod tests above and remain untried. Changes should clear at power-off.
+Even a register read may have [side effects](#console-commands).
 
 1. **VSC read in live view** (read-only). Over the Wi-Fi shell, run `disp vsc r` on the TFT, then on the EVF, then with
    peaking on, the hi/sh warning on, and the EVF colour temperature at −3 and +3. This answers the COLMAT reset value,
@@ -394,7 +411,7 @@ None of these has been run. Each is read-only or undoes itself at power-off.
    firmware. The risk is that the read touches INTST1, INTST2 and SRAM (see [Console commands](#console-commands)).
 2. **Peaking colour and kernel check** (writes, undone by `disp pkg off` or power-off). Run `disp pkg on` / `tl N` and
    watch what changes.
-3. **Hi/sh as zebra.** In the stock menu, set the highlight and shadow warning thresholds and look at the screen
+3. **Stock warning display.** In the stock menu, set the highlight and shadow warning thresholds and look at the screen
    (stripes or flat colour). Then `disp hish get` reads the fields. No writes.
 4. **COLMAT and gamma pokes** need a memory write. Run them only after test 1, and only through a reviewed build or the
    system shell's `mem_put4` once it is checked, never blind.
@@ -404,7 +421,8 @@ None of these has been run. Each is read-only or undoes itself at power-off.
 - The field layout inside RSZ, CRM, ROT and COLMAT.
 - What LPF1-6 filter.
 - The meaning of DMA27-29. (DMA21/22 = IMG1/IMG2 line read length in 64-byte units, see [graphics pipeline](graphics-pipeline.md).[^fw4])
-- Whether gamma acts on the TFT path.
+- Whether the E-M5 III can draw stripes. [Mode 1](#highlight-and-shadow-zebra) gave a flat fill, and the OM-1's
+  pattern registers are absent here.[^cam1][^emu1]
 - The COLMAT reset value, and whether COLMAT is active at all.
 - The meaning of `0x100` in IMGPLANE1-3 after `layeroff`.
 
@@ -554,6 +572,8 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware by comparing the register name tables of six block0 images, 2026-11-22.
 [^fw3]: Read in the firmware, 2026-11-20 and 2026-11-22.
 [^fw4]: Read in the firmware, 2026-12-04.
+[^fw5]: Read in E-M5 III 1.7, 2026-12-16. Driver dispatch, `hist_prm_set`, `hist_get_calc_result` and the shooting calls to `draw_Histogram_Parts`.
+[^fw6]: Read in E-M5 III 1.7, 2026-12-16. Request word `0x12` in `display_update_through_image`, the two [call sites](#other-functions) and the palette call in `exe_peaking`.
 [^emu1]: Read in om-emu's source, facts only.
 [^emu2]: Seen in om-emu, 2026-11-22.
 [^cam1]: Seen on our E-M5 III with our display card mods, 2026-11-22.
@@ -568,5 +588,8 @@ work, and amber for a correction.
 - 2026-11-22: ROT1-4 were read as picture rotation on older pages. They are colour saturation gains.
 - 2026-11-22: the highlight and shadow unit was not known to be the zebra unit until its fields were traced.
 - 2026-11-22: AREA28 was read as w << 16 | x. It is most likely x << 16 | w.
+- 2026-12-16: corrected the HIST2 codes and read order. The driver supplies the count and uses `+0x64c` for the cap.
+- 2026-12-16: the two calls to `exe_peaking` handle separate cases. Only a request with peaking enabled
+  sets the threshold.
 
 

@@ -14,20 +14,20 @@ memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
   the uncached view.[^cam1] See also: [MN103 CPU](mn103-cpu.md#address-aliases-cached-and-uncached).
 - **Block0** is the main program in the firmware file. At boot it is copied into RAM in "sections" (see
   [boot](../firmware/boot-and-sections.md)).
-- **Slack** is unused space (`0xff` bytes) after the end of a section. We use it for our own code.[^fw1]
+- **Slack** is padding (`0xff` bytes) after a stock section. Some test builds use it for code.[^fw1]
 
 ## Summary
 
 - The E-M5 III's image buffers span 924 MB, which puts it in the 1 GB class. The OM-5 and OM-5 II use the same span,
   while the E-M1 III and OM-1 need about 2 GB. So the OM-5 1.2 is the memory model for ports.[^fw1][^inf1][^pol1]
-- The flash chip is 128 MB. Outside a firmware update only three data windows may be written. A write anywhere else
+- The E-M5 III has 128 MB of flash. Its 1.7 firmware checks [four data windows](#write-guard) in normal use. A write anywhere else
   trips a guard that resets the camera.[^fw2][^fw3]
 - Wear is not the limit. The flash should take tens of thousands of full flashes. A power cut while block0 is written is
   the real risk.[^inf3]
 - Image memory comes from pools of fixed-size buffers, asked for by key. The main pool has 20 slots of 32.8 MB in two
   blocks, so an address must always come from the pool, never from a stride.[^cam1]
-- Each of our features gets its own spare region for its code, mostly slack after a block0 section. The camera loads a
-  region once that section's end constant is raised.[^cam1][^fw10]
+- Raising a section’s end constant makes the camera load padding after that section. Several test builds use
+  [parts of the same gap](#spare-space-for-our-code).[^cam1][^fw10]
 - The general memory allocator (the heap) is small. It serves blocks up to 16 KB from about 786 KB, in three size
   classes. Anything big must come from the frame pools.[^fw8]
 
@@ -63,23 +63,26 @@ CPU-readable memory.[^fix1]
 | `0x41f60000`-`0x42160000` | data window |
 | `0x42160000`-`0x43f60000` / `0x43f60000`-`0x47160000` | block1 OSD (GUI resources) / block2 RESCOM (resources) |
 | `0x47180000`-`0x47a80000` | block4 PIC |
-| `0x47a80000`-`0x48000000` | data windows (`0x47a80000`, `0x47b80000`) |
+| `0x47a80000`-`0x47b80000` | `res.c` store (1 MB) |
+| `0x47b80000`-`0x48000000` | includes bad-block data. [Never write at or above `0x47c00000`](#write-guard) |
 
-*Flash layout of the E-M5 III, by driver address.[^fw2]*
+*Flash layout of the E-M5 III, by driver address. Each range ends just before the second address.[^fw2]*
 
 ### Write guard
 
-Outside a firmware update, any write outside the three data windows trips a guard. The guard starts the watchdog and
-spins until the camera resets.[^fw3]
+In normal use the E-M5 III 1.7 [flash driver](memory-and-storage.md#write-guard) checks that a write fits
+inside one of four windows. The [Recovery map](../firmware/recovery.md#flash-map-and-what-an-update-writes)
+groups the last two into one continuous region. The driver checks them separately at the `0x47b80000`
+boundary. A write outside the allowed ranges starts the watchdog and the guard spins until the camera resets.[^fw3][^fw2]
 
-| window | notes |
+| window (end excluded) | contents |
 |---|---|
-| `0x40060000`-`0x40780000` | |
-| `0x41f60000`-`0x42160000` | |
-| `0x47a80000`-`0x47b80000` | |
-| `0x47b80000`-`0x48000000` | also covers the bad-block spare pool (`0x47c00000`-`0x47ebffff`) and the three bad-block table copies (`0x47ec0000`-`0x47f1ffff`), which the guard does not protect |
+| `0x40060000`-`0x40780000` | maintenance and settings stores |
+| `0x41f60000`-`0x42160000` | gap after block0 |
+| `0x47a80000`-`0x47b80000` | `res.c` store, 1 MB |
+| `0x47b80000`-`0x48000000` | **Never write at or above `0x47c00000`.** Includes the bad-block spare pool (`0x47c00000`-`0x47ebffff`) and the three bad-block table copies (`0x47ec0000`-`0x47f1ffff`), which the guard does not protect |
 
-*Flash data windows that the write guard allows.[^fw3][^fw2]*
+*Passing the guard says nothing about whether the contents can be discarded.[^fw3][^fw2]*
 
 > [!WARNING]
 > Never write at or above `0x47c00000`. The bad-block spare pool and the bad-block tables live there, and the write
@@ -232,59 +235,67 @@ class, base, slot size, count, flags and constructor site.[^fw6]
 
 ## Spare space for our code
 
-Each feature gets its own region, so builds can be stacked. Most regions are slack after a block0 section. To use
-slack, raise that section's end constant in the loader switch.[^cam1] The constants are in the
-[address reference](#address-reference).
+The same address can be padding in the stock E-M5 III 1.7 image and hold code in a test build. Raising a
+section's [end constant](#address-reference) makes the loader copy more bytes.[^cam1] The rows record particular
+builds and reservations. They don't establish which addresses are free today.
 
-| region | size | owner | status |
+| E-M5 III region | size | recorded use | evidence or limit |
 |---|---|---|---|
 | `0x600d009a`-`0x600d0800` (section 0 tail) | 1.9 KB | shared, see below | always ready |
 | section 4 slack `0x6079d800`-`0x607b6800` | about 100 KB | **Live ND** (code `0x607a0000` and up, M data) | proven in cave test 2[^cam1] |
-| section 2 slack `0x6056c000`-`0x6057e000` | 72 KB | Star autofocus | not loaded yet |
+| section 2 slack `0x6056c000`-`0x6057e000` | 72 KB | Star autofocus | not yet loaded in the star autofocus layout. The looks test below raised the end past it[^cam2] |
 | section 2 slack `0x6057e000`-`0x60582000` | 16 KB | **looks** picture-mode tables (about 11 KB, shared with star autofocus[^pol2]). Section-2 end raised to `0x60582000` by a looks test build, camera-proven[^cam2]. Looks section-2 code `0x60581860`-`0x605819b8` (profile apply, settings redirect, tone curve, live-view tone and table)[^fw11] | loaded |
 | section 2 tail `0x6056bcd8`-`0x6056c000` (`0xff` in stock) | 808 B | Live ND live-view guards (`0x6056bcd8`-`0x6056bd00`, `0x6056bfe0`-`0x6056c000`). Console memory peek (`0x6056bd00`-`0x6056bd98`). **Geotag line** `0x6056be00`-`0x6056bf00` (code `0x6056be00`-`0x6056bef9`, hook `0x602bd46c`)[^fw9] | loaded with section 2 |
-| section-5 gap `0x60bef800`-`0x60bf7800` | 32 KB | **looks** GUI picture-mode tables (about 14 KB). Section-5 end `0x60045df3` raised `0x60bef800` to `0x60bf7800`. The rest of the gap to `0x60c17000` is unowned[^fw8][^pol2] | not loaded yet. om-emu only |
-| section-5 gap `0x60bf7800`-`0x60bfb000` | 14 KB | **looks** colour-profile editor code, tables, editor state (`0x60bf8820`, 8 B), E-M1 III wheel renderers, 16-slot image-handle table (`0x60bf9f00`) and sprite tables, `0x60bf8000`-`0x60bfa4c8`. Section-5 end raised to `0x60bfb000` (editor test build, not camera-proven)[^fw8] | ready, not run |
-| section-5 gap `0x60bfb000`-`0x60c03000` | 32 KB | **looks** side-bar editor pictures (row names, tone icons, strip piece, curve pictures) and data from `0x60bfb000` (to about `0x60c01b40`). Section-5 end raised `0x60bfb000` to `0x60bff000` (camera run OK), then to `0x60c03000`[^fw11][^cam3] | camera run: the side-bar editor boots and works[^cam3] |
+| `0x605d4000`-`0x605da800` (section 3) | 26 KB | **native menu rows** `0x605d4000`-`0x605da000`, Live ND menu code and tables. The layout left `0x605da000`-`0x605da800` unused.[^fw8] | raised end `0x605da000` worked on camera[^cam2] |
+| section-5 gap `0x60bef800`-`0x60bf7800` | 32 KB | **looks** GUI picture-mode tables (about 14 KB). Section-5 end `0x60045df3` raised `0x60bef800` to `0x60bf7800`.[^fw8][^pol2] | this split layout was tested only in om-emu |
+| section-5 gap `0x60bf7800`-`0x60bfb000` | 14 KB | **looks** colour-profile editor code, tables, editor state (`0x60bf8820`, 8 B), E-M1 III wheel renderers, 16-slot image-handle table (`0x60bf9f00`) and sprite tables, `0x60bf8000`-`0x60bfa4c8`. Section-5 end raised to `0x60bfb000`.[^fw8] | The camera booted with this end. The editor opened but drew nothing.[^cam2] |
+| section-5 gap `0x60bfb000`-`0x60c03000` | 32 KB | **looks** side-bar editor pictures (row names, tone icons, strip piece, curve pictures) and data from `0x60bfb000` (to about `0x60c01b40`). Section-5 end raised `0x60bfb000` to `0x60bff000` (camera run OK), then to `0x60c03000`[^fw11][^cam3] | The later side-bar editor booted and worked.[^cam3] |
 | section 9 lower `0x613bb000`-`0x613d4000` | 100 KB | webcam (parked, still reserved) | used by the webcam tests[^cam1] |
-| section 9 upper `0x613d4000`-`0x613fe800` | 170 KB | **HHHR** | all `0xff`. The section 9 end must move to `0x613fe800` |
-| `0x600d0800`-`0x600de000` (gap before section 1) | 54 KB | none | see below |
+| section 9 upper `0x613d4000`-`0x613fe800` | 170 KB | **HHHR** | all `0xff`. Loading the full range requires a section 9 end of `0x613fe800` |
+| `0x600d0800`-`0x600de000` (gap before section 1) | 54 KB | no use recorded here | see below |
 | `0x6022d7d4`-`0x6022d800` (section-1 tail, after the hash table ending `0x6022d7d4`) | 44 B | **Live ND** stabiliser-reply gate (gyro conversion) `0x6022d7d4`-`0x6022d7f5`[^fw9] | same section as its hook `0x60114b7e` |
-| `0x61477cf0`-`0x61478000` (section-10 tail, loaded) | 784 B | **card console, first version** | runner `0x61477cf0`-`0x61477ff4`, never flashed, replaced by the second version[^fw5][^cam4] |
-| `0x61478000`-`0x61480000` (after section 10) | 32 KB | **card console** | works, see below[^cam4] |
-| `0x61480000`-`0x61483000` (after the card console) | 12 KB | **dev settings page** (`0x61480000`-`0x61481550`, section-10 end raised to `0x61483000`, boots and works)[^cam5] | see below |
-| `0x61123c5c`-`0x61124000` (section-6 tail) | 932 B | **dev page stubs and menu table copies** `0x61123c60`-`0x61123d70` (`0xff` and unreferenced in stock)[^fw9] | same section as the menu hooks |
-| `0x61500000`-`0x61a00000` | about 5 MB RAM | **mod RAM window**: card mods loaded by the mod loader, 256 KB or 64 KB per mod. Checked free on the camera (sampled every 4 KB, all `0xff` and unchanged after 5 minutes)[^cam6]. `0x61600000`-`0x6163ffff` left unused (GUI busy word `0x61600ba0` inside it) | see below |
-| flash gap block0 to block1 (≤ 2 MB) | | none | unverified |
 | `0x6022d800`-`0x6022e800` (after the stock section-1 end) | 4 KB | **mod loader base** (hook stub, MODLOAD task, loader, API table `0x6022d800`-`0x6022dfd8`, runtime words `0x6022e7f0`-`0x6022e800` written through `0xa022e7f0`). Section-1 end `0x60045ddd` raised `0x6022d800` to `0x6022e800`[^fw12]. Runs on the camera[^cam6] | loaded with section 1 once raised. No stock references into it (listing search) |
-| `0x6022e800`-`0x60250000` (after the section-1 end, before the data at `0x60250000`) | 134 KB | none | `0xff`, not loaded. One `fc` immediate `0x60d42cd5` to `0x60243980` to rule out first[^fw10]. The C kit uses `0x6022e800`-`0x60238000` for its Mods pages and file listing, with the section-1 end raised to `0x60238000`. Not run on the camera yet[^ckit] |
-| `0x605d4000`-`0x605da800` (after the section-3 end, end immediate at `0x60045e1d`) | 26 KB | **native menu rows** `0x605d4000`-`0x605da000`: Live ND menu code and tables (section-3 end raised to `0x605da000`, camera-proven[^cam2]). `0x605da000`-`0x605da800` free[^fw8] | `0xff`, only reference is the end constant[^fw10] |
-| `0x60bef800`-`0x60c17000` (after the section-5 end, `0x60045df5`) | 158 KB | none | `0xff`. One `fc` hit `0x6136f60b` to `0xa0bf8c9d`, probably chance[^fw10] |
-| `0x61124000`-`0x61125000` (after the section-6 end, `0x60045dfd`) | 4 KB | none | `0xff`, only the end constant refers to it[^fw10] |
-| `0x611d4800`-`0x611dc800` (section-7 gap) | 32 KB | none. A menu test build used it and boot-looped. See the warning below[^cam2] | `fc` hits `0x605b5e5e` (movbu disp) and `0x6139551d` checked: chance |
-| `0x611dc800`-`0x61205800` (rest of the section-7 gap) | 164 KB | none | `0xff`[^fw10] |
+| `0x6022e800`-`0x60238000` (section 1) | 38 KB | C kit Mods pages and file listing, section-1 end raised to `0x60238000` | no camera run reported in this layout[^ckit] |
+| `0x61477cf0`-`0x61478000` (section-10 tail, loaded) | 784 B | **card console, first version** | runner `0x61477cf0`-`0x61477ff4`, never flashed, replaced by the second version[^fw5][^cam4] |
+| `0x61478000`-`0x61480000` (after section 10) | 32 KB | **card console** | worked with a 12 KB margin[^cam4] |
+| `0x61480000`-`0x61483000` (after the card console) | 12 KB | **dev settings page** (`0x61480000`-`0x61481550`). The page worked on a build with the section-10 end raised to `0x61483000`.[^cam5] | **No margin before the core library.** Later [Live ND tests](../features/live-nd.md#power-on-restart) restarted once at every power-on with that end.[^restart] |
+| `0x61123c5c`-`0x61124000` (section-6 tail) | 932 B | **dev page stubs and menu table copies** `0x61123c60`-`0x61123d70` (`0xff` and unreferenced in stock)[^fw9] | same section as the menu hooks |
+| `0x61500000`-`0x61a00000` | about 5 MB RAM | **mod RAM window**: card mods loaded by the mod loader, 256 KB or 64 KB per mod. Samples every 4 KB on the camera were all `0xff` and unchanged after 5 minutes[^cam6]. `0x61600000`-`0x6163ffff` left unused (GUI busy word `0x61600ba0` inside it) | see below |
+| flash gap block0 to block1 (≤ 2 MB) | | no use recorded here | unverified |
+| `0x611d4800`-`0x611dc800` (section-7 gap) | 32 KB | A menu test build used it and boot-looped. See the warning below[^cam2] | `fc` hits `0x605b5e5e` (movbu disp) and `0x6139551d` checked: chance |
 | store-50 image tail `+0x39e00`-`+0x39e87` (RAM `0x6240ae00`) | 136 B | **mod loader state table** (marker `MDS\x01`, 16 entries `{tag, on, flags, version}`)[^emu1] | saved whole with the settings at power-off (as `+0x39f00`) |
 | store-50 image tail `+0x39f00`-`+0x39f7f` (RAM `0x6240af00`) | 128 B | **saved mod settings** block (marker `MOD\x01`, Live ND bytes, 16 dev words). Adjacent to the looks LOOKS block at `+0x3a000`[^pol2][^emu3] | saved whole with the settings at power-off |
 | store-50 image tail `+0x3a3c0`-`+0x3a3ff` (RAM `0x6240b3c0`) | 64 B | **looks CRV block** (Free tone curve points: `CRV\x01`, Color Profile `{x, y}` × 5 at +4, Mono at +14. The read is checked: marker and x rising by 8 or more, else a straight line)[^emu2] | saved with the tail at power-off (by compare) |
-| `0x61208800`-`0x61209800` (after the section-8 end, `0x60045e0d`) | 4 KB | none | `0xff`, only the end constant[^fw10] |
-| `sdk api` handlers (section 5, near `0x60810d6b`) | about 200 KB (E-P7 figure) | none | stock code. Freed only by cutting the `sdk`/`api` table words, which loses those shell commands. See linked projects[^inf6] |
+| `sdk api` handlers (section 5, near `0x60810d6b`) | about 200 KB (E-P7 figure) | stock handlers | stock code. Freed only by cutting the `sdk`/`api` table words, which loses those shell commands. See linked projects[^inf6] |
 
-*Spare regions for our code, with owner and load status.*
+*Recorded uses of E-M5 III memory. The stock scan below includes ranges later used by these builds.*
 
 > [!WARNING]
-> Don't place code that boot reaches in the section-7 gap. Section 7 is ready last, behind the access monitor. A menu
-> test build placed there boot-looped the camera.
+> Don't place code that boot reaches in the section-7 gap. Sections are read from 1 to 10, but sections 7 to 10
+> [become ready together](../firmware/boot-and-sections.md#loaded-is-not-usable) at `5_1`. A test build jumped
+> from section 2 into the gap while the access monitor still covered it. The camera boot-looped and the card
+> updater recovered it.[^cam2][^fw2]
 
-**Section gaps.** Every block0 section is followed in the image by `0xff` up to the next section's start. Flash and
-VMA move together in the section table. The loader copies only up to each end constant in its switch. So each gap
-becomes loadable by raising one constant, as was done for sections 4, 9 and 10.[^fw10]
+**Stock section gaps.** Flash and VMA move together in the section table. The loader stops at each
+end constant, leaving `0xff` padding outside the copy. Test builds extended sections 4, 9 and 10 into that
+padding.[^fw10]
 
-The six section-gap rows from that scan were checked for `fc` immediates (cached and uncached alias) in stock block0.
-None is camera-tested, so prove each with a section-end probe (pattern and card readback) before putting code there.
-The scan looked at 4-byte words after an `fc` prefix and at aligned words. Aligned-word hits are at the same noise
-level as in the proven section-2 and section-9 slack.[^fw10]
+| stock gap | size | stock references | later use recorded above |
+|---|---|---|---|
+| 1, `0x6022e800`-`0x60250000`, before the data at `0x60250000` | 134 KB | `fc` immediate at `0x60d42cd5` to `0x60243980` still to rule out | C kit to `0x60238000`[^ckit] |
+| 3, `0x605d4000`-`0x605da800` | 26 KB | only the end constant at `0x60045e1d` | Live ND menu to `0x605da000`[^cam2] |
+| 5, `0x60bef800`-`0x60c17000` | 158 KB | end at `0x60045df5`. One `fc` hit at `0x6136f60b` to `0xa0bf8c9d`, probably chance | three looks ranges to `0x60c03000`[^fw8][^fw11] |
+| 6, `0x61124000`-`0x61125000` | 4 KB | only the end constant at `0x60045dfd` | unverified |
+| 7, `0x611dc800`-`0x61205800` (rest of gap) | 164 KB | `0xff` | unverified |
+| 8, `0x61208800`-`0x61209800` | 4 KB | only the end constant at `0x60045e0d` | unverified |
 
-Notes on the rows above:
+*Six ranges scanned in stock block0. None had been camera-tested in that scan.[^fw10]*
+
+The scan checked cached and uncached addresses in 4-byte words after an `fc` prefix and in aligned words.
+Aligned-word hits were at the same noise level as in the proven section-2 and section-9 slack. Each unverified
+gap still needs a section-end probe with a pattern and card readback before use.[^fw10]
+
+**Section tails and the core library**
 
 - **Section 0 tail, `0x600d009a`-`0x600d0800`.** It is always ready, so boot guards and small hook stubs live here. It
   holds the state table, the boot guards and small stubs for our test builds (focus-stack count, IS Level, Live ND
@@ -295,10 +306,16 @@ Notes on the rows above:
 - **Card console, `0x61478000`-`0x61480000`.** Code at `0x61478000`, state at `0x61479800` and buffers up to
   `0x61480000`. The section-10 end was raised to `0x61480000`, and that worked.[^cam4]
 - **After the card console, `0x61480000`-`0x61483000`.** In stock it is `0xff` padding, not loaded, with no code
-  references. It is loadable by raising the section-10 end constant (`0x61478000` in stock).[^fw5]
+  references. The stock section-10 end is `0x61478000`.[^fw5] The [6 KB library for CPU1 and CPU2](cpu1-cpu2.md#memory-each-core-uses)
+  starts at `0x61483000`. Ending the section there leaves no overlap, but the access monitor includes the end
+  address. Whether it caught a core reading the library is unproven.[^monitor] The restart disappeared on a
+  Live ND build with the stock end. The console build left 12 KB.[^restart][^cam4]
+    - **Never end a section flush against memory another core uses.** A cache line is 16 bytes on MN103 and
+      32 bytes on Cortex-A9. The [reported pre-flash check](../features/live-nd.md#power-on-restart) fails
+      below 32 bytes and warns below 4 KB.[^margin]
 - **`0x61485000`-`0x61a00000`.** Not in any loaded section, and no code references. The staging area
-  `0xa1483000`-`0xa1484800` and 32 B at `0x61484e00` stay reserved. It is free unless a RAM check on the camera shows
-  writes.[^fw5][^inf7]
+  `0xa1483000`-`0xa1484800` and 32 B at `0x61484e00` stay reserved. The early assessment of free space was
+  provisional.[^fw5][^inf7] The GUI busy word falls between the later 4 KB sample points.[^cam6]
 
 ## The small-object heap (scheap)
 
@@ -376,6 +393,9 @@ Each note says how a fact is known and when. On the notes site the number's colo
 green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
 work, and amber for a correction.
 
+[^restart]: Seen on our E-M5 III using test firmware based on stock 1.7, 2026-11-22. See [Live ND](../features/live-nd.md#power-on-restart).
+[^monitor]: Inferred, 2026-11-22. See the [access monitor](../firmware/boot-and-sections.md#access-monitor).
+[^margin]: Read in the [Live ND pre-flash findings](../features/live-nd.md#power-on-restart), 2026-11-22.
 [^fw1]: Read in the firmware.
 [^fw2]: Read in the firmware, 2026-11-25.
 [^fw3]: Read in the firmware, 2026-11-07.
@@ -412,6 +432,11 @@ work, and amber for a correction.
 [^fix2]: End of the range corrected 2026-11-25.
 
 ## History
+
+- 2026-12-16: the section-5 editor row still said the test had not run. The 2026-11-19 camera run confirmed
+  the raised end at `0x60bfb000`, but the editor was blank. The side-bar editor worked on 2026-11-20.[^cam2][^cam3]
+- 2026-12-16: separated the stock gap scan from later uses. The 2026-11-17 dev page result did not establish
+  that a section ending at `0x61483000` would boot cleanly in other builds.[^cam5][^restart]
 
 - 2026-11-05: we first listed about 5 MB of zero runs (for example `0x61483b31`-`0x61858fe0`) as "not free (likely
   zero-init data)". Corrected the same day: see the spare-space rows.

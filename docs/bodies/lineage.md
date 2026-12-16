@@ -346,7 +346,6 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-27. Our E-M5 III C compiled against the other body's block0, a desk check only.
 [^fw3]: Read in the firmware, 2026-12-04. A desk comparison of the main programs of 25 bodies, no camera runs.
 [^inf1]: Inferred, 2026-11-25.
-[^inf2]: Inferred, 2026-11-27.
 [^fix1]: Corrected on 2026-11-25. The older reading is in [History](#history).
 
 ## History

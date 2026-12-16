@@ -12,8 +12,8 @@ colour-wheel editors use it: Color Creator, and the Color and Mono Profile edito
 It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen, because the whole driver
 is already in the firmware and can be reused. The overview of both engines is on [Graphics
 pipeline](graphics-pipeline.md). The how-to view is the guide [Drawing to the
-screen](../guides/drawing-to-the-screen.md), and the three ways to use the GPU are in the guide [Using the vector
-GPU](../guides/vector-gpu.md).
+screen](../guides/drawing-to-the-screen.md), and [Using the vector GPU](../guides/vector-gpu.md) follows the drawing
+calls down to the command lists.
 
 Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by what it does, and the
 [address reference](#address-reference) gives its address.
@@ -28,8 +28,8 @@ Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by wh
   shows it on its own image plane, IMG2, over live view and under the OSD planes.[^fw1][^cam3]
 - Drawing our own needs no new driver. Every stock renderer is a plain sequence of OpenVG calls, and stub kinds such as
   TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
-- Raw command lists are work in progress. The register map is known, but the VG core's opcodes are not decoded
-  yet.[^fw1]
+- We can [read the command lists](#list-format) the library sends to the GPU. Our hand-made rectangle matched the
+  library's pixel list, but we haven't seen the GPU draw it from our lists.[^fw1][^emu1]
 - The E-M1 III, OM-5 and OM-5 II use the same SMAPH-F core as the E-M5 III. The OM-1 line has a "K3000" core, and the
   PEN-F an older SMAPH-H.[^fw1]
 
@@ -337,8 +337,8 @@ Register map, as written by the driver:[^fw1]
 - The external units' names (PSC fill, PPF transfer) and the PPF register order match DMP's PICA200, as documented by
   the Nintendo 3DS homebrew community. The VG core's own registers (`+0x1000` up) do not. So treat the 3DS documents as
   a hint for PSC and PPF only.[^inf1]
-- The command lists are built inside the client library (`vg_client_rmif.c`). What the VG core's registers mean is not
-  decoded. The list format itself is in [Raw command lists](#raw-command-lists).
+- The command lists are built inside the client library (`vg_client_rmif.c`). The [register map](#registers-seen)
+  gives likely meanings from captured values and [changes between draws](#register-probe).[^inf1]
 
 ## Surfaces, buffers and pixel formats
 
@@ -502,8 +502,9 @@ rate is not measured.[^inf1]
 
 ### Two ways to drive it
 
-There are two ways to use this: everything the Olympus driver offers, or the vector library driven directly. The
-E-M5 III has **no OpenGL ES** driver. Its GPU library is OpenVG and EGL only. The PEN-F carries OpenGL ES 1.1.[^fw2]
+Both approaches use the DMP library. You can use the Olympus driver's drawing helpers or call OpenVG directly
+from your renderer. The E-M5 III has **no OpenGL ES** driver. Its GPU library is OpenVG and EGL only. The
+PEN-F carries OpenGL ES 1.1.[^fw2]
 
 **How tied the DMP library is to c3d.** The library calls back into c3d glue, so it is not a free-standing
 driver.[^fw1]
@@ -534,8 +535,8 @@ calls, then the submit.[^inf1]
 - Running EGL from our own task beside c3d is not recommended. The memory and window-buffer callbacks key off c3d's
   current kind and buffers, and c3d's START and END create and destroy the display.
 
-**Route 3, the GPU directly.** Build VG command lists ourselves and kick them at `+0x10d0`. This needs the opcode
-format, which is not decoded. See [Raw command lists](#raw-command-lists).
+Bypassing the library would mean building and submitting [raw command lists](#raw-command-lists) ourselves.
+We have compared lists for one shape. Direct submission remains experimental.[^fw1][^inf1]
 
 ## The Olympus driver, kind by kind
 
@@ -737,8 +738,9 @@ screen. SCN's title bar is the same kind.
 
 ## Raw command lists
 
-This is route 3: build the VG core's command lists ourselves. It is work in progress, and the opcodes are not decoded
-yet.[^fw1]
+In om-emu we can capture the lists the DMP library sends to the render manager. The emulator has no GPU model,
+so we can [compare commands for a rectangle](#register-probe) but can't see the GPU draw it. The
+[list format](#list-format) tells us which registers a draw changes. We infer their roles from the values.[^fw1][^emu1][^inf1]
 
 ### Submission
 
@@ -771,26 +773,25 @@ The VG kick request is built with type 1, 8 or 10 from the caller's flags. Its p
 
 ### List format
 
-- Lists are 32-bit words, padded to an even number of words (8-byte steps).[^fw1]
-- Each list ends with the pair **`0x00081004`, 1**, plus a zero pad word when needed.[^fw1]
+On Color Creator's first frame in om-emu the DMP library made 20 type-1 submissions. Our decoder can account
+for every word in the four-frame capture, including the small paths sent inline.[^fw1][^emu1]
+
+A register write starts with a 32-bit header. The upper 16 bits select the register. The lower bits tell the GPU
+which bytes to change, how many words follow and whether to advance to the next register after each word.[^fw1]
+
+`id << 16 | byte mask << 12 | (count - 1) << 3 | 4 | consecutive << 1`
+
+- Each list ends with the pair **`0x00081004`, 1**. The header selects register `0x008` with byte mask 1 and one
+  data word. That word writes 1.
+- Commands are packed as 32-bit words. Only the list end is padded, with a zero word if needed to reach an
+  8-byte boundary.
 - A ring wrap writes a link pair `{(index << 2) | 3, base address}`.[^fw1]
-- The pair form `{header, value}` and a header with a low 16-bit register id (`0x1004`) look like a register-write
-  stream, as on DMP's PICA200.[^inf1]
-
-**Captured lists.** We captured the real DMP library's lists on Color Creator's first frame in om-emu: 20 type-1
-submits for one frame. A decoder in our tools reads them.[^fw1]
-
-**Header format.** `id << 16 | byte mask << 12 | (count - 1) << 3 | 4 | consecutive << 1`, then `count` data
-words.[^fw1]
-
-- Commands are packed with no padding. Only the list end is padded to 8 bytes.
 - Consecutive set means the words go to id, id+1 and so on (the 3 × 3 matrix, `0x0041f046` = 9 words). Clear means all
   words go to one id (the 256-entry table, `0x0188f7fc`).
-- The end pair `0x00081004`, 1 is a write of 1 to register `0x008` with byte mask 1.
-- A word with bit 2 clear where a header is due starts an **inline packet** of that many words (itself included). It is
-  seen right after the start write (`0x006` = 1), for small path data. Example: `00000009 07090702 ...` = segment
-  bytes 02 07 09 07 (MOVE_TO, HLINE_REL, VLINE_REL, HLINE_REL), then coordinates.
-- With this rule every word of the 4-frame Color Creator capture parses.
+- In the capture, a word with bit 2 clear in place of a header starts an **inline packet**. Its value counts
+  the words in the packet, including itself. We saw this after the start write (`0x006` = 1) for small paths.
+  For example, `00000009 07090702 ...` gives segment bytes 02 07 09 07 (MOVE_TO, HLINE_REL, VLINE_REL,
+  HLINE_REL), then coordinates.
 
 ### Registers seen
 
@@ -821,7 +822,8 @@ Meanings come from the values only.[^inf1]
 - **Image draws.** The 14 short lists (`0x004`, `0x005`, `0x002`, `0x003`, then a matrix) come after the sheet image
   calls and repeat the same source and identity matrix. So they may be image set-up rather than the sprite
   draws.[^inf1]
-- **Two lists per frame are two stages.** This comes from the TG example capture, 3 draws a frame.[^fw1]
+- **Two stages.** The matching tags in the TG capture (3 draws per frame) suggest the two lists describe
+  different stages of each draw.[^fw1][^inf1]
     - List 0 is the **geometry stage**. Per draw: tag `0x085`, matrices `0x041`, path or image source, mode, start
       `0x006`.
     - List 1 is the **pixel stage**. Per draw: destination `0x1a4`, paint colour `0x185`, rectangle `0x0a0` and tag
@@ -870,8 +872,8 @@ We drew one square 13 times, changing one OpenVG setting per draw, and diffed ea
 The scissor enable itself was not tested, because our probe set the wrong parameter number. So `0x100` may follow the
 rectangles rather than VG_SCISSORING.[^inf1]
 
-**A hand-made list matches the library's.** A script in our tools writes a list pair that fills one rectangle, with a
-captured frame as the template.[^fw1]
+**Rectangle comparison.** A script in our tools uses a captured frame as the template for a pair of lists
+describing one filled rectangle.[^fw1]
 
 - It was compared with the library's own lists for the same shape (vguRect(140, 140, 200, 200), green fill).
 - The pixel list is identical word for word.
@@ -886,7 +888,7 @@ This is the plan, not yet run.[^inf1]
 1. **Memory.** Put the two lists and the path buffers in GPU-visible memory the library is not using, such as the c3d
    work buffer. Segment bytes go at P, and float coordinates at P + `0x40`.
 2. **Geometry list.** Copy a captured frame's set-up: tag `0x085` = `0xffff`, identity matrices, scale and bias `0x05e`,
-   and stride `0x040` twice. Then per draw:
+   and coverage width `0x040` twice. Then per draw:
     - `0x063` = segment count, matrix `0x041`.
     - `0x004` = P + `0x40`, `0x005` = `0xd0000000` | coordinate count.
     - `0x002` = P, `0x003` = `0x10000000` | segment count.
@@ -935,7 +937,8 @@ See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Open questions
 
-- The VG command-list opcode format, and how `vg_client_rmif.c` builds lists.
+- How `vg_client_rmif.c` builds the lists beyond the cases captured, and which [register interpretations](#registers-seen)
+  hold for other draws. In particular, the [probe](#register-probe) left the scissor enable untested.
 - The flip rate: how many UPDATEs per second c3d can sustain, for animation.
 - Whether the library copies sheet pixels or keeps the buffer.
 - Whether the GPU draws a hand-made list. That needs a camera test.
@@ -1134,6 +1137,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-16: corrected the register ID in the end pair. The earlier analogy with DMP's PICA200 suggested the low
+  half `0x1004`. The [captured format](#list-format) puts the ID in the high half, `0x008`.
 - 2026-11-21: which VSC format value the c3d layer's "format 4" becomes was open. It is IMGPLANE2 = `0x301100`, VSC
   format 3, read in om-emu the same day.
 - 2026-11-21: the VGPath and VGPaint object layouts were open. They were read the same day, with images and matrices.

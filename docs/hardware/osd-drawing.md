@@ -204,12 +204,12 @@ from om-emu's OM-1 text notes, mapped through its port table. The rest was read 
 | +54 mode | a0 gc, d0 | +54 = d0 mod 38, negative gives 38. Meaning not known |
 | set font | a0 gc, d0 font id | +76 font handle |
 | text | `DrawText`, `DrawTextById` | see [Text](#text) |
-| polyline | | the histogram's curve ([Display and OSD](display.md)) |
+| rectangle | a0 gc, a1 rect | fills the [histogram bars](display.md#histogram)[^fw4] |
 
 *gc library calls. Addresses in the [address reference](#address-reference).*
 
 The colour setters run the value through a helper when byte +660 is 1. That is probably a colour-to-palette mapping,
-not checked. Fill-rectangle and line calls on a gc are not mapped yet.[^fw1]
+not checked. We have yet to map a separate gc line call.[^fw1]
 
 ### Pictures
 
@@ -506,7 +506,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | pen size, +54 mode, set font | `0x60c92678`, `0x60c9239a`, `0x60c92692` |
 | colour mapping when +660 is 1 | `0x60c923b2` |
 | `DrawText`, `DrawTextById` | `0x60c89f5b`, `0x60c89f43` |
-| polyline | `0x60c8ebd9` |
+| rectangle drawing helper | `0x60c8ebd9` |
 | picture table word (value `0xa37c9b38`), lookup | `0x61eb7628`, `0x60c934bb` |
 | menu text context (draws into record `0x621d9634`) | `0x621fd480` |
 
@@ -566,6 +566,7 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-21.
 [^fw2]: Read in the firmware, 2026-11-22.
 [^fw3]: Read in the firmware, 2026-11-25.
+[^fw4]: Read in E-M5 III 1.7, 2026-12-16. The helper clips the rectangle and dispatches the fill for the histogram.
 [^emu1]: Drawn in om-emu on the E-M5 III 1.7 image (or the named body), with the firmware's own code running natively and om-emu's display model composing the picture, 2026-11-21.
 [^emu2]: om-emu's reading of the firmware, facts only, 2026-11-21.
 [^emu3]: Seen in om-emu with our IMG2 patch, 2026-11-21.

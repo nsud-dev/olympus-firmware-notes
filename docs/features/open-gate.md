@@ -5,40 +5,43 @@
 
 *Last reviewed 2026-12-11.*
 
-"Open gate" means recording video from the whole 4:3 sensor instead of a 16:9 band cut from it. The E-M5 III doesn't
-offer it, but its sensor driver already has a full 4:3 readout at reduced resolution, and its encoder's list of picture
-sizes already includes 4:3 sizes such as 2560 × 1920.[^fw1] The open question is how many pixels per second the image
-pipeline between the sensor and the encoder can process. This is read-only research, and nothing was built or
-run.[^inf1]
-
-Sensor mode ids, readout records and the crop table are
-in [sensor modes](../hardware/sensor.md#sensor-modes), and the encoder, size switch and playback limits are in
-[movie pipeline](movie.md#movie-pipeline).
+Could the E-M5 III keep the top and bottom of a 4:3 still photo when you switch to video? Recording the whole
+4:3 area instead of cutting out a 16:9 band is called **open gate**. The camera doesn't offer it. Even Cinema 4K
+(4096 × 2160) uses only part of the sensor's height, though it takes the full width.[^fw1]
 
 ## Summary
 
-- No hard blocker was found, so open gate is probably possible at reduced resolution. The sensor and the encoder can
-  both handle a 4:3 picture.[^inf1]
-- The sensor driver has a full 4:3 readout with pixels combined two by two, at 2624 × 1960. Today only the Wi-Fi remote
-  code requests it.[^fw1][^inf1]
-- The best first target is that readout, which would give 2560 × 1920 at 30 frames a second (30p) or 1920 × 1440 at
-  up to 60p. Full-resolution 4:3,
-  such as 2880 × 2160, probably reaches only about 15 to 24 frames a second.[^inf1]
-- How many pixels per second the image pipeline can process is not known. Full 4:3 at 24p with every pixel read needs
-  489 million pixels a second, against about 350 million for the camera's Cinema 4K (4096 × 2160) at 24p.[^inf1]
-- The E-M1 III, with the same processor, has the same 4K crop and the same 24p-only Cinema 4K, so these are probably
-  limits of the hardware rather than product choices.[^inf1]
+The sensor can cover the same area in two ways. It can read each pixel separately, or combine pixels in groups of
+2 × 2. Combining them gives the image processor about a quarter as many samples per frame while keeping the full
+field of view.[^fw1][^inf1]
+
+- In **HQ** mode the sensor delivers 2624 × 1960. The only request we found for this mode comes from the Wi-Fi
+  remote code, probably for OI.Share live view. For a movie, that readout could supply 2560 × 1920 at 30 frames
+  a second (30p) or 1920 × 1440 at up to 60p.[^fw1][^inf1]
+- In **FULL** mode the sensor delivers 5248 × 3912. Even if the encoder only has to record 2880 × 2160, the
+  image processor has to handle the larger frame before scaling it down. We estimated 15 to 24 frames a second
+  for this route.[^fw1][^inf1]
 
 ## Verdict
 
-The short answer is probably yes, at reduced resolution. The open question is how many pixels per second the image
-pipeline between the sensor and the encoder can process.
+Compare 30p from HQ with 24p from FULL. The encoder would see almost the same number of pixels per second,
+but the image processor would have to take in over three times as many in FULL. The [readout sizes](#sensor-readout)
+include extra columns. We used the effective widths of 2607 and 5208 pixels to estimate the input rates.[^inf2]
 
-**Uncertain, medium-big.** No hard blocker was found. The sensor and the encoder can do it at reduced resolution. The
-unknown is how many full-resolution pixels per second the image pipeline handles.[^inf1]
+| proposed recording | pixels per second into the image processor | pixels per second into the encoder |
+|---|---|---|
+| 2560 × 1920 at 30p | 2607 × 1960 × 30 ≈ 153 million | 2560 × 1920 × 30 ≈ 147 million |
+| 2880 × 2160 at 24p | 5208 × 3912 × 24 ≈ 489 million | 2880 × 2160 × 24 ≈ 149 million |
 
-- **Best first target.** A 2 × 2-binned full-area mode, giving 2560 × 1920 at 30p or 1920 × 1440 at up to 60p.[^inf1]
-- **Full resolution.** Full-resolution 4:3 (for example 2880 × 2160) probably works only at about 15-24 fps.[^inf1]
+*Estimated pixel rates before scaling and before compression.[^fw1][^inf1][^inf2]*
+
+Cinema 4K at 24p already takes about 350 million pixels a second at the input. That makes 2560 × 1920 at 30p
+the most promising first target. It looks feasible, though adding a recording mode would be a substantial
+change. We don't know how much more than Cinema 4K the processor can sustain. We studied the firmware without
+building or testing an open gate mode.[^inf1]
+
+The [sensor modes](../hardware/sensor.md#sensor-modes) give the mode IDs, readout records and crop table.
+The [movie pipeline](movie.md#movie-pipeline) shows where the encoder and playback limits apply.
 
 ## Sensor readout
 
@@ -73,12 +76,13 @@ remote live view.[^fw1][^inf1]
 
 ### Frame rate
 
-The frame-rate estimate comes from lines × the line-time field. MSSC at 120 fps and 4K at 30 fps give the same
-rate.[^inf1]
+Multiplying the line count by the [apparent time per line](../hardware/sensor.md#lines-and-readout-rate)
+gives consistent estimates for two known modes, MSSC at 120 fps and 4K at 30 fps. On that basis HQ could reach
+about 80 fps and FULL about 23.5 fps.[^inf1]
 
-- HQ reaches up to about 80 fps.[^inf1]
-- FULL reaches up to about 23.5 fps. That matches C4K being 24p only.[^inf1]
-- This is not a measured limit.[^inf1]
+The FULL estimate is close to the 24p offered for Cinema 4K, but Cinema 4K reads fewer lines. Pro Capture can
+also shoot full-size stills at 30 fps. We don't know whether that burst uses the same timing as FULL or how
+long the sensor could sustain it for video. Neither comparison establishes a movie frame rate.[^inf1]
 
 ## Image pipeline crop and scale
 
@@ -97,8 +101,9 @@ The movie scaler is the fixed pipeline set from these tables, and it already use
 
 ## Encoder and playback
 
-The encoder is H.264, and its picture size list already contains 4:3 sizes. Playback has a firm limit, so a taller
-clip would record but would not play back in the camera.
+The E-M5 III's video source recognises 2560 × 1920, but the [recording size switch](movie.md#recording-size)
+has no setting for it. That switch selects the dimensions when recording starts. A size can also fit the H.264
+limits yet be too tall for the camera to play back, as 3328 × 2496 would be.[^fw1][^inf1]
 
 - **Codec.** H.264 only, in a Panasonic-style AVpi framework.[^fw1]
 - **Level.** The rate-control level table tops at Level 5.1 (MaxMBPS 983040). That allows at most 36864 macroblocks per
@@ -118,16 +123,18 @@ clip would record but would not play back in the camera.
 
 ## Memory and throughput
 
-Throughput decides how far open gate can go. Full-resolution 4:3 at 24 frames would need more pixels per second than
-the camera processes anywhere today, while the half-resolution mode needs far fewer.
+A frame can fit in memory even if the camera can't process a whole second of them in time. The estimates below
+use the [crop dimensions](#image-pipeline-crop-and-scale) for existing modes and the effective sensor dimensions
+for open gate. Mpx/s means millions of pixels per second.[^inf1][^inf2]
 
 - **YC pool.** Movie YC pool slots are `0xca8000` bytes, which is 4096 × 2160 × 1.5. A 4:2:0 frame up to about
   3424 × 2568 fits.[^fw1]
 - **Pipeline input today.** The 4K30 crop needs about 288 Mpx/s and C4K24 about 350 Mpx/s. C4K has no 30p.[^inf1]
-- **Open gate needs.** Full 1:1 4:3 needs 489 Mpx/s at 24p. The 2 × 2 full-area mode needs 153 Mpx/s at 30p.[^inf1]
-- **Where the limit is.** The sensor reads full frames at 30 fps for bursts. So the limit is the pipeline or DRAM, not
-  the sensor.[^inf1]
-- **Rolling shutter.** It is 1.31x that of the 4K band.[^inf1]
+- **Open gate input.** At 30p the 2 × 2 readout needs about 153 Mpx/s. At 24p the 1:1 readout needs about
+  489 Mpx/s, roughly 40% more than Cinema 4K. We don't know whether sensor timing, image processing or memory
+  bandwidth would limit continuous recording.[^inf1][^inf2]
+- **Rolling shutter.** At the same time per line, reading 3912 lines instead of the 4K band's 2984 would take
+  1.31 times as long.[^inf1]
 - **Stabilisation.** Electronic IS needs a crop margin (4K works at 4288 × 2416). So open gate means sensor-shift IS
   only.[^inf1]
 
@@ -144,8 +151,8 @@ The limit is probably not product segmentation.[^inf1]
 
 - The E-M1 III (flagship, same processor) has the same 4K crop, the same 24p-only C4K and the same Level 5.1 tables.
   Only the OM-1's new processor goes further.[^inf1]
-- 4K30 uses a 1:1 crop instead of the full width. That only makes sense if full-width 30p doesn't fit the
-  budget.[^inf1]
+- 4K30 uses a 1:1 crop instead of the full width. That suggests full-width 30p might exceed the
+  processing budget.[^inf1]
 - The limit could still be thermal or bandwidth headroom rather than hard silicon. So a short-clip test might go
   further.[^inf1]
 
@@ -204,4 +211,5 @@ work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-21.
 [^inf1]: Inferred, not traced or tested, 2026-11-21.
+[^inf2]: Inferred from the sensor records and proposed recording sizes of 2026-11-21. Arithmetic checked 2026-12-16. These are pixel counts, not measured rates.
 

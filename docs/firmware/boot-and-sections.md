@@ -32,13 +32,15 @@ A hook that jumps into code in a later section must first check that the section
 ## Addresses
 
 The main program is analysed at **address = `0x60021020` + offset in the decoded block0 payload**. The base is the same
-on every body we studied except the E-M5 (Mark I).[^fw1] The boot stub runs first, from block0 in flash. On the OM-1 the
+on every body we studied except the E-M5 (Mark I).[^fw1]
+On the E-M5 III the [boot-area loader](recovery.md#stage-1) copies the first 60 KB of block0 into RAM before handing over to it.[^fw8]
+On the OM-1 the
 address in the file header differs from this analysis base, and the stub jumps to its own entry.[^fw1] Both are in the
 [address reference](#address-reference).
 
 ## Boot stub
 
-The boot stub is the first code that runs. It sets up the processor, copies the always-ready part and five more
+The boot stub runs at the start of the main program. It sets up the processor, copies the always-ready part and five more
 blocks into RAM, and hands over to the rest of the start-up. Read off the stock disassembly from the entry point, statically.[^fw2]
 
 1. **Entry.** It masks interrupts (`and 0xf0ff,psw`) and calls two small set-up routines, which set bits 0-1 of a CPU
@@ -173,14 +175,15 @@ never loaded.[^fw5]
 Sections become *ready* in index order. Sections 2 to 6 come one by one, then 7 to 10 together at `5_1`.[^fix2] Until
 section n+1 is finalised, the access monitor covers everything from the start of section n+1 to the end of section 10.
 The window starts at section n+1's table entry and ends at the section 10 end.[^fix2] So section 7 may not be touched
-before section 6 is ready.
+until section 7 itself is ready at `5_1`.
 
 A test build jumped from boot-time hooks in section 2 into the section 7 gap. The hooks were a getter and an option
 hash. The build boot-looped, with the stabiliser starting and dying. The card updater still recovered it.[^cam1]
-om-emu does not model the monitor, and an early version of our pre-flash check used the read order.[^cam1]
+om-emu does not model the monitor, and an early version of our pre-flash check used what we then thought was the read order.[^cam1]
 
-**The rule.** A hook may jump only into sections with a lower index than its own, or through a ready-bit guard placed
-in its own section.[^cam1]
+The destination must be ready when the hook runs. Code in the same section or an earlier one is already available.
+For a later section, the guard itself must be able to run immediately, either in the hook's own section or in the
+[always-ready code](#the-always-ready-part). It tests the destination's ready bit.[^cam1][^fw1][^fw5]
 
 ### Ready bits
 
@@ -235,17 +238,18 @@ code is in RAM.[^fw1] That caused the intermittent "dead at power-on" and "live 
 ND builds. A hook in section 1 was the prime suspect.[^fw1]
 
 **The fix**, used since then, is guard code in the always-ready range. It tests the ready bit and falls back to the
-original instructions if the section isn't there yet.[^fw1] The fix was confirmed by 10 out of 10 boots.[^cam2]
+original instructions if the section isn't ready yet.[^fw1] The fix was confirmed by 10 out of 10 boots.[^cam2]
 
 The stock firmware never makes such forward jumps without waiting.[^fw1]
 
 ## Flashing
 
-Firmware is flashed from the SD card by one of two updaters. Block0 has its own, and the boot-area loader at the start
-of flash has another, which the OK-held start runs. The difference decides how a bad build can be recovered.
+On the E-M5 III, the boot-area updater can run even when block0's own updater cannot start. The
+[recovery procedure](recovery.md#recovery-procedure) gives the precautions for the stock 1.7 file.
 
-- The update file goes on the SD card as **`DCOLYMP/e1379999.bin`**, and holding **OK while powering on** starts the
-  boot-area updater. The AF/tally lamp stays on while flashing and blinks when done. There is no screen UI.[^cam2]
+- The boot-area loader checks for **OK held at power-on** and a clear [bit 9](recovery.md#bit-9-and-the-power-off-path).
+  The card file on our E-M5 III was **`DCOLYMP/e1379999.bin`**. The AF/tally lamp stayed on while flashing and
+  blinked at the end. There was no screen UI.[^fw8][^cam2]
 - Block0's updater checks every component before writing and writes block0 last.[^fw1] The full updater analysis, flash
   map, write order, recovery procedure and build safety rules are on [Recovery](recovery.md).[^fw4]
 - Block0's SD updater is built as on the E-P7 and PEN-F. It is task `FIRMUP_CLI`, with the strings `E137????BIN` and

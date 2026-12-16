@@ -300,6 +300,11 @@ and wire `0x37`.[^fw6] See also: [Stabiliser controller](is-controller.md#across
 
 - Whether the movement values are the raw shake or what is left after the sensor shift.
 - What separates the two movie variants, 1 and 2, in the level function's +4 field.
+- What makes the thump at power-on and power-off. Our E-M5 III thumps at both, with or without a lens, so the noise
+  comes from the body. It also thumps on a self-reset after a crash, but not when the battery is pulled.[^cam2] The
+  power-off thump suggests a step of the orderly shutdown rather than the sensor simply dropping when power goes. It
+  could be the stabiliser parking the sensor (LUKE has centering drive 9, drive stop 10 and analog power 3) or the
+  shutter closing.[^inf6] We haven't traced the power-off steps.
 
 ## Further reading
 
@@ -391,6 +396,8 @@ work, and amber for a correction.
 [^fix2]: Corrected on 2026-11-07. The older reading is in [History](#history).
 [^fix3]: Corrected 2026-12-06 from the stock E-M5 III 1.7 share helper, lens request and local IS start paths. The helper outputs and the caller at `0x6010ae65` were re-checked in block0 on 2026-12-07.
 [^fw8]: Read 2026-12-06 in stock E-M5 III 1.7 block 0 and LUKE block 3. The wire command and core mapping were rebuilt using the LUKE scripts. The move and bit-test operands were checked against the stock instructions.
+[^cam2]: Heard on our E-M5 III, 2026-12-14. We have no recording.
+[^inf6]: Inferred 2026-12-14 from that observation and the LUKE command list. Which command, if any, is sent at power-off is not read in the firmware.
 [^inf5]: The LUKE multiply helper issues a signed multiply followed by the controller-specific shift instruction with argument 7. The inverse path explicitly shifts left by 7 before division. Together they indicate a scale of 128. The custom instruction's exact rounding and overflow behaviour remain open.
 
 ## History

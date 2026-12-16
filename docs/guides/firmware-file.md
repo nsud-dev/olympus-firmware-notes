@@ -11,8 +11,8 @@ matter when the main program cannot start.
 ## Key points
 
 - Each block has a readable header and trailer around a scrambled payload. A checksum covers the decoded block.
-- Holding OK at power-on runs an updater in the boot area, which works even when the main program cannot start, as
-  long as the boot area is intact.
+- With OK held at power-on and bit 9 clear, an intact boot-area loader can start its own updater even if the main
+  program cannot start. The updater still needs to [find and read the file](../firmware/recovery.md#stage-2-exits).
 - The main-program updater’s server starts late in boot. Its validator checks the outer blocks before the writer runs.
 - Both writers put the main program last. The AF lamp reports the updater's result, and recovery after a power cut
   during that last write remains untested.
@@ -125,7 +125,7 @@ Sources: [boot](boot.md#1-before-the-main-program), [recovery](../firmware/recov
 
 ## 5. Updater requirements
 
-Holding OK runs the boot-area updater, not this one. The separate updater inside block 0 reads the same kind of file but
+The OK key can select the boot-area updater. The separate updater inside block 0 reads the same kind of file but
 needs the boot stub, all ten program sections, the file system and resource reads. Its server task starts in the last
 user start-up stage. The exact start of its client is less clear. The camera app's firmware-update sub-state is the
 likely entry. USB and Wi-Fi updates depend on more of the running system, including the USB stack, interface and ARM.

@@ -265,6 +265,41 @@ For picture mode 11 (Color Profile), a builder writes 12 colour-sector blocks of
 builders do the same for other modes.[^fw1] The [screen pictures and colour](screen-pictures-and-colour.md) page
 covers the colour sectors.
 
+## Passes in a normal still
+
+In the emulator, a normal still on the E-M5 III runs an eight-pass sequence: two pipe operations and six encodes.[^emu1]
+
+| pass | unit | main operation | codec mode |
+|---|---|---|---|
+| 1 | pipe | develops the Bayer buffer at 5184 × 3888 | `0x8029` |
+| 2 | codec | encodes that picture from memory, after the `0xa400` header | `0x8009` |
+| 3 | pipe | resizes to 1024 × 768 | `0x8029` |
+| 4 | codec | encodes the 1024 × 768 picture | `0x8009` |
+| 5–8 | codec | four 160 × 120 encodes | |
+
+*Passes of a normal still, in om-emu.[^emu1]*
+
+In these runs the pipe read from `+0x9ce0` and wrote its picture to `+0x9cf4`. The codec wrote to `+0x9cf0` for the
+main picture, when `+0x2a00` bit 0 was set. With the bit clear it wrote where `+0x2a04` pointed. We read that bit as
+the selector between the two outputs. That is how the smaller pictures landed straight in their place in the file,
+with no CPU copy.[^emu1][^inf2]
+
+- The 1024 × 768 preview goes at the first 64-byte boundary after the main stream. In our runs with a developed
+  picture that was 0x54200 into the image buffer.
+- The 160 × 120 thumbnail goes into the Exif header where IFD1 points. That is file offset 0x5280 on the E-M5 III and
+  0x6280 on the OM-5 II.
+
+In these runs the unused one of the two output words held a scratch address near the top of the 1 GB DRAM
+(`0xdc966a40` on the E-M5 III, `0xdc7e9300` on the OM-5 II). The codec's `+0x1060` and `+0x1064` gave each pass's
+size. The emulator treats `+0x1028` as a size limit.[^emu1]
+
+The file size that Jpeg_Result (`0x503e1b25` in om-emu notation) reports is the main stream rounded up to 64 bytes
+past the header, plus the 1024 × 768 stream after it. The file points to both smaller pictures in its own fields.
+Exif IFD1 gives the thumbnail's offset from the TIFF header (`0x201`) and its length (`0x202`). The maker note's
+CameraSettings (`0x2020`) gives the preview's start, counted from the maker note, as PreviewImageStart (`0x101`) and
+its length as PreviewImageLength (`0x102`). Because the preview follows the main stream, its offset changes with the
+stream's size on both bodies. With the emulator's small undeveloped stream it was 0xf5c0.[^emu1]
+
 ## Gotchas
 
 A few details in the develop are easy to get wrong.
@@ -272,7 +307,8 @@ A few details in the develop are easy to get wrong.
 - **Job 9 isn't raw development.** It runs only for High Res Shot. Loading other code over job 9's memory
   (`0xa422d140`) breaks High Res Shot, not normal photos.[^fw1][^inf1]
 - **The request engine is software.** The image pipe and the image engine are separate hardware. Five more units at
-  `0x9ca00000` to `0x9cf00000` get interrupt lines 133, 136, 137, 147 and 152, and are still unnamed.[^fw1]
+  `0x9ca00000` to `0x9cf00000` get interrupt lines 133, 136, 137, 147 and 152. Line 152's unit is
+  [request engine slot 5](../hardware/interrupts-timers-dma.md#line-table). The others are still unnamed.[^fw1]
 - **WB shift is read per frame.** The develop reads +0xbf0, not the setting at +0x61a0, except in focus stacking. Code
   that changes the shift must write it before the per-frame step runs, or write +0xbf0 itself.[^fw1]
 - **A hidden JPEG size sweep.** When property `0xcf11` has bit 0 or 1 set, every shot re-develops the same request 20
@@ -285,7 +321,16 @@ A few details in the develop are easy to get wrong.
   a small power unit and waits for its acknowledge, then resets the pipe and waits for a ready bit. It then waits on
   an event flag that only the pipe's and the codec's done interrupts set. Those interrupts are attached by the request
   engine's start-up, so a develop started without that start-up times out after 2 seconds with status `0x9ecb`. A
-  normal photo's develop ran eight pipe and codec passes in the emulator once those ends were raised.[^emu1]
+  normal photo's develop ran the eight-pass sequence in the emulator once those ends were raised.[^emu1]
+
+- **Each pipe end line has its own status bit.** Line 148 is status `+0x070` bit 13 with enable `+0x07c`, and
+  line 149 is bit 28 with enable `+0x08c`. Each handler clears only what it handled. Line 149's handler clears only
+  bit 28, so an end that also sets bit 13 leaves it for the next picture. In the emulator, raising both lines from the
+  same bits kept line 148 high, and its handler ran without end.[^emu1]
+- **The OM-5 II's first pass is the pipe on its own.** It starts with `+0x0e0` = 8 and no codec start. Without that
+  pass's end, the wait times out with `0x9ecb` and the worker returns `0x9e01`. The develop then takes its cancel
+  branch and returns 0, after powering the pipe, resetting it and writing one pass's tables. With that end modelled
+  in the OM-5 II 1.1 run, we counted 14 pipe starts and saw the same eight-pass sequence as on the E-M5 III.[^emu1]
 
 ## Notes for mods
 
@@ -302,7 +347,8 @@ A few details in the develop are easy to get wrong.
 ## Open questions
 
 - What each image-pipe register block does.
-- What the five units at `0x9ca00000` to `0x9cf00000` do.
+- What the five units at `0x9ca00000` to `0x9cf00000` do. Line 152's is
+  [request engine slot 5](../hardware/interrupts-timers-dma.md#line-table), but its exact function is open.
 - Multi-frame types 4 and 7, and the three-step base develop.
 - Who fills `stFLCGain`, and what FLC stands for.
 - The art filter names, which one photo per filter would confirm.
@@ -356,9 +402,10 @@ work, and amber for a correction.
 [^fw2]: Read in the OM-5 II 1.1 firmware and checked against the E-M5 III, 2026-11-30.
 [^fw3]: Read in the OM-1 1.9 firmware's text, 2026-11-30. The OM-1 adds buffer management, local contrast, tone
     compression and after-raw noise reduction fields.
-[^emu1]: Emulator run of the E-M5 III 1.7 firmware's still develop in om-emu, with the code read alongside, 2026-12-13.
+[^emu1]: Emulator runs of the still develop in om-emu, E-M5 III 1.7 and OM-5 II 1.1 firmware, with the code read alongside, 2026-12-13.
 [^man]: E-M5 III instruction manual, art filters (p. 55) and picture modes (p. 98).
 [^inf1]: Inferred from the code, not tested, 2026-11-30.
+[^inf2]: Inferred from the emulator runs, 2026-12-13. The selector meaning of `+0x2a00` bit 0 is our reading.
 
 
 ## History

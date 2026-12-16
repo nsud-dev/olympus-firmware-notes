@@ -188,6 +188,28 @@ to `+0x00`.[^emu1]
 **Operating time** is kept in seconds in RAM, and the difference is added to a record in flash. Errors log
 `0x19001001` to `0x19001003`.[^fw1]
 
+## Battery measurement
+
+The E-M5 III measures its battery with the main chip's own A/D converter, since it has no power sub-CPU. A battery
+module starts at boot, just after the A/D driver. It reads three converter channels.[^fw4]
+
+- **Pack temperature.** Channel 4 is the pack thermistor and channel 6 a reference. Their ratio, 100 times channel 4
+  over channel 6 (each sample shifted down 2 bits), is graded into four bands: 0 above 143, 1 above 116, 2 above 76,
+  and 3 otherwise. A higher ratio is a colder pack.[^fw4]
+- **Battery level.** Channel 1 is the battery voltage. The camera compares it with thresholds that depend on the
+  camera's mode, the attached lens, the event being judged and the pack temperature band. When the stored level
+  changes, the module sends the new level to the camera application as event `0x040a0081`. [Battery level](thermal.md#battery-level)
+  explains the judge.[^fw4]
+- **When.** The battery task measures on its own timer. The shooting sequence also asks for a check after each
+  picture.[^fw4]
+
+Each read starts a 5-sample conversion and waits on an event flag for the converter's interrupt. The bit it waits for
+is seeded to 1 by the module's start-up. If that start-up never runs, the bit stays 0, every wait fails at once and
+the read returns 0.[^fw4]
+
+In om-emu this mattered. Without a converter model and this start-up, the E-M5 III judged the battery empty after its
+first native picture and showed Battery Empty, so a second shot couldn't be taken.[^emu3]
+
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
@@ -252,6 +274,10 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | `+0x40` bytes | init `0x60063b9e`, setters `0x60064168`, `0x6006417e`, `0x60064197` (from `0x6006ccb0`) |
 | cause flags (`+0x48`) | init `0x60063c0b`, clear `0x60064349`, power-off `0x47000b29` |
 | alarm bits (`+0x4c`) | `0x60063f0f`, `0x60063f65` |
+| A/D converter | registers `0x98c00000`, IRQ 163, driver init `0x600634a1` (boot call `0x6004518e`) |
+| battery module init | `0x6005f5fe`, from the boot at `0x60045281`; its task `0x6005f52d` |
+| battery reads | A/D read `0x6005d88a`, pack temperature `0x6005e06a` (band `0x6005e01f`), check after a shot `0x6005d9fd`, level store `0x6005df72` |
+| battery words | temperature band `0xa263baa0`, level `0xa263ba96`, request bit `0xa263ba90` |
 | wake-input pending, enable, levels, config | `0x6006401c`. `0x60063def`, `0x60063e1b`, `0x60063e4b`. `0x60063d81`. `0x6006425b` |
 | alarm A | `0x60063e5d`, `0x60063ee7`, `0x60063f93`, `0x60063ff7` |
 | alarm B | `0x60063ea2`, `0x60063f3d`, `0x60063fc5`, `0x60064000`, `0x60064062` |
@@ -296,6 +322,8 @@ work, and amber for a correction.
 [^fw3]: Read in the firmware, 2026-11-30, in the sleep and power-off trace.
 [^emu1]: From om-emu's documentation and board model (MIT), facts only, read at commit 3158147, 2026-11-23.
 [^emu2]: Seen in om-emu at commit 3158147, 2026-11-23.
+[^fw4]: Read in the firmware, 2026-12-16, E-M5 III 1.7.
+[^emu3]: Seen in om-emu on our shooting-path branch, 2026-12-16.
 
 Other sources: the OM Firmware Atlas power-on factor record for the E-M10 II, from atx's fenykl SDK.
 

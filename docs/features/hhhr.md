@@ -7,23 +7,22 @@
 *Last reviewed 2026-12-11.*
 
 High Res Shot takes several frames with the sensor shifted by tiny amounts and combines them into one 50 MP picture.
-The E-M5 III can only do this on a tripod. The OM-5 can also do it handheld, because it measures how the camera moved
-between frames and lines them up before combining. That handheld version, Handheld High Res (HHHR, pixshift SR handheld or `iseq_pixshift_sr` in the
-firmware), was the second big feature this project set out to bring over.
+The stock E-M5 III needs a tripod. The OM-5 can also do it handheld because it measures how the camera moved
+between frames and lines them up before combining. That handheld version, Handheld High Res (HHHR, pixshift SR handheld
+or `iseq_pixshift_sr` in the firmware), was the second big feature this project set out to bring over.[^fw1]
 
-The research closed before the pieces were joined up, so the port was never run end to end, but several pieces were
-proven on the camera.
+We took and combined a handheld High Res shot on our E-M5 III using XF2 test firmware.[^cam4] Our original port
+took a different approach. We tried to add the OM-5 1.2 feature to the E-M5 III's own software and stopped
+before that port took a picture.
 
 ## Summary
 
-- The OM-5 can take a 50 MP High Res Shot handheld, while the E-M5 III only has the tripod version.[^fw1]
-- The OM-5's four image-engine programs for HHHR (jobs 14 to 17) load onto the E-M5 III the same way it loads
-  its own engine programs.[^cam1]
-- The memory HHHR needs is free during a tripod High Res shot.[^cam2]
-- The ARM co-processor is the camera's second processor. It works out how to line the frames up, and it normally runs
-  only while a phone is connected over Wi-Fi. Our code can switch it on for a shot and off again cleanly.[^cam3]
-- The OM-5 1.2 versions of those four programs were never run on real frames on the E-M5 III. A later version combined
-  a handheld shot there using test firmware.[^cam4]
+- The OM-5 keeps 12 frames. Its ARM co-processor helps line them up and four image-engine programs turn them
+  into the 50 MP picture.[^fw1]
+- The E-M5 III already has the alignment program. We could start and stop the ARM between shots without
+  Wi-Fi.[^cam3] The camera reset when we requested a power change mid-shot.[^cam5]
+- The four OM-5 programs loaded on the E-M5 III.[^cam1] Only the tripod buffers occupied the space
+  we wanted for the handheld frames in our snapshots of a tripod shot.[^cam2]
 
 ## Other cameras
 
@@ -35,14 +34,14 @@ bodies have it.
 | camera | handheld High Res | notes |
 |---|---|---|
 | OM-5 | built in | the source of this port |
-| OM-5 II | built in | two of the four engine programs changed, so the port stays with the OM-5 |
+| OM-5 II | built in | two of the four engine programs changed, so we chose the OM-5 for the port |
 | E-M1 III | built in | up to 16 frames, the same design |
 | OM-1, OM-1 II | built in | newer engine programs that can't be reused |
-| E-M5 III | tripod only | this port adds the handheld version |
+| E-M5 III | tripod only | handheld worked with XF2 test firmware[^cam4] |
 | E-M5 II | tripod only (40 MP) | no ARM processor at all, so this design can't work there |
 | E-M5 (Mark I) | none | no pixel-shift code |
 
-*Handheld High Res across bodies. Read in each body's firmware.*
+*Handheld High Res in stock firmware, with the E-M5 III test result in the notes.*
 
 ## Terms
 
@@ -56,34 +55,20 @@ bodies have it.
 
 ## Status
 
-The port was built and tested in small steps, each proving one piece on the camera. Nothing is user-visible.[^pol1]
-The research closed before the next build ran.
+We stopped the OM-5 1.2 port on 24 November 2026. It had no user-visible feature.[^pol1] We had checked
+that jobs 14 to 17 loaded correctly, but never ran those versions on real frames.[^cam1]
 
-- **Proven on the camera.** The OM-5's four image-engine programs for HHHR (jobs 14 to 17) load onto the E-M5 III
-  through its own flash path.[^cam1] The memory HHHR needs is free during a High Res shot.[^cam2] Our code can power
-  the ARM co-processor, which does part of the maths, without Wi-Fi and switch it off again cleanly. The "ARM lease" is
-  solved.[^cam3]
-- **Unproven.** Whether jobs 14 to 17 actually compose a correct picture on the E-M5 III's chip. They have been loaded,
-  not yet run on real frames.
-- **Next.** A build that sends one request to the ARM's `hhhr` helper is ready but not yet run. It also carries a
-  small read-only memory peek on the stock Wi-Fi debug shell, so HHHR runs can be watched from a laptop the way the
-  Live ND runs were. After that, job 16 runs on a test pattern without the ARM.
-
-We closed the handheld High Res research at that point. Most of the hard unknowns were behind us. The image-engine
-programs load, the memory they need is free, and the ARM helper can be switched on and off safely. Any of those could
-have ended the port. None of them did.
-
-One open question remained. Do the four programs compose a correct picture on this camera? After that came wiring.
-One request to the ARM helper, then the compose program on real frames, then the handheld flow in the shooting
-sequence. The same methods had already worked for Live ND.
+The shot on our E-M5 III using XF2 test firmware on 23 November showed that the hardware could do the whole
+job.[^cam4] XF2 used later programs. Jobs 14 and 15 had changed since the OM-5 1.2 release, so that shot
+can't tell us how the original pair would have handled the same frames.[^fw1]
 
 
-We stopped here to put the time into documenting the camera's systems and studying how far this hardware shares its
-design with newer bodies. The pages here stay as a record of how the feature works and how far the port got.
+We chose to spend the time documenting the camera's systems and studying how far this hardware shares its
+design with newer bodies.
 
 ## On the OM-5
 
-The OM-5 1.2 is our donor. HHHR there is a method of High Res Shot, not a separate mode. Prop 7729 "Shooting Method"
+The OM-5 1.2 was our donor. HHHR there is a method of High Res Shot, not a separate mode. Prop 7729 "Shooting Method"
 (setting 1680) picks tripod or handheld. Nine code readers branch on it. The pool select function picks pool `0x6100`
 for handheld and `0x4f00` for tripod.[^fw1]
 
@@ -93,9 +78,9 @@ runs in this order.[^fw1]
 1. Prep, then `api_start` (if S plus flags).
 2. `HsContTake` runs a per-frame callback.
 3. `api_comp` takes up to 16 frames on the E-M1 III. The OM-5 keeps 12. For each frame:
-    1. a Y image is made
+    1. the camera makes a brightness (Y) image
     2. motion detection (mdet) estimates the motion against frame 1 (`mdet_hhhr_request`, type 17)
-    3. the ARM `hhhr` program computes a 3 × 3 matrix, over ISC channels 30 and 31
+    3. the ARM `hhhr` program computes a 3 × 3 alignment matrix, over ISC channels 30 and 31
 4. Image-engine job 14 composes the frames into 4 planes of 10416 × 7824.
 5. The sequence reaches state 34, `PixShiftSrHandHeldEnd`.
 6. Job 15 fills, job 16 converts to RGB and job 17 resizes, giving the 50 MP output (`term_post_50m`).
@@ -112,14 +97,15 @@ API has init, start, comp, term, query and end entry points.[^fw1] The addresses
 ## On the E-M5 III
 
 The E-M5 III has tripod High Res, with states 25 to 30, pool `0x4f00` and the 50 MP record path. It also has the ARM
-`hhhr` daemon, started at boot and identical to the E-M1 III's apart from addresses.[^fw1]
+`hhhr` daemon, started when the ARM boots and identical to the E-M1 III's apart from addresses.[^fw1]
 
 The MN103 HHHR module, prop 7729, pool `0x6100`, state 34 and jobs 14 to 17 are compiled out. Forcing the debug flag
 `fcs seq set2 6` won't work.[^fw1]
 
 ## Constraints for the port
 
-These are the constraints the port has to respect: memory, image-engine programs, code space and the ARM link.
+The E-M5 III has room for the programs. Fitting the frames into memory is harder because the two cameras
+organise their buffers differently.[^fw1]
 
 ### Memory
 
@@ -134,7 +120,7 @@ The OM-5's HHHR buffers come to about 640 MB.[^fw1]
 
 *OM-5 HHHR buffer pools. Read in the OM-5 firmware.*
 
-The E-M5 layout must be designed, because 55 of 68 buffer ids differ.[^fw1] The proposed layout sits in one range of
+The E-M5 III needed its own layout because 55 of 68 buffer ids differ.[^fw1] The proposed layout sits in one range of
 pool memory (see the [address reference](#address-reference)). It adds no new ids or lock tags and uses an adapter
 instead.[^inf1]
 
@@ -151,7 +137,7 @@ instead.[^inf1]
 
 There is flash room for them in bank 6. A 296 KB gap in engine RAM fits job 14, or jobs 15, 16 and 17 together.[^fw1]
 
-The OM-5 II changed jobs 14 and 15, so the port stays on the OM-5 1.2. The OM-1 jobs are unusable.[^fw1]
+We kept the OM-5 1.2 set together because jobs 14 and 15 changed on the OM-5 II. The OM-1 jobs are unusable here.[^fw1]
 
 ### Code space
 
@@ -176,7 +162,8 @@ The ARM `hhhr` daemon's request is read from its binary.[^fw2]
 
 ### Pool objects
 
-Pool objects come in three classes.[^fw2]
+To see which buffers a tripod shot actually uses, we needed to find the in-use bits for each pool.
+Their position depends on which of three classes the pool belongs to.[^fw2]
 
 - The base class, used by 40 pools, has its in-use word at +4.
 - The bitmap class and the two-block class have it at +64, up to 6 words.[^fix2]
@@ -186,45 +173,42 @@ The proof is each class's usage method at vtable +44.[^fw2] Constructors, vtable
 
 ## Test ladder
 
-The planned stages, each a separate camera test:
+The last build of the port never ran on the camera. It would have sent one request to `hhhr` on channel 30.
+We planned to check it with Wi-Fi off
+first, since a Wi-Fi connection could itself keep the ARM awake. For a wireless check we also built a read-only
+memory viewer into the stock Wi-Fi debug shell, so we could watch from a laptop as we had with Live ND.
+Neither test ran.[^pol1]
 
-1. ARM ping, with Wi-Fi on and off
-2. memory census in a tripod High Res shot
-3. dry runs of jobs 14 to 17
-4. motion detection (mdet type 17)
-5. handheld burst capture
-6. compose to a file
-7. record
-8. menu
+The plan included the tripod memory census and separate trials of jobs 14 to 17, starting with job 16 on a
+test pattern without the ARM. Beyond those trials came motion detection (type 17), a handheld burst, combining
+frames into a file, recording the shot and adding a menu entry.[^pol1]
 
 ## Camera results
 
-Each camera test answered one question. The hardest lesson was that the ARM sleeps, and that waking it is a
-shot-timing problem. The camera's own power manager takes requests from two owners, so our code asks as the shooting
-path. Another lesson was to load engine programs through the camera's own loading path. Writing them into memory by
-hand would mean guessing at the engine's state. Loading them the way the camera loads its own programs gets that right
-for free.
+On our E-M5 III the camera's own flash loader put all four OM-5 programs in memory with matching checksums.
+Writing them into memory by hand would have meant guessing at the engine's state.[^cam1]
 
-- **The image-engine programs load.** All four OM-5 programs (jobs 14 to 17) load through the camera's own flash path
-  and check out. Running them on real frames is still to come.[^cam1]
-- **The memory is there.** A census during a tripod High Res shot showed the planned HHHR layout is otherwise unused.
-  HHHR reuses the tripod mode's memory.[^cam2]
-- **The ARM is off unless something starts it.** A first ping with Wi-Fi off powered the camera off. The ARM isn't
-  running with wireless off, or even with wireless on until a phone connects.[^cam2]
-- **We can start it ourselves.** The camera's CA9 power manager takes requests from two owners, "Take" and "Wi-Fi".
-  Posting a Take request mid-shot reset the camera. Doing it between shots works, and turns the ARM on and off cleanly
-  without Wi-Fi.[^cam3]
-- **Next.** One request to `hhhr` on mailbox channel 30, then job 16 on a test pattern.
+The OM-5 selects a different pool for each method.[^fw1] On the E-M5 III during a tripod
+High Res shot all eight tripod buffers were in use, but the snapshots showed no other pool using the space
+we wanted for HHHR. That made reuse look practical. The snapshots couldn't tell us which buffers would be
+live throughout a handheld shot.[^cam2]
+
+The alignment helper was already installed, but its processor was asleep. With wireless off, the ARM hadn't
+started. Turning wireless on left it asleep until we connected a phone with OI.Share.[^cam5] The
+[power manager](../hardware/isc-link.md#start-and-stop) accepts requests from two users, Wi-Fi and the shooting
+system (Take). With Wi-Fi off, we asked for power between shots as Take. The ARM started, we took two ordinary
+shots with the shutter button and the ARM shut down cleanly when we released it between shots.[^cam3]
 
 > [!WARNING]
-> A ping to the ARM with Wi-Fi off powered the camera off. A Take request posted in the middle of a shot reset the
-> camera. Posting Take requests between shots works.
+> With Wi-Fi off, the camera powered off after we pinged the sleeping ARM. The camera reset on both shots
+> where we sent a Take request during capture, once for power on and once for power off. The records don’t show whether
+> either power change took place. Between shots, both requests worked.[^cam5]
 
 ## Older bodies
 
 The two older E-M5 bodies cannot take this port, for different reasons.
 
-- **E-M5 II 4.1.** Tripod High Res (40 MP, `pixshift_*`) is native. HHHR as we port it needs the ARM `hhhr` helper and
+- **E-M5 II 4.1.** Tripod High Res (40 MP, `pixshift_*`) is native. Our design for HHHR needs the ARM `hhhr` helper and
   jobs 14 to 17, and the E-M5 II has no ARM co-processor at all. Impossible as designed.[^fw3][^inf2]
 - **E-M5 (Mark I) 2.3.** It has no pixel-shift code. Impossible.[^fw3]
 
@@ -232,15 +216,13 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Open questions
 
-Four questions were open when the research closed. Two have since been answered.
+The OM-5 1.2 programs remain untested on real frames in this port. The [camera tests](#camera-results) also
+left two questions about fitting them into the shooting sequence.
 
-- TruePic VIII running jobs 14 to 17. Largely answered. Our E-M5 III took and combined a handheld High Res shot using
-  test firmware with a later version of these programs.[^cam4] The OM-5 1.2 versions themselves were never run here.
-- ARM power with wireless off. Answered. The ARM is off with wireless off, and our Take lease powers it on and off
-  cleanly.[^cam5]
-- Live buffers during High Res.
-- IS control for handheld. A separate MCU was possible. The check is the two other readers of prop 7729. The IS
-  controller is now known to be a separate sub-CPU.[^fw4] See [Stabiliser](../hardware/stabiliser.md).
+- Which buffers would still be in use when the handheld sequence needed the same memory?
+- How does the OM-5 tell the stabiliser to handle a handheld shot? The [stabiliser](../hardware/stabiliser.md)
+  has its own sub-CPU.[^fw4] Two readers of the Shooting Method setting (prop 7729) are the
+  [places to check](#address-reference).
 
 ## Further reading
 
@@ -303,13 +285,13 @@ work, and amber for a correction.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^fw4]: Known since 2026-11-06. See [Stabiliser](../hardware/stabiliser.md).
 [^cam1]: Seen on our E-M5 III, 2026-11-05.
-[^cam2]: Seen on our E-M5 III.
+[^cam2]: Seen on our E-M5 III, 2026-11-05.
 [^cam3]: Seen on our E-M5 III, 2026-11-06.
 [^cam4]: Seen on our E-M5 III using XF2 test firmware, 2026-11-23.
 [^cam5]: Seen on our E-M5 III, 2026-11-05 and 2026-11-06.
 [^inf1]: Read in the firmware for the ids, inferred for the layout.
 [^inf2]: Inferred from the firmware, 2026-11-21.
-[^pol1]: Project status as recorded on 2026-11-13.
+[^pol1]: Port plans and status on 2026-11-13. Work stopped on 2026-11-24.
 [^fix1]: Corrected 2026-11-05. See [History](#history).
 [^fix2]: Corrected 2026-11-05. See [History](#history).
 

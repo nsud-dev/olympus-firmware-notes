@@ -26,12 +26,12 @@ putting an OM-5's whole firmware on an E-M5 III is not the answer.
   VII (PEN-F, E-M5 II) has no ARM co-processor. TruePic VI, in the E-M5 (Mark I), has an older framework and no
   Wi-Fi.[^fw1][^fw4][^fw6]
 - The OM-5 became our donor because 82% of its functions match the E-M5 III's, its buffer map fits the E-M5 III's 1 GB
-  and its image-engine jobs run unchanged on the E-M5 III. The E-M1 III matches as closely but expects
+  and its Live ND jobs 11 and 12 run unchanged on the E-M5 III. The E-M1 III matches as closely but expects
   2 GB.[^fw1][^cam2][^pol1]
 - Our patches and methods carry to the OM-5 family and the OM-1 family with new addresses. Only the methods carry to the
   PEN-F and E-M5 II, where the PEN-F is the natural donor.[^inf2][^inf3]
-- A whole OM-5 image is not the route. The card updater refuses an OM-5 file, and the stabiliser program, calibration
-  and settings store differ, so features are ported one at a time instead.[^fw7][^inf4]
+- The E-M5 III main program rejected an OM-5 file in the emulator.[^emu1] Differences in the stabiliser program,
+  calibration and settings store make a [whole-image swap](#whole-image-swaps) dangerous.[^fw7][^inf4]
 
 ## Families
 
@@ -75,20 +75,23 @@ for the E-M5 III how far our own ports have got.
 | image-engine jobs 11/12 | absent | yes | yes | yes | new gen (no match) | new gen | own job set (same program format) | own job set (same program format) | no programs of this format |
 | Live ND | plumbing off (ported by us) | ND2-16 | ND2-16 (ND64/128 strings only) | yes, 32-frame table | ND2-64 | ND2-128 | no | no | no |
 | Live GND | no | no | UI only (stubs) | no | no | **yes** (`iseq_half_nd`) | no | no | no |
-| HHHR | tripod HR only. ARM `hhhr` present | yes (50 MP) | yes (jobs 14/15 changed) | yes | yes | yes | tripod High Res only | tripod High Res only (40 MP) | no pixel shift |
+| HHHR | tripod HR in stock firmware. ARM `hhhr` present. [Handheld shot on XF2 test firmware](../features/hhhr.md#status) | yes (50 MP) | yes (jobs 14/15 changed) | yes | yes | yes | tripod High Res only | tripod High Res only (40 MP) | no pixel shift |
 | Star autofocus | no | yes | yes + start triggers | yes | yes | yes | no | no | no |
-| DL subject detect | no | dead code | dead code + menu | dead code | **yes** (CPU3 + DML) | yes | no | no | no |
-| USB webcam (UVC) | no (ported partly) | yes | yes | no | no | yes | no | no | no |
+| DL subject detect | no | dead code | unused code, shared text, no menu item[^emu3] | dead code | **yes** (CPU3 + DML) | yes | no | no | no |
+| USB webcam (UVC) | no stock mode. Partial OM-5 port. [Worked on XF2 test firmware](em5iii-and-om5ii.md#what-works) | yes | yes | no | no | yes | no | no | no |
 | USB-C / PD | no (micro-USB) | code only (micro-USB[^cam1]) | yes | yes | yes | yes | no | no | no |
 | function match → E-M5 III | — | 82% | 77% | 83% | not measured | | | not measured (code shape: see below) | not measured |
 
 *Features by body. HHHR is hand-held High Res, DL deep learning, PD USB power delivery. Empty = not looked at.*
 
+The OM-5 II shares menu text for Human, Birds and Dogs & Cats with other models. In om-emu the OM-5 II 1.1
+AF menu offered Face & Eye Detection but no [Subject Detection item](../features/af-detect.md#menus-and-strings).[^emu3]
+
 ## Donor choice
 
 A port needs a donor, a body whose firmware already has the feature and is close enough to borrow from. The OM-5 is the
 obvious one. About 82% of its functions match the E-M5 III's, its memory layout fits the E-M5 III's 1 GB, and its
-image-engine jobs run unchanged on the E-M5 III. The E-M1 III is just as close in code, but its Live ND and High Res
+[Live ND jobs 11 and 12](../features/live-nd.md) run unchanged on the E-M5 III. The E-M1 III is just as close in code, but its Live ND and High Res
 layouts expect 2 GB of memory. The newer OM-1 line is too different to borrow from directly, but its code still answers
 questions about logic and maths.[^fw1][^cam2]
 
@@ -111,10 +114,10 @@ firmware, not that it was tried or behaves the same.**
 |---|---|---|---|---|---|---|---|
 | debug shell commands `ui key skey`, `file memdump`, `take dbgmode` | yes | yes | yes | yes | yes | yes | remote key presses, RAM dumps to the card, event trace ([Wi-Fi debug shell](../features/wifi-debug-shell.md)) |
 | `sdk api` command set | yes | yes | yes | yes | yes | yes | on the E-P7 its handlers were found to be a large block of code reachable only from the shell, a free-space candidate (Caduceus E-P7) |
-| card updater folder `DCOLYMP` | yes | yes | yes | yes | yes | yes | the same recovery route ([recovery](../firmware/recovery.md)) |
+| card updater folder `DCOLYMP` | yes | yes | yes | yes | yes | yes | a folder name to look for when tracing an updater. [Recovery](../firmware/recovery.md) depends on which updater runs |
 | settings image saved by "acc flash write" | yes | yes | yes | yes | yes | not found | where saved mod settings can live ([saved settings](../features/saved-settings-and-menu-rows.md)) |
 | setting → property table, same first entries | yes | yes | yes | yes | yes | yes | the same menu and settings design ([Settings and menus, a walk-through](../guides/settings-and-menus.md)) |
-| RGB histogram path (`YRGB`, `getHistogram`) | yes | yes | yes | yes | yes | yes | per-channel histograms are native code ([display](../hardware/display.md)) |
+| RGB histogram path (`YRGB`, `getHistogram`) | yes | yes | yes | yes | yes | yes | a lead on [display](../hardware/display.md) code. On the E-M5 III both live curves measure brightness. Picture review also measures [individual colours](../features/histogram.md) |
 | loader access-monitor register (`0x99700040`) | yes | yes | yes | yes | yes | yes | sections must be ready before a hook touches them ([boot and sections](../firmware/boot-and-sections.md)). On the OM-5 II the same monitor was traced by the Caduceus OM-5 project |
 | ARM loader from the card (`C:\TARGET`) | yes | yes | yes | yes | no | no | loading ARM code from the card ([ARM co-processor](../hardware/arm-coprocessor.md)). The OM-1's ARM is a different (64-bit) design |
 | `DigitalNd` (Live ND engine) | no | yes | yes | yes | yes | no | where native Live ND lives ([Live ND](../features/live-nd.md)) |
@@ -146,14 +149,14 @@ Each cell says how it was checked.
 |---|---|---|---|---|---|---|
 | Live ND (our port, menu rows working) | native ND2-16 (S, K) | native ND2-16 (S, K) | native (S, K) | native ND2-64 (S, K) | native ND2-128 (S, K) | absent: no `iseq_nd`, no `DigitalNd` (S). Image-engine jobs 11/12 not checked |
 | Live GND (not ported) | absent (S) | UI strings only (K) | absent (S) | absent (S) | native `iseq_half_nd` (S, K) | absent (S) |
-| HHHR, hand-held High Res (our port in progress) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | absent. Tripod High Res only (`pixshift_sr` strings, no hand-held) (S) |
+| HHHR, hand-held High Res ([OM-5 port stopped, shot combined using XF2 test firmware](../features/hhhr.md#status)) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | native (S, K) | absent. Tripod High Res only (`pixshift_sr` strings, no hand-held) (S) |
 | Star autofocus (test build made, not run) | native (S, K) | native + start options (S, K) | native (S, K) | native (S) | native (S) | absent: no astro strings (S) |
 | Focus stacking with any lens (done on camera) | same lens check, branch at `0x606d63fb` (C) | `0x606d5524` (C) | `0x606983f9` (C) | `0x608e3899` (C) | `0x608fd3f2` (C) | no in-camera stacking: check name string present but never referenced, no stacking strings (S, C) |
 | Native menu rows with saved values (our method, works on camera) | settings design shared, getter counterpart found (S, C, K). Free gap not checked | same | same. Setter matches in shape (C) | same | same | different: no "acc flash write" settings image (S). Getter shape found (C) |
 | Color / Mono Profile back end (E-M5 III: present, no stock UI. Ours added in test builds) | present (S, K) | present (S, K) | present (S, K) | present (S) | present (S) | present, native feature (K) |
 | Profile editor wheel renderers (CC2 / Mono / Shading. E-M5 III: stubs, E-M1 III ones relocated in our test builds) | none, cases removed (K) | none (C: 0 of 46/26/14 chunks) | full (K) | close relative: 31/46, 18/26, 10/14 chunks (C) | 28/46, 16/26, 7/14 (C) | older version: 19/46, 8/26, 4/14 (C) |
 | Profile editor screens (kinds -20/-23) | no (K) | no profile picture modes (K, om-emu) | no (K) | not checked | not checked | yes, the only shipped editor (K) |
-| USB webcam (UVC. Ours parked) | native (S, C: UVC descriptors) | native (S, C) | no UVC descriptors (C) | no UVC descriptors (C) | native (S, C) | no UVC descriptors (C) |
+| USB webcam (UVC. [OM-5 port parked](../features/webcam.md), [mode worked using XF2 test firmware](em5iii-and-om5ii.md#what-works)) | native (S, C: UVC descriptors) | native (S, C) | no UVC descriptors (C) | no UVC descriptors (C) | native (S, C) | no UVC descriptors (C) |
 | Sync IS for Panasonic lenses (no flag-only patch on E-M5 III) | same copt + `L_STAT_PANA` design (S). Verdict likely the same[^inf1] | same | same | same | same | no copt strings (S) |
 | Wi-Fi debug shell via card file (works on E-M5 III) | F971 callback matches in shape (C), shell commands (S) | same | same | same | same | shell commands present, callback differs (4/5 chunks) (S, C) |
 | Card console after section 10 (works on camera) | shell present (S). Section-end site not located | same | same | same | same | same |
@@ -210,7 +213,7 @@ The table compares the three bodies one layer at a time, from the file container
 | ARM co-processor | Cortex-A9, Linux, Wi-Fi/BLE, `hhhr` helper | **none**: no ELF, kernel or device tree in any block | none |
 | Wi-Fi / Bluetooth | CYW43455 on the ARM. BLE | **BCM43362 driven by the MN103 itself** over SDIO (`wlanapi_sdio_*`). Bluetooth strings are the old OBEX/accessory kind, no BLE | **no Wi-Fi code** (no FlashAir/iSDIO either) |
 | settings | `MODE_*` key table (4,853 names), saved by "acc flash write" | `MODE_*` key table (4,192 names, block 2). No "acc flash write" | no `MODE_*` key table in any block. Settings stored differently |
-| card updater | `DCOLYMP`, `FIRMUP_CLI` in block0 | same | same names. Recovery design very likely the same[^inf3] |
+| card updater | `DCOLYMP`, `FIRMUP_CLI` in block0 | same | same names suggest a similar updater. Recovery unverified[^inf3] |
 | stabiliser sub-CPU | "LUKE" program in block 3 | no LUKE block. `SCPU_FIRMUP` strings | `scpu_firmup.c`, `scpu_version` |
 | flash chip | | | NAND debug commands under `[TOSHIBA]` (`tnan`) |
 
@@ -330,27 +333,32 @@ The porting outlook follows from these tables.[^inf2]
 
 ## Whole-image swaps
 
-Because the two cameras are so close, people often ask whether the OM-5's whole firmware would simply run on an
-E-M5 III. On paper the hardware looks the same. The firmware shows no difference in the display controller, sensor,
-Wi-Fi module or ARM side. Even so, a whole-image swap is a bad idea, and the reasons are worth knowing.[^fw7]
+> [!WARNING]
+> Do not use another model’s update file. A whole-image swap could leave the camera unable to start.
+> We don’t know whether it could be recovered after such a swap.[^inf4]
 
-- Every header carries a different model id. The E-M5 III card updater checks it and rejects an OM-5 file before
-  writing anything. Run natively in om-emu, it returned result `0x3202` with 0 flash writes.[^emu1] See
-  [Recovery](../firmware/recovery.md).
+The E-M5 III and OM-5 look very similar in the firmware, but each file header identifies the model it belongs to.
+We ran the E-M5 III’s [main-program validator](../firmware/recovery.md#the-main-program-updater) in om-emu.
+It rejected the OM-5 file with result `0x3202` and made 0 flash writes.[^emu1] The OM-5 main program looks for
+`E144????BIN` and the OM-5 model. Its validator also refused the stock E-M5 III file in the emulator.[^emu4]
+
+The E-M5 III has a second updater in the [boot-area loader](../firmware/recovery.md#the-boot-area-loader).
+It can run without the main program (block0) if the boot area is intact and
+[bit 9 of the always-on control word](../firmware/recovery.md#the-ok-key) is clear.[^fw9] Neither validator test
+establishes what that updater could recover. [Recovery after an interrupted block0 write](../firmware/recovery.md#which-failures-are-recoverable)
+is also untested.[^fw9]
+
+Even if the file passed validation, the OM-5 software would expect different hardware and stored data.[^fw7]
+
 - Block 3, the IS sub-CPU program, is different. Its command ids are shifted against the E-M5 III's (see
   [stabiliser](../hardware/stabiliser.md)).
 - The OM-5 carries USB-PD code for hardware the E-M5 III lacks.
 - The SD-pin GPIO setup is different.
-- There are 5 factory calibration entries the E-M5 III never got. The other 172 of 173 are at the same offsets and
-  sizes.
-- The settings store is different.
+- Of the E-M5 III’s 173 [factory calibration entries](../hardware/sensor.md) named `PRM_*`, 172 match the OM-5
+  in offset and size. The OM-5 adds 5 entries.
+- The settings store and flash layout differ.
 
-Each difference can be handled piece by piece, which is what porting does.[^inf4] A whole-image flash risks a brick with
-no known recovery outside block0.[^inf4]
-
-The card updater is a second reason, because it lives in block0.[^inf5] A camera running the OM-5 block0 would run the
-OM-5's updater, which looks for `E144????BIN` and the OM-5 model. The stock E-M5 III file would most likely be refused,
-leaving no card route back.
+Porting one feature at a time lets us deal with these differences individually.[^inf4]
 
 The OM-5 is E-M5 III-class hardware running the E-M1 III software branch.[^fw7] Its port is micro-USB.[^cam1] Its
 power-delivery code is inherited from the E-M1 III, and the OM-5 II adds the USB-C hardware.[^fix1] The firmware shows no
@@ -403,7 +411,12 @@ work, and amber for a correction.
 [^fw8]: Read in the firmware, 2026-12-09.
 [^cam1]: Checked on the camera, 2026-11-23.
 [^cam2]: Seen on our E-M5 III.
-[^emu1]: Run natively in om-emu.
+[^fw9]: E-M5 III boot-area code and camera check, 2026-11-23. See [Recovery](../firmware/recovery.md#history)
+    for the 2026-12-13 correction about interrupted writes.
+[^emu1]: E-M5 III validator run natively in om-emu, 2026-11-07.
+[^emu3]: Shared text read in OM-5 II 1.1 and AF menu checked in om-emu, 2026-11-05.
+[^emu4]: OM-5 file pattern read in the firmware. OM-5 validator checked in om-emu with the flash driver
+    stubbed, 2026-11-23.
 [^emu2]: Run natively in om-emu (upstream 88e6502, `modelcheck.mjs E118 --no-port`), 2026-12-09.
 [^inf1]: Inferred, 2026-11-20.
 [^inf2]: Inferred from the tables above.
@@ -417,6 +430,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-16: the OM-5 II subject names were mistaken for a working menu item.[^emu3]
+- 2026-12-16: we had inferred that rejection by the main program left no card route back.[^inf5] The
+  E-M5 III boot-area updater runs independently of block0.[^fw9]
 - 2026-12-07: these notes once said the E-M5 (Mark I) had no Rhapsody OXF. It has the OXF core, and only the file path strings are
   missing from its build.
 - 2026-11-23: the OM-5 was first described as E-M5 III-class hardware plus USB-C and power delivery. Its port is

@@ -5,11 +5,13 @@
 
 *Last reviewed 2026-12-11.*
 
-The E-M5 III has no subject detection, but its image engine is the same kind of hardware that runs detection on the
-E-M1X. We are running detection on it with an image-engine network program of our own (the "NN player") and detection
-models we trained, and feeding the results to the camera's autofocus and tracker. No Olympus or OM System code or
-trained network data (weights) is part of either. The research is in progress, and every camera result here is from our E-M5 III using test
-firmware, XF2, which is the OM-5 II 1.1 software running on the E-M5 III.
+The E-M5 III ships without subject detection. On our E-M5 III using XF2 test firmware, we can now feed detections
+to autofocus and the tracker. XF2 is the OM-5 II 1.1 software running on the E-M5 III. All camera results here
+come from that combination.[^cam4][^tcam1][^tcam2]
+
+We used the E-M1X detection job as a [benchmark](#benchmark). For our own detector we wrote an image-engine
+program (the “NN player”) and trained our own models. Neither contains Olympus or OM System code or trained
+network data (weights).[^fw2] The research is in progress.
 
 How the cameras that have detection do it is on [Subject detection](subject-detection.md) and
 [Subject tracking](subject-tracking.md).
@@ -18,9 +20,9 @@ How the cameras that have detection do it is on [Subject detection](subject-dete
 
 - The E-M5 III has one image-processing chip of the kind the E-M1X uses for detection (internal name dc13). The E-M1X
   has two and runs detection on the second.[^fw1]
-- The E-M1X's own detection job takes about 59 ms per pass on a live-view frame squeezed to 480 × 480 on
-  our E-M5 III, and live view keeps
-  running at about 47 of its 55 frames a second.[^cam1]
+- On our E-M5 III the E-M1X detection job typically took 59 ms per pass at 480 × 480. In a separate test with
+  six passes on a synthetic picture, we counted about 47 display address changes per second,
+  down from 55 before the test.[^cam1]
 - Our engine program takes 14.4 ms per pass at the same size, about four times faster, and its results match our PC
   integer model byte for byte.[^cam2]
 - Our bird model reports a false bird on 6.8% of pictures with no bird in them, against 42.5% for the E-M1X bird
@@ -32,27 +34,50 @@ How the cameras that have detection do it is on [Subject detection](subject-dete
 
 ## Benchmark
 
-We ran the E-M1X 2.4 detection job on our E-M5 III's image engine to measure it. We use it only as a yardstick. We don't
-publish it, its weights or its layer table.
+From the [E-M1X 2.4 firmware](subject-detection.md#e-m1x) we knew where to find the network job for the
+second chip.[^fw1] Could our E-M5 III run it on its one chip and still keep the rear screen up to date?
 
-| measure | value |
+First we ran the E-M1X job on a synthetic picture in playback. Then we gave it the same picture six times
+in succession with live view on. The picture address for the rear screen changed 20 times in 427 ms,
+about 47 changes a second against 55 before and after. Individual passes took 57–82 ms.[^cam1]
+
+Those address changes tell us that live view continued during the test. They can't tell us how many
+distinct pictures appeared on the screen or whether ordinary live view uses the same image engine.[^cam1][^inf1]
+
+To check that the network could recognise a bird, we tried a still photograph of a chaffinch in playback.
+It found the body, head and eye. Later we fed it the camera's own live-view picture. As we moved the
+camera, the boxes followed the bird in the photo on a monitor with a visible delay. They also sat above
+and to the left of the bird. In the next test we corrected their position by giving the camera the centre
+of each box instead of its top left corner.[^cam1]
+
+| E-M1X job on our E-M5 III using XF2 test firmware | result |
 |---|---|
-| time per pass, 480 × 480 | 57–65 ms (59 typical)[^cam1] |
-| time per pass, 320 × 320 | 28.5 ms, same scores[^cam1] |
-| live view beside it | about 47 of 55 frames a second[^cam1] |
-| input | the whole 4:3 live-view frame, squeezed to 480 × 480, R G B 0 bytes[^cam1] |
-| engine use | about 26% of the engine's peak multiply rate at the measured clock. Our program reaches about 51%.[^inf1] |
+| usual time per pass, 480 × 480 | 57–65 ms (59 typical)[^cam1] |
+| live-view input | the whole 4:3 frame squeezed to 480 × 480, R G B 0 bytes[^cam1] |
+| time per pass, 320 × 320 in playback | about 28.5 ms[^cam320] |
+| engine use at 480 × 480 | about 26% of the peak multiply rate at the measured clock. [Our program](nn-engine-program.md#speed-line) reaches about 51%.[^inf1] |
 
-*The E-M1X detection job measured on our E-M5 III.*
+*The E-M1X job is our speed and accuracy reference. We don't publish it, its weights or its layer table.*
 
-- **The pass time is compute-bound, not contention.** Stepping the job's instruction words at our separately measured
-  3.5 ns per word gives the camera's 59 ms, and 28.5 ms at 320. Live view sharing the engine adds little.[^cam1][^inf1]
-- **About 10 to 12 passes a second fit beside live view** on the E-M5 III at this pass time.[^inf1]
-- **The E-M1X has more headroom.** The second chip's engine is spare and serves no live view. So passes could run back
-  to back, about 16 a second at this pass time. The chips are the same kind, so a pass should take about as long there.
-  The E-M1X's real run rate is not traced.[^inf1]
+In playback we ran the E-M1X network three times on one picture of a chaffinch. Both 320 × 320 passes
+gave the same best score, slightly higher than the 480 × 480 control, whether we scaled the reference
+boxes (anchors) by 1.5 or left them unchanged. The two 320 × 320 outputs differed, and a score on one
+picture tells us too little to compare detection accuracy.[^cam320]
 
-This showed that one chip can run a detection network. It also gave us a speed and accuracy target.
+At 320 × 320 the box centres were wrong. The smaller network divides the picture into a 10 × 10 grid,
+but the code that places the boxes still counted 15 cells to a row.[^cam320] Here we resized the whole
+picture. Our own model’s [crop passes](#crop-passes) use the same dimensions for a smaller area.[^fw2]
+
+Most of a typical pass appears to go on arithmetic. Counting the instruction words executed at each size
+and allowing about 3.5 ns per word, measured separately, accounts for most of the 59 ms and 28.5 ms.
+That leaves little time for delays from other work in a typical pass, though some passes took longer.[^cam2][^inf1]
+
+We estimated that 10 to 12 passes a second at 480 × 480 would fit alongside live view on the E-M5 III.[^inf1]
+In the test with the monitor we saw 10 to 11 passes a second. Several passes used the same picture.[^cam1]
+
+The E-M1X should have more room because its first chip handles live view. If a pass takes about as long on its
+second chip and the jobs run back to back, that would allow about 16 passes a second.[^inf1] We haven't
+traced the [actual rate on a stock E-M1X](subject-detection.md#e-m1x).[^fw1]
 
 A reference model of the network, written from our own reading of its layer table, reproduces the camera's kept bird
 boxes on all 30 outputs of one camera run. That model is how we score the E-M1X network on PC test sets with the
@@ -245,9 +270,13 @@ Never write the card in small pieces from a mod loop. Buffer per line or per sec
 - Our body, head and eye boxes are always green. The camera's own white tracker frame shows inside the body box.[^tcam2]
 - In C-AF+TR the half-press hid our boxes, through the mask rebuild described under [box layer in tracking](subject-tracking.md#box-layer-in-tracking). Re-setting the layer bit on each draw keeps
   them.[^tcam1][^tfw1]
-- The screen does not show the whole network picture. The rear screen showed about the middle 81 % of it (a 1.23x
-  zoom, shifted down a little), so boxes placed as if the picture filled the screen sat toward the bird's tail.[^tmap]
-  The display's own window settings don't show this crop, because it happens between the network picture and the live-view picture, before the display. A mod has to apply it as a measured crop.[^tmap2]
+- In one test the rear screen showed roughly the middle 81% of the network picture's width, a 1.23× zoom
+  shifted down a little. We drew boxes assuming the whole picture filled the screen, so they sat too far
+  towards the bird's tail.[^tmap]
+  In [two later tests](../hardware/display.md) the display window took in the whole live-view picture.
+  If the settings matched the first test, the crop happened before the picture reached the display.
+  We haven't located that step. For the first test's framing, a mod needs to apply the measured crop
+  when placing the boxes.[^tmap2]
 
 ### Face Priority's face point
 
@@ -316,6 +345,9 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware of each body, 2026-11-24 to 2026-11-26.
 [^fw2]: Read in our own code and measured in our PC tests, 2026-11-24 to 2026-11-27.
 [^cam1]: Measured on our E-M5 III using test firmware, 2026-11-24.
+[^cam320]: Measured in playback on our E-M5 III using XF2 test firmware, 2026-11-25. We paired each labelled pass
+    with the next score in the camera log and checked the 480 × 480 control against the original chaffinch
+    run of 2026-11-24. The work and output checksums and best score matched.
 [^cam2]: Measured on our E-M5 III using test firmware, 2026-11-25 to 2026-11-26.
 [^cam3]: Seen on our E-M5 III using test firmware while panning a room, 2026-11-26.
 [^cam4]: Seen on our E-M5 III using test firmware, 2026-11-25 to 2026-11-26.
@@ -338,6 +370,8 @@ https://m.atx.name/dsp.html. Our engine program is built on it.
 
 ## History
 
+- 2026-12-16: separated the display count from live detection and corrected which playback passes gave the same
+  best score. Both were at 320 × 320.[^cam1][^cam320]
 - 2026-12-11: this page was split off [Subject detection](subject-detection.md) and [Subject tracking](subject-tracking.md),
   so those two explain how the cameras work and this one holds our own research. In the move, a stale open question
   (the cheaper engine contract, since checked on the camera) was dropped and the Face Priority section was put as

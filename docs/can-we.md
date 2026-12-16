@@ -19,12 +19,13 @@ builds, and the pages explain how things work rather than how to install them.
   zebras, a red night view and Doom have all worked on our E-M5 III.
 - **Possible, not finished.** The 29:59 movie limit, open gate video, star autofocus, a Panasonic
   aperture ring and in-camera panorama have no known blocker. Each is somewhere between a desk study and a test build.
-- **Blocked by the hardware.** The OM-1's detection networks, 10-bit video and tethered live view over USB (the OM-1 way) need
-  hardware or code the E-M5 III doesn't have. They would need workarounds or a from-scratch implementation.
+- **Hardware limits.** The E-M5 III lacks the extra processor core and AI hardware the OM-1 uses for detection,
+  and 10-bit video would need a newer encoder. Tethered live view over USB has a different obstacle. The
+  E-M5 III firmware lacks the commands other OM-D bodies use, so it would need a workaround or new code.
 
 ## Answers
 
-Each answer starts with one of these words, so the tables can be scanned down the middle.
+Scan the middle column for the answer. These are the most common terms.
 
 | answer | meaning |
 |---|---|
@@ -48,14 +49,14 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | have Live ND beyond ND16? | **Possible**, not with the OM-5's method. Its merge stops at 16 frames, and the photo memory holds 20. It would need frames merged mid-shot to free memory. Changing the menu entry alone to ND64 should give the right brightness, but the blur would cover only a quarter of the shown time (half for ND32). Untested. | [Live ND](features/live-nd.md#beyond-nd16) |
 | have Live GND? | **Hard.** The OM-1 II's gain curve runs on a newer image engine. A design on top of Live ND exists but was never built. | [Live GND](features/live-gnd.md) |
 | combine Live ND with High Res Shot? | **Possible in principle, not tried.** No body offers it and the firmware keeps the two apart, but nothing in the hardware forbids it. A tripod version with ND2 to ND8 would be a large piece of work. | [Live ND](features/live-nd.md#with-high-res-shot) |
-| shoot Handheld High Res? | **Possible, unproven.** The OM-5's engine programs load and the memory is free, but a full shot was never made. The research is closed. | [Handheld High Res](features/hhhr.md) |
+| shoot Handheld High Res? | **Works in test firmware.** Our E-M5 III took and combined a handheld shot using XF2 test firmware. We stopped the separate OM-5 1.2 port after loading its four programs and checking memory and ARM power, before trying them on real frames. | [Handheld High Res](features/hhhr.md) |
 | bracket more than 7 exposures? | **Possible.** The 7-frame cap is only in the menu. The menu's buffers need enlarging first. | [Feature ideas](features/ideas.md#auto-exposure-ae-bracketing-with-more-than-7-frames) |
 | ramp exposure in a timelapse? | **Possible.** The interval timer and the place to hook it are mapped. Nothing is built. | [Feature ideas](features/ideas.md#interval-shooting-and-holy-grail-timelapse) |
 | average frames to cut noise on a tripod? | **Possible**, and the cheapest image-engine idea. It reuses Live ND's frame averaging. | [Feature ideas](features/ideas.md#image-engine-ideas) |
 | catch lightning automatically? | **Possible.** A card mod that fires Pro Capture on a flash or on movement works in the emulator. It hasn't run on the camera. | [Mod catalogue](features/mods-catalogue.md#lightning-trap) |
 | sweep a panorama in the camera, like the E-P7? | **Possible.** The image-engine back end is still in the camera, but the sweep code is gone. Our own stitcher is the planned route. | [Panorama](features/panorama.md) |
 | focus on stars? | **Possible.** It is small but joins autofocus in 25 to 40 places. A test build exists and has never run. | [Star autofocus](features/starry-sky-af.md) |
-| track stars by moving the sensor? | **Possible.** The stabiliser has the drive modes tracking needs, and a logging probe has run on our camera. Nothing is built. | [Image stabiliser](hardware/stabiliser.md) |
+| track stars by moving the sensor? | **Possible.** A logging probe ran on our camera. We haven’t built a tracker. The stabiliser ignores the target-position command, but has constant-speed and rotation drives to study. | [Image stabiliser](hardware/stabiliser.md), [commands LUKE ignores](hardware/is-controller.md#commands-luke-ignores) |
 
 *Exposure, stacking and other shooting ideas.*
 
@@ -64,7 +65,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | can we… | answer | page |
 |---|---|---|
 | get Color and Mono Profiles, like the PEN-F? | **Works in test firmware.** The processing was already in the E-M5 III. Our builds add the selection and an editor with a colour wheel. | [Colour and mono profiles](features/pen-f-profiles.md) |
-| show an RGB histogram in live view? | **Possible.** The firmware supports it, and the three curves drew on our camera, but they are not steady yet. | [Histogram](features/histogram.md) |
+| show an RGB histogram in live view? | **Possible.** Both stock live curves measure brightness. Our E-M5 III drew the three colour graphs in test firmware, but the display flickered between them and the usual histogram. We tried a further change only in the emulator. | [Histogram](features/histogram.md) |
 | show true sensor clipping? | **No**, not with the stock histogram. It measures the finished picture, not the raw data. | [Histogram](features/histogram.md) |
 | show zebras? | **Works in test firmware**, as solid colour rather than stripes. | [Mod catalogue](features/mods-catalogue.md#zebras) |
 | turn the screens red for night work? | **Works.** It changes only the display, not the photo. | [Mod catalogue](features/mods-catalogue.md#red-night-view) |
@@ -82,7 +83,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | record 10-bit video? | **No.** It would need a newer encoder, as in the OM-1. | [Open gate video](features/open-gate.md) |
 | record higher-bitrate 4K? | **No.** The encoder is H.264 up to level 5.1, and the E-M1 III with the same chip has the same limits. | [Movie recording](features/movie.md) |
 | send clean video over HDMI? | **Not studied.** | |
-| use the camera as a USB webcam? | **Hard.** On our E-M5 III with a test build, the camera showed up as a webcam and streamed a fixed test picture. Live view would need shooting to stay on with USB plugged in. Parked. Without any change, the Wi-Fi remote live view could feed a virtual webcam on a computer, untested. | [USB webcam](features/webcam.md) |
+| use the camera as a USB webcam? | **Works in test firmware.** USB webcam mode worked on our E-M5 III using XF2 test firmware. Stock firmware has no webcam mode. The separate OM-5 port streamed a fixed 160 × 120 JPEG. USB stopped shooting, so live view failed. Keeping it running would be a large change and we parked the port. Wi-Fi live view could feed a virtual webcam on a computer without a firmware change, untested. | [XF2 result](bodies/em5iii-and-om5ii.md#what-works), [OM-5 port](features/webcam.md) |
 
 *Movie recording and video output.*
 
@@ -90,7 +91,7 @@ Each answer starts with one of these words, so the tables can be scanned down th
 
 | can we… | answer | page |
 |---|---|---|
-| detect birds and animals? | **Works in test firmware**, in progress. Our own detection runs on the camera's image engine and the AF point follows a detected bird. Tracking is not finished. | [Bringing subject detection to older bodies](features/subject-detection-older-bodies.md) |
+| detect birds? | **Works in test firmware.** On our E-M5 III using XF2 test firmware, our bird model runs on the image engine and the AF point moves to a detected bird. Tracking is not finished. | [Bringing subject detection to older bodies](features/subject-detection-older-bodies.md) |
 | use the OM-1's detection networks? | **No.** They run on an extra core and an AI block the E-M5 III doesn't have. | [Face and subject AF options](features/af-detect.md) |
 | get Face Selection and C-AF Center Start from the OM-5? | **Possible.** They are ordinary OM-5 code. Face and eye detection itself is already in the camera. | [Face and subject AF options](features/af-detect.md) |
 
@@ -121,16 +122,19 @@ Each answer starts with one of these words, so the tables can be scanned down th
 | recover a camera after a bad flash? | **Usually.** Holding OK at power-on starts a card updater below the main program. A power cut while the main program is written is the dangerous moment. | [Recovery](firmware/recovery.md) |
 | do any of this on another body? | **Partly.** The notes hold to different degrees on 24 other cameras. | [Cameras](bodies/cameras.md) |
 | remap buttons beyond the stock options? | **Not studied.** | |
-| unlock more menu languages? | **Not studied.** | |
+| unlock more menu languages? | **Studied.** The E-M5 III and OM-5 II firmware each use the same list of languages across regions. In the OM-5 II emulator the Japan-only check disabled the Language row. We found no way to change that restriction with a normal firmware update. | [Maintenance](firmware/maintenance.md#destination-sales-region-code) |
 
 *Code, recovery and other bodies.*
 
 ## Sources and dates
 
-Each answer summarises the page it links to, as that page stood on 2026-12-10. The evidence and its dates are in the
-footnotes of each linked page.
+The answers draw on the linked pages as of 2026-12-10, with later changes listed below. Each page gives the
+evidence and its dates.
 
 ## History
 
+- 2026-12-16: answered the menu languages question.
+- 2026-12-16: clarified the webcam, bird detection, histogram and star tracking results.
+- 2026-12-16: distinguished the handheld shot using XF2 test firmware from the unfinished OM-5 port.
 - First version, 2026-12-10.
 

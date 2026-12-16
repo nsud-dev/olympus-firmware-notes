@@ -8,9 +8,9 @@
 
 - The main program runs from RAM, but only a small always-ready part is copied there before the operating system starts.
 - The other ten sections load in the background, and code that needs a section waits for its ready bit.
-- A patch that jumps into a section before it is loaded fails now and then, which is why our hooks carry a boot guard.
+- A patch that jumps into a section before it is ready can fail intermittently, which is why our hooks carry a boot guard.
 - The main program's card updater starts late. A separate updater in the boot-area loader can run without the main program
-  when the boot area is intact and OK is held at power-on.
+  when the boot area is intact, OK is held at power-on and bit 9 of the always-on control word is clear.
 
 The boot-area loader hands control to the main program, which starts the camera in stages while the rest of itself is
 still loading. That is the main reason a patch can work most of the time and still fail now and then.
@@ -21,27 +21,30 @@ The path from the late start-up stages to the first live-view frame is still unt
 ## Overview
 
 The main program (block 0 of the firmware file, about 24 MB) runs from RAM. The boot code copies a small part from flash
-and starts the operating system from it. A loader task brings in the rest as ten **sections** while the camera starts
+and starts the operating system from it. Two loader tasks bring in the rest as ten **sections** while the camera starts
 up. Each later stage waits for the sections it needs.
 
 ```mermaid
 flowchart TD
-  P(["Power on"]) --> B["Entry point and boot stub"]
+  P(["Normal boot from the boot area"]) --> B["Entry point and boot stub"]
   B --> S0["Operating system and stage 0"]
   S0 --> S1["Stage 1"]
   S1 --> L["Loader tasks on CPU1 and CPU2"]
-  S1 --> S25["Stages 2 to 5"]
-  L -- "sets" --> R[("Section ready bits")]
-  R -. "waited on" .-> S25
-  S25 --> D(["Camera ready"])
+  S1 --> W["Section waiter"]
+  L -. "copy complete" .-> W
+  W -- "sets" --> R[("Section ready bits")]
+  R -. "needed by" .-> S25["Stages 2 to 5"]
   classDef focus stroke-width:3px
   class L focus
 ```
-*Boot runs in two tracks. Solid arrows show start-up order, the dotted arrow shows waiting. The loader tasks have a bold outline.*
+*The loader tasks in bold copy sections while start-up continues. Dotted arrows show what each step waits for.*
+
+A copy can finish before the code is usable. The waiter finishes setting up the section and sets its ready bit.
+Sections 2 to 6 become ready one by one, then 7 to 10 together at the start-up trace mark `5_1`.
 
 Stage 0 starts the drivers, the watchdog, power control, the battery check and the buttons. Stages 2 to 5 start the
 sequencer and exposure tasks after section 2, and focus, recording and USB after section 4. The main program's card
-updater becomes available after section 10.
+updater server starts after section 10 is ready.
 
 ## 1. Before the main program
 
@@ -53,8 +56,9 @@ processor starts. That part sets up the clocks and the main memory, then loads t
 the board straps, loads the flash bad-block table and checks whether OK is held. If OK is not held, it copies the
 first 60 KB of the main program into memory and jumps to its entry point. It does not check the main program.
 
-The second stage runs only when OK is held at power-on. It is a small system of its own with a card updater and a
-serial shell. If there is no update file it hands over to the main program the same way. The
+With OK held, stage 1 checks [bit 9](../firmware/recovery.md#bit-9-and-the-power-off-path) of an always-on
+control word. If set, it clears the bit and takes the normal boot path. Otherwise it starts stage 2,
+a small system with its own card updater and serial shell. If there is no update file it hands over to the main program the same way. The
 [recovery notes](../firmware/recovery.md#the-boot-area-loader) have the detail.
 
 The main program does not check itself either. Nothing on the boot path verifies a checksum or signature. A read error
@@ -70,7 +74,7 @@ anything.
 | loader first jump, run addresses | 0x47001010, then 0x47001000, 0x60000200 and stage 2 at 0x60030000 | [code] |
 | loader's jump to the main program | 0x60001930 | [code] |
 | no self-check on the boot path | boot stub, loader 0x60045e2e | [code] |
-| updater checks every component first | validator 0x60c3aa36 | [code] |
+| main-program updater checks every outer component first | validator 0x60c3aa36 | [code] |
 
 *The entry point and the boot area in flash.*
 
@@ -156,8 +160,8 @@ for.
 - **BCHK_MAIN**, battery check.
 - **PER_IN**, the buttons and dials.
 
-**Stage 1** starts the loader tasks (named USTART_L, USTART_L1 and USTART_L2) and then waits for section 1 to be ready
-before going on.
+**Stage 1** logs USTART_L, USTART_L1 and USTART_L2 around three task starts and waits for section 1 to be ready.
+The [section loaders](../firmware/boot-and-sections.md#section-loader-tasks) are USRSTART_LOAD_1 and USRSTART_LOAD_2.
 
 <details><summary>Where in the firmware</summary>
 
@@ -168,7 +172,7 @@ before going on.
 | watchdog set-up and task | 0x600741b2; PER_WDT task id 25, entry 0x600741c0, kick every 3 s; timeout set to 10 | [code] |
 | watchdog hardware | always-on power block (not a sub-CPU, 2026-11-23), 0x98e0008c via 0x600226e1 | [code] |
 | stage 1 | 0x60045841 (tags `1_1` ... `1_8`); waits with 0x60045eb3(1) | [code] |
-| which task is which loader | ids at 0x60040b68, 0x60041132, 0x60041294 | [inferred] |
+| task starts near the USTART_L names | ids at 0x60040b68, 0x60041132, 0x60041294 | [inferred] |
 
 *Start-up stages 0 and 1, and the watchdog.*
 
@@ -179,12 +183,14 @@ Sources: [start-up stages 0 and 1](../firmware/boot-and-sections.md#start-up-sta
 ## 5. Background section loading
 
 The rest of the main program is ten sections, loaded from flash in number order by two loader tasks, one on CPU1 and one
-on CPU2 ([CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up)). Earlier notes gave the order 1, 7, 2, 3,
-4, 5, 6, 8, 9, 10, which the code doesn't support. For each section the loader copies it into RAM, sets up memory and
-cache for it, and then sets the section's **ready bit**. Code that needs a section waits on that bit.
+on CPU2 ([CPU1 and CPU2](../hardware/cpu1-cpu2.md#start-up)). CPU1 reads sections 1 and 7, waiting for CPU2 to finish
+section 6 before reading 7. CPU2 reads the other eight sections.
 
-While a section is still loading, the loader also programs a hardware access monitor over the address range of the
-sections not yet loaded. After the last section, the monitor's driver loads a permanent guard table for the address
+The loaded bit records the copy. The waiter sets the [ready bit](../firmware/boot-and-sections.md#ready-bits)
+after memory and cache set-up and section initialisation. Code that needs the section waits for that second bit.
+
+The hardware access monitor covers sections still awaiting finalisation, even if already copied.
+After the last section, the monitor's driver loads a permanent guard table for the address
 ranges that hold no memory or device. The monitor is one more reason never to use a later section before it is ready.
 
 Each section ends in a stretch of unused space, filled with `0xff` bytes, up to the next one. That slack is where our own code goes:
@@ -199,7 +205,8 @@ raising a section's end value in the loader table makes the loader copy our code
 | ready / loaded bits | 0xa26565c0 / 0xa26565c4; section n is bit n-1 | [code] |
 | wait for a section / test it | 0x60045eb3(n) / 0x60045d92(n) | [code] |
 | access monitor | 0x99700040.., driver 0x60065a6a, built at 0x60045f0c..0x60045f40, permanent table loaded via 0x60065f63 | [code] |
-| section ranges | table on the reference page | [code] |
+| earlier reading of the order | 1, 7, 2, 3, 4, 5, 6, 8, 9, 10 | [correction in History](../firmware/boot-and-sections.md#history) |
+| section ranges | [table on the reference page](../firmware/boot-and-sections.md#the-ten-sections) | [code] |
 
 *The section loader, its ready bits and the access monitor.*
 
@@ -217,7 +224,7 @@ the tasks whose code lives there.
 2. Section 3.
 3. When section 4 is ready, it starts focus (FCS), face detection, recording (REC), USB and the image sequencer (ISEQ).
 4. Sections 5 and 6.
-5. Sections 7 to 10.
+5. Sections 7 to 10 become ready together at `5_1`.
 
 The "user start" steps (USRSTART2 to USRSTART5) run along the way. The card updater's server task starts in USRSTART5,
 after all ten sections are ready, so the main program's updater needs almost the whole boot. The boot-area updater,
@@ -249,10 +256,16 @@ have not seen stock code do this. The fix is a **boot guard**: a few instruction
 target section's ready bit and fall back to the original instructions if it isn't set. With guards, ten out of ten boots
 succeeded.
 
-**Faults turn into boot loops.** Any fault (a bad address, an illegal instruction) raises a non-maskable interrupt.
-The handler sets the watchdog to one second and spins, so the camera resets about a second later and leaves no trace.
-If the fault happens on every boot, the camera loops. A task that merely hangs doesn't reset, because the watchdog
-task keeps kicking. That needs a battery pull.
+A [menu getter](../firmware/settings-and-menus.md#adding-a-row-to-a-top-level-tab) worked in om-emu, which
+doesn't model the access monitor. On our E-M5 III running test firmware based on 1.7, the getter and an option
+hash jumped from section 2 into section 7 too early. The camera [boot-looped](../firmware/boot-and-sections.md#loaded-is-not-usable)
+and the card updater recovered it. We don't know exactly what the monitor traps.
+
+**Resets and hangs.** A bad address or illegal instruction can lead to a non-maskable interrupt (NMI).
+The NMI handlers save registers and print a message. Like "COMMON Reboot", they set the watchdog to one second
+and spin. The camera resets about a second later. Whether the saved data [survives the reset](../firmware/recovery.md#open-questions)
+is unresolved. A fault that recurs on every start produces a boot loop. A stalled task can instead leave the
+camera frozen while PER_WDT keeps kicking the watchdog. One Live ND test build needed a battery pull.
 
 **Writing into the program.** Other projects found that storing into the loaded program's own memory restarted the
 E-P7 and OM-5 II, and kept restarting them if the change was saved as a setting. We keep state out of the program
@@ -260,8 +273,8 @@ image.
 
 **Recovery and the boot.** The main program's own card updater starts late, so it can't rescue a build that fails before
 then. Holding OK at power-on can run a second updater in the boot-area loader instead, which needs no main program as
-long as the boot area is intact. The loader skips it in some cases, listed in the [recovery
-notes](../firmware/recovery.md#the-boot-area-loader). We still keep the boot path stock and run a pre-flash check suite
+long as the boot area is intact. Stage 1 must see bit 9 clear, and stage 2 must
+[find and read the file](../firmware/recovery.md#stage-2-exits). We still keep the boot path stock and run a pre-flash check suite
 on every build ([recovery](../firmware/recovery.md)).
 
 <details><summary>Where in the firmware</summary>
@@ -292,7 +305,7 @@ re-checked ourselves.
 | main program at VMA 0x60021020 | yes | **confirmed** | **confirmed** | **confirmed** | **different** entry: header address 0x50000000, jumps to 0x600210c5 | **confirmed** (same base) | — |
 | boot stub copies always-ready code | yes | not checked | not checked | not checked | not checked | not checked | — |
 | ten background sections + ready bits | yes | not checked | not checked | **confirmed**: same access-monitor step in the loader | not checked | not checked | OM-3: section 6 end word 0x60045e9c raised and run on camera |
-| watchdog reset on any fault | yes | not checked | not checked | not checked | not checked | not checked | E-P7: same NMI → 1 s watchdog pattern |
+| watchdog reset in the NMI handlers | yes | not checked | not checked | not checked | not checked | not checked | E-P7: same NMI → 1 s watchdog pattern |
 | card updater inside the main program | yes (FIRMUP_CLI) | not checked | not checked | not checked | not checked | reported (FIRMUP_CLI) | E-P7: same task design |
 
 *Each boot step on other bodies, from their firmware files and from other projects' reports.*

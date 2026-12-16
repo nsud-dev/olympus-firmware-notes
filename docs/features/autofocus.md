@@ -17,7 +17,7 @@ block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are 
 
 Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order),
 [face and subject AF options](af-detect.md), [subject detection](subject-detection.md),
-[Chip overview](../hardware/soc-overview.md) ("Why AF ignores the DL target"),
+[the OM-5 II’s empty DL AF-point setters](subject-tracking.md#tracking-start-source),
 [shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md) and
 [lineage](../bodies/lineage.md) (setters the OM-5 II emptied).
 

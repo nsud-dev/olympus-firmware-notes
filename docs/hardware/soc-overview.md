@@ -5,220 +5,90 @@
 
 *Last reviewed 2026-12-13.*
 
-Every camera in this family is built around one main chip, a system on a chip (SoC) that holds several different
-processors. On the E-M5 III, OM-5, OM-5 II and E-M1 III that chip has three MN103 control cores, an ARM core running
-Linux and an image engine. That matters for moving features, because control code from a newer body with the same chip
-runs unchanged on the E-M5 III, while code from a new generation does not.[^inf7]
+The E-M5 III is built around a system on a chip (SoC) that Olympus calls TruePic VIII. In the firmware’s
+device tree it appears as `panasonic,dc13`.[^inf1][^fw2]
 
-As far as the firmware can tell, those four are the same chip. The OM-1 generation is genuinely new hardware.
+It contains three MN103 control cores, an ARM Cortex-A9 running Linux, a programmable image engine, a vector
+GPU and dedicated hardware for tasks ranging from sensor input to JPEG compression and display.[^fw1][^fw-gpu]
 
-Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. They are collected in the
-[Address reference](#address-reference).
+We found [much the same architecture](#the-dc13-chip) in the E-M1 III and OM-5, despite both cameras
+carrying the newer TruePic IX name.[^fw2][^inf2] The [E-M1X](#e-m1-ii-and-e-m1x-the-same-chip-one-or-two-of-them)
+firmware points to two dc13 chips. The second handles subject detection and Handheld High Res Shot.[^fw4][^inf4]
 
 ## Summary
 
-- The TruePic name covers the whole chip. Inside are three MN103 control cores, an ARM co-processor running Linux and an
-  image engine that runs small job programs.[^fw1][^inf1]
-- The E-M5 III, OM-5, OM-5 II and E-M1 III all describe themselves as "dc13". 99.8% of register addresses in matched
-  functions are identical, and all but 26 of about 27,000 image-engine chunks match.[^fw2][^cam1]
-- Code from a newer body of the group runs unchanged on the E-M5 III. It ran the OM-5's image jobs 11 and 12 on the
-  camera, and control logic from a newer body of the group runs on the same CPU.[^cam1][^inf7]
-- The OM-1 generation is new hardware. It has four MN103 cores, a 64-bit Cortex-A53, a new image engine, a deep-learning
-  block and about 2 GB of memory on four DRAM channels.[^fw1][^fw5]
-- The E-M1X has two chips. Both are the E-M5 III's chip family (dc13). Subject detection appears to run as image-engine
-  work on the second chip.[^fw4][^inf4]
+| Part of the E-M5 III | Work it does |
+|---|---|
+| [Three MN103 control cores](#multicore) | Run the menus, respond to buttons, control shooting and divide up the work of recording pictures and movies.[^fw9][^inf-tasks] |
+| [ARM Cortex-A9](arm-coprocessor.md) | Runs Linux and handles Wi-Fi and Bluetooth.[^fw1] |
+| [Fixed image pipe](../firmware/still-develop.md#two-engines) | Develops a normal still photograph.[^fw-pipe] |
+| [Image engine](image-engine.md) | Runs short programs called jobs, for example to align and merge pictures for focus stacking.[^fw1] |
+| [Vector graphics processor](c3d-gpu.md) | Draws the Color Creator wheel.[^fw-gpu] |
+| [On-screen display (OSD) engine](graphics-pipeline.md#osd-drawing-engine) | Draws the menus, text and icons.[^fw-gpu] |
+| [Display controller](display.md) | Combines the picture and the graphics for the rear screen, viewfinder or HDMI output.[^fw-gpu] |
+| [Memory controller](#memory) | Gives the processors access to about 1 GB of working memory.[^fw-ram][^inf5] |
+
+*The parts of the E-M5 III's main chip and their jobs.*
+
+[Camera comparison](#camera-comparison) · [E-M1X](#e-m1-ii-and-e-m1x-the-same-chip-one-or-two-of-them) · [Address reference](#address-reference)
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## TruePic and the chip's parts
 
-Olympus advertises each camera as having a "TruePic VIII", "TruePic IX" or "TruePic X" processor. That name covers the
-whole SoC, not one core. Inside it there are several kinds of processor, and they were updated at different
-times.[^inf1]
+TruePic names the whole chip. The programmable image engine, sometimes called the DSP, is just one
+part of it.[^inf1][^fw1]
 
-The main parts are:
+### Image processing and graphics
 
-- **Control CPUs.** They run the camera's main program, which covers menus, buttons, the shooting sequence and
-  settings. They are Panasonic MN103 cores, more precisely the AM33-2 variant. See [MN103 CPU](mn103-cpu.md).
-- **ARM co-processor.** A separate ARM core running Linux, mainly for Wi-Fi and Bluetooth. See
-  [ARM co-processor](arm-coprocessor.md).
-- **Image engine.** Dedicated hardware that does the heavy pixel work by running small "job" programs. Our older notes
-  call it the DSP. See [Image engine](image-engine.md).
-- **Newer blocks** that only the OM-1 generation has, such as a deep-learning accelerator.
+On the E-M5 III the [image pipe](../firmware/still-develop.md#two-engines) develops a normal photograph
+without calling on the programmable image engine. In [focus stacking](image-engine.md#the-focus-stack-pipeline)
+the camera develops each frame first. The control cores then give the image engine a series of jobs to
+align the frames and combine the sharp parts into one picture.[^fw-pipe][^fw-stack]
 
-The parts compare across bodies as follows.
+For the Color Creator wheel, the `c3d` tasks use OpenVG to send drawing commands to the vector GPU,
+a SMAPH-F designed by Digital Media Professionals (DMP). The GPU draws the wheel into one of two buffers.
+The display controller puts it on the second image plane, above live view on the first. The OSD engine
+draws the labels on separate layers above both.[^fw-gpu][^emu-gpu] See
+[Using the vector GPU](../guides/vector-gpu.md) for the exchange of messages.
 
-| part | E-M5 III, OM-5, OM-5 II, E-M1 III | OM-1, OM-1 II, OM-3 (TruePic X) |
-|---|---|---|
-| control CPUs | MN103 / AM33-2, three cores (CPU0 to CPU2)[^fw1] | still MN103 with the same instruction set and tools, but four cores (CPU0 to CPU3)[^fw1] |
-| ARM co-processor | 32-bit Cortex-A9 running Linux 4.4 (5.10 on the OM-5 II)[^fw1] | 64-bit Cortex-A53 with ARM Trusted Firmware (ATF), Linux 4.14[^fw1] |
-| image engine | the same generation on all four bodies. OM-5 jobs ran unchanged on an E-M5 III.[^cam1] | new. None of its job programs match an older body.[^fw1] |
-| deep-learning block | none | a "DML" block (clock `CLKDML`), driven from CPU3[^fw1] |
-| tracking units | none. Tracking uses the motion and colour search units, and phase depth is computed in software[^fw12] | two units with their own drivers, `TRC` and `PDT`, driven from CPU3. The OM-5 II program never touches their registers[^fw12] |
-| other new blocks | none | detection blocks (`CLKDETA/B`), a GPU, PCIe, seven image pipelines (`CLKIMGA-G`)[^fw1] |
-| clocks in the clock list | 38 (E-M5 III) | 94[^fw1] |
+<a id="several-mn103-cores"></a>
 
-*The chip's parts in the two current generations. Read in each body's firmware.*
+## Multicore
 
-## The dc13 chip
+The three Panasonic [MN103 cores](mn103-cpu.md) are all the AM33-2 variant. They run the same main program
+(block0), each with its own copy of the μITRON operating system and its own list of tasks. At start-up CPU1
+and CPU2 load the sections of block0 from flash while CPU0 carries on booting.[^fw9]
 
-Linux on the ARM side describes the hardware in a "device tree" (DTB), and that tree names the chip. On the E-M5 III,
-E-M1 III and OM-5 it says `panasonic,dc13`. The E-M5 III and OM-5 even ship an identical device tree. The OM-5 II and
-OM-1 say `ntcj,dc13` or just `ntcj`.[^fw2] That is probably Nuvoton Technology Japan, which took over Panasonic's chip
-business, so it looks like a rename rather than new silicon.[^inf2]
+The [CPU1 and CPU2 task tables](cpu1-cpu2.md#task-tables) contain 73 and 29 tasks respectively. Their names and the
+code around them give us this division of work.[^fw9][^inf-tasks]
 
-Olympus sells the E-M5 III as TruePic VIII and the OM-5 and E-M1 III as TruePic IX. From the firmware we can't tell
-them apart as different silicon.[^fw2][^cam1]
+| Core | Main tasks on the E-M5 III |
+|---|---|
+| CPU0 | Buttons, menus, settings, shooting sequence, autofocus control, lens and stabiliser links, main still-record pipeline |
+| CPU1 | Image-engine workers DSP0 and DSP1, part of the autofocus processing, c3d and EGL graphics, ARM power, the camera side of Wi-Fi, Bluetooth LE and PTP-IP, movie file writer and Avfw encoder threads |
+| CPU2 | Movie recorder, still-record helpers, motion and scene detection, audio |
 
-- The peripheral registers match. 99.8% of register addresses in matched functions are identical.
-- The image-engine resources match. All but 26 of about 27,000 chunks are identical.
-- The E-M5 III ran the OM-5's image jobs 11 and 12 on the camera.
+*Roles of the three MN103 cores, inferred from the firmware.[^fw9][^inf-tasks]*
 
-Whether it is the same die renamed or a minor revision can't be settled from firmware.[^inf2]
+Some names we first took for tasks, including `MOV_ENC_*_CPU1` and `IMGPRO_MDL_CPUn`, belong to other
+kernel objects.[^fw9]
 
-Some chip addresses come up on many other pages. They are the four peripheral register regions, the start of the image
-engine's parameter window and the USB controller, a Synopsys DWC3.[^fw2] All are in the
-[Address reference](#address-reference).
-
-## Older generations: TruePic VII and VI
-
-The E-M5 II 4.1, PEN-F 3.1 and E-M5 (Mark I) 2.3 firmware give the comparison below.[^fw3][^inf3]
-
-| | E-M5 III (VIII) | E-M5 II, PEN-F (VII) | E-M5 (Mark I) (VI) |
-|---|---|---|---|
-| control CPU | MN103 / AM33-2, CPU0-2 | same family, CPU0-2 | MN103 family, CPU0-1 named |
-| peripheral register constants shared with the E-M5 III | (OM-5: 94%) | 21-22% (E-M5 II vs PEN-F: 98%) | 5% |
-| image engine | 320-bit microcode jobs | same program format, older job set | no programs of that format |
-| ARM co-processor | Cortex-A9, Linux | none | none |
-| Wi-Fi | CYW43455 via the ARM | BCM43362 driven by the MN103 over SDIO | none |
-| GPU | DMP, OpenVG | DMP, OpenVG | a GPU, no OpenVG |
-
-*Three chip generations. Measured in each body's firmware. The chip reading is inferred.*
-
-So the E-M5 II and PEN-F are one chip, a different one from the E-M5 III's, and the E-M5 (Mark I) is a third.[^inf3] The
-same address regions hold peripherals on all of them, but which registers sit where mostly changed.[^fw3] The regions
-are in the [Address reference](#address-reference).
-
-See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
-
-## E-M1 II and E-M1X: the same chip, one or two of them
-
-The E-M1 II and the E-M1X show what this chip does in a bigger body. One leaves the ARM unused, the other doubles the
-whole chip to run subject detection.
-
-Both files came from OM's update server.
-
-- **Same chip as the E-M5 III.** The block0 clock-name list of the E-M1 II and the E-M1X is the E-M5 III's exactly,
-  78 of 78 names, including the Cortex-A9 clocks. The OM-5 has 77 of them and the PEN-F has 4.[^fw4] So the 2016
-  "TruePic VIII" of the E-M1 II is the same chip family (dc13) as the E-M5 III's.[^inf4]
-- **E-M1 II leaves the ARM unused.** It has the A9 clocks but no ARM Linux, no device tree and no Cortex-A9 image. Its
-  Wi-Fi is a BCM43362 driven by the MN103, as on the PEN-F.[^fw4]
-- **E-M1X has two chips.** Block7 (type `0x111`, 4 MB) is a full MN103 program for the second chip. It greets with
-  "Hello DC13's Slave System" and has CPU0-CPU2 and its own `iseq` and image-processing code. Block0 powers it on and
-  loads it (`sys_sasic_slave_on_*`, `load arm itron slave`). So the E-M1X has six MN103 cores, two image engines and
-  two A9s. Its device tree is `panasonic,dc13`, a different build from the E-M5 III's.[^fw4]
-- **Where E-M1X subject detection runs.** Block0 sends images to the second chip (`MDET_DL_SND_IMG`,
-  `MDET_DL_RCV_SBJCT`, `deep_learning_sasic`, `RS_USE_SLAVE_SUBJECT`). The second chip's program has `DL_START`,
-  `DL_END`, `DSP:%d_DL_CB` and `GET_DL_DTCT_RES`.[^fw4] So the network appears to run as image-engine work on the
-  second chip, with its CPUs only driving it.[^inf4] Block0 has a debug command "load learning data". Block5 (type
-  `0x10f`, about 6.6 MB of data, entropy about 5.2) is the likely learning data.[^fw4][^inf4] The subjects are motor
-  sports, airplane, train and bird. The second chip also runs handheld high res (`imgpro_mdl_handheld_hr_*`).[^fw4]
-- **What this means.** One dc13 image engine can run a subject-detection network, but the E-M1X gave it a whole second
-  chip. On the E-M5 III that engine is shared with live view and capture, so whether a network fits alongside them is
-  open. The next section answers the format and block5 questions.[^inf4]
-
-### E-M1X subject detection: the second chip's job bank and network
-
-The second chip's program (block7) runs at its own load address, given in the
-[Address reference](#address-reference).
-
-- **Block5 is the second chip's job bank.** It starts with the same 16-byte table rows as a block2 bank and holds 10
-  entries. Entry 3 is the memcpy job, byte-identical to job 8 of every TruePic IX body. Entries 5 and 6 are the E-M1X's
-  own handheld high res jobs 14 and 15. Entries 7 and 8 are its own versions of jobs 16 and 17. Entry 4 (432 KB) is a
-  new job program, the network job. Entries 0, 1, 2 and 9 are four data blocks of 1,397,760 bytes each.[^fw4]
-- **The four data blocks are the network weights.** They are not job code. They read as little-endian 16-bit values,
-  about 0.7 million per block, and no two blocks share a line. The firmware loads all four back to back into the second
-  chip's memory at start-up (trace name "load learning data").[^fw4] One block per subject type is the likely reading,
-  since the E-M1X detects four kinds of subject.[^inf4]
-- **The network job uses the TruePic IX program format.** It has 6,759 instructions in the 320-bit format, with the
-  same start sequence as every TruePic IX job. 98% of its instructions use only field values that the 93 known
-  E-M5 III, OM-5, OM-5 II, E-M1 III and E-M1X jobs also use. The rest use a few values seen nowhere else, among them
-  one control operation (69) found only in this job.[^fw4] Whether the E-M5 III's engine runs those few is untested.
-  Both chips are dc13 and the E-M1X main chip has the E-M5 III's jobs 0-10 byte for byte, so the same engine revision
-  is likely.[^inf4]
-- **The second chip drives the engine the same way.** Its engine driver uses the E-M5 III's engine registers, the
-  parameter window plus slot and the program register. The network job's setter copies defaults from the end of the
-  job program, writes 12 parameter words and starts the program, like the E-M5 III setters.[^fw4]
-- **How the two chips work together.** The main chip sends each image over the chip-to-chip link (trace names
-  `CCI:%d_WRITE`, `SEND_IMG`). The second chip queues it in one of two image queues, runs the network job, and decodes
-  the result into boxes with a position, size and trust score (`us_isp_sort_x/y/size_w/size_h/trust`). Commands and
-  results go back over a serial (UART) line (`UART_SEND_SBJ_COMP`).[^fw4]
-
-## Memory
-
-The main memory (DRAM) sits outside the SoC. The clock list includes a memory controller and a DDR PHY interface
-(`CLKEMC`, `CLKDFI`). Whether it is a separate package or stacked on the SoC (package-on-package) would need a
-teardown.[^inf5]
-
-The E-M5 III, OM-5 and OM-5 II have about 1 GB. The E-M1 III and OM-1 have about 2 GB. Details are on the
-[memory map](memory-map.md) page.
-
-Bigger memory chips would not be a simple swap. The firmware sets up the memory controller and lays out every buffer
-for one size, so both would have to change.[^inf5] The E-M1 III uses the same TruePic IX family with a ~2 GB layout. So
-the controller very likely supports 2 GB, and its firmware would be the reference for such an upgrade.[^inf5] See also:
-roadmap.
-
-### OM-1 and OM-1 II memory
-
-The firmware shows some things about the OM-1 memory and leaves others open.
-
-- **Four DRAM channels.** The OM-1 block0 has a bus-measurement debug command (`busmes`). It reports
-  `max_latency_ch0` to `ch3`, `sum_latency_ch0` to `ch3`, and per-channel refresh, ZQ calibration and other counters in
-  two groups (`refl`/`refh`/`ddc`/`zqcal` and the same with `_ch23`). Average bandwidth prints as
-  `<<average:%5.2f(GByte/sec)>>`. None of these strings is in the E-M5 III, OM-5, OM-5 II or E-M1 III block0.[^fw5]
-  The OM-1 II block0 has the same set.
-- **Type: LPDDR4 or LPDDR4X is the likely fit.** Per-channel ZQ calibration counts, separate low and high refresh
-  counters, "lossmw" (masked-write loss) and channels in pairs match LPDDR4-family dies, which have two 16-bit channels
-  each. Nothing names the type. No `lpddr`, `ddr4` or `ddr5` string is in any block, the A53 kernel or the root file
-  system.[^inf6]
-- **Bus width: probably 64 bits** (four 16-bit channels). If the channels were 32-bit it would be 128 bits, which is
-  unusual for a camera SoC.[^inf6]
-- **Size: still "about 2 GB" class**, from the buffer map (~1.5 GB of image buffers in the main pool). The firmware
-  never states the size.[^inf6]
-- **Why the firmware can't settle it.** The DRAM controller is set up (timings, training) by the boot code in the flash
-  boot area before block0. That code is not in the update file, the same as on the E-M5 III. A board photo or the chip
-  marking would answer type, size and width outright.[^inf6]
-
-The OM-3 1.1 firmware has the same `busmes` four-channel counters and the same buffer-pool end constant as the
-OM-1 II.[^fw6] So it has the same memory controller design and the same ~2 GB class.[^inf4] It also has four MN103
-cores, the DML block and two Cortex-A53 cores. See also: [body comparison](../bodies/comparison.md#om-3-11).
-
-## Staying with the MN103
-
-This is a guess, not evidence. The main program is more than 100,000 functions, built on the same operating system and
-compiler for over a decade. Rewriting it for ARM would cost far more than adding hardware blocks around the old control
-CPU. The heavy work (image engine, JPEG, deep learning) already runs on dedicated blocks.[^inf7]
-
-For us this is good news. Control logic taken from a newer body runs unchanged on the E-M5 III, because it is the same
-CPU.
-
-## Several MN103 cores
-
-The control program refers to CPU0, CPU1 and CPU2, for example in `sys_callrequest_info[CPUx]`. The ARM is one more
-node on the same internal messaging system, which Panasonic calls ISC ("Inter System Communication"). Most ARM programs
-send their messages to `cpu=1`. The handheld high-res helper `hhhr` returns its results to `cpu=0`.[^fw7]
-
-Our hook code checks that the core number register reads 0, to be sure it is running on core 0.[^fw7]
-
-The OM-5, OM-5 II and E-M1 III contain deep-learning (DL) subject-detection control code as CPU2 tasks
-(`MDET_DL_*_CPU2`). It is dead there. They have no network executor or weights, and no shipped feature uses it. The
-OM-1 runs the network on CPU3 plus a hardware DML block (`CLKDML`) with ~5 × 9.3 MB weights. The E-M5 III has a CPU2
-but no CPU3, no DML block and none of the `MDET_DL` code.[^fix1] See also: [Face and subject AF options](../features/af-detect.md).
+The firmware names the cores in tables such as `sys_callrequest_info[CPUx]`. Our hook code checks that the
+[core number register](#cores) reads 0 when a function needs to run on CPU0.[^fw7]
 
 ### Communication between cores
 
-This section was read off the E-M5 III 1.7 disassembly, statically.[^fw8] The functions, tables and registers it names
-are in the [Address reference](#cores).
+When CPU0 asks CPU1 to run an image-engine job, it puts a function and its argument in a shared queue and
+signals CPU1 with an interrupt. CPU1's interrupt handler takes the call from the queue. Its DSP workers
+submit jobs to the engine.[^fw8][^fw9] [Core communication](../guides/cores.md) follows a call between cores.
+
+The ARM exchanges messages with the control cores through a hardware mailbox Panasonic calls
+[ISC](isc-link.md) (Inter System Communication). Most ARM programs send their messages to `cpu=1`. The Handheld High Res Shot helper
+`hhhr` returns its results to `cpu=0`.[^fw7]
+
+The mechanisms below come from a static reading of the E-M5 III 1.7 firmware.[^fw8] The functions, tables
+and registers are in the [Address reference](#cores).
 
 **Lock bits.** There are 64 one-bit locks in 8 bytes spaced 8 apart in the lock area. Lock n is bit `n & 7` of byte
 `8 × ((n >> 3) & 7)` from the start of the area.[^fw8]
@@ -263,20 +133,44 @@ a0 = function and a1 = argument.[^fw8]
 of another core (id = `core << 12 | index`) indexes that core's kernel pointer in the shared block directly, under the
 kernel lock. `set_flg` is an example.[^fw8]
 
-**What runs where.** The CPU1 and CPU2 static task tables hold 73 and 29 tasks.[^fw9]
+## Memory
 
-- CPU1 runs the image-engine job workers DSP0 and DSP1, Wi-Fi, BLE, PTP-IP, ARM power, c3d and EGL, the movie file
-  writer and Avfw encoder threads, and second-CPU AF.[^fw9]
-- CPU2 runs the movie recorder, still record helpers (the record pipeline is CPU0), motion and scene detection, and
-  audio.[^fw9]
-- Both load the block0 sections.[^fw9]
-- Several names read as task names before (`MOV_ENC_*_CPU1`, `IMGPRO_MDL_CPUn`) are other kernel objects.[^fw9]
+The E-M5 III's [memory controller](memory-and-storage.md#dram-controller-emc) drives two 16-bit channels.
+Stage 1 of the boot code writes the same four settings to the controller and its physical interface (PHY).
+The values fit the [DDR3 mode registers](memory-and-storage.md#dram-type), with DDR3-1600 timings. The
+firmware names the clocks for the controller (`CLKEMC`) and interface (`CLKDFI`).[^fw-ram][^inf-ram]
 
-The full tables are on [CPU1 and CPU2](cpu1-cpu2.md).
+The boot code uses fixed settings and never asks how much memory is fitted. We can estimate the capacity
+from the space set aside for pictures. The [image buffer map](memory-map.md#how-much-memory-each-camera-has)
+extends from `0xa3f25540` to `0xdf02e000`, nearly the whole 1 GB uncached window. That suggests about 1 GB
+of external DRAM.[^fw-ram][^fw-map][^inf5] We can't tell from the code whether the memory is in a separate
+package or stacked on the main chip, or whether it uses the lower voltage of DDR3L.[^inf-ram]
 
-**Other bodies.** The doorbell table is in the OM-5 1.2, E-M1 III 1.6 and OM-5 II 1.1. OM-1 1.9 has neither these
-addresses nor the lock area, with four cores and a different map. PEN-F 3.1 has the lock-area loads but not the
-doorbell table.[^fw8]
+The OM-5 and OM-5 II also appear to have about 1 GB. The E-M1 III uses a layout consistent with about
+2 GB, so the dc13 controller likely supports that capacity. For a RAM upgrade
+the E-M1 III firmware would be a useful reference. Both the controller settings and the buffer layout
+would have to change.[^fw-map][^inf5]
+
+### OM-1 and OM-1 II memory
+
+The OM-1 and OM-1 II have counters for four memory channels. Their buffer maps suggest about 2 GB of
+DRAM. The OM-3 1.1 firmware has the same counters and buffer-pool end address as the OM-1 II,
+which suggests a similar controller and capacity.[^fw5][^fw6][^inf6]
+
+The `busmes` debug command in block0 reports `max_latency_ch0` to `ch3` and `sum_latency_ch0` to `ch3`.
+It groups the refresh, ZQ calibration and other counters in pairs of channels (`refl`, `refh`, `ddc`, `zqcal`
+and the same names with `_ch23`). It prints average bandwidth as `<<average:%5.2f(GByte/sec)>>`. Both
+the OM-1 and OM-1 II have these strings. We found none of them in the E-M5 III, OM-5, OM-5 II or E-M1 III block0.[^fw5]
+
+Per-channel ZQ calibration, low and high refresh counters, masked-write loss (`lossmw`) and the channel
+pairs fit LPDDR4 or LPDDR4X. Each die would have two 16-bit channels, giving 64 bits across four channels.
+Four 32-bit channels would give 128 bits, unusual for a camera SoC.[^inf6] We found no `lpddr`, `ddr4` or
+`ddr5` string in any block, the A53 kernel or the root file system.[^fw5]
+
+The OM-1's static image buffer map covers roughly 1.5 GB across the [main pool](#other-bodies) and buffers
+below `0xa0000000`.[^fw-map] The update file gives no installed size. As on the E-M5 III, the early boot
+code that sets the timings and trains the memory interface sits outside the update file. A board photograph
+showing the chip markings could settle the type, capacity and bus width.[^inf6]
 
 ## Other processors on the board
 
@@ -293,14 +187,156 @@ power system have processors of their own.
 - **Image stabiliser (IS) controller.** The sensor-shift stabiliser has its own IS sub-CPU on a serial link, driven by a
   part of the main program called the "bc" module.[^fw11] See also: [stabiliser](stabiliser.md).
 
-See also: [MN103 CPU](mn103-cpu.md), [Image engine](image-engine.md), [ARM co-processor](arm-coprocessor.md).
+## Camera comparison
+
+TruePic is the name for the whole SoC. Its parts change at different times.[^inf1] The E-M5 III and OM-5
+carry different TruePic names but share a vector GPU. The OM-1 keeps the MN103 instruction set and adds a
+fourth control core.[^fw-gpu][^fw1]
+
+<a id="staying-with-the-mn103"></a>
+
+One possible reason for keeping the MN103 is the amount of software that runs on it. The main program
+has more than 100,000 functions, and the operating system and compiler family go back more than a decade.
+Adding dedicated hardware for image processing, JPEG compression and deep learning may have cost less
+than moving that software to ARM. We don't know how Olympus made the decision.[^inf7]
+
+| Part | E-M5 III, OM-5, OM-5 II, E-M1 III (dc13) | OM-1, OM-1 II, OM-3 (TruePic X) |
+|---|---|---|
+| Control CPUs | Three MN103 / AM33-2 cores, CPU0 to CPU2 | Four MN103 cores, CPU0 to CPU3, same instruction set and tools[^fw1][^fw6] |
+| ARM co-processor | 32-bit Cortex-A9, Linux 4.4 (5.10 on the OM-5 II) | Two 64-bit Cortex-A53 cores visible to Linux, ARM Trusted Firmware (ATF), Linux 4.14[^fw1][^fw6][^fw-arm] |
+| Vector GPU | DMP SMAPH-F | K3000 on the OM-1 and OM-1 II. The OM-3 core is unconfirmed.[^fw-gpu] |
+| Image engine | Same generation across all four | New generation. No job programs match the dc13 group.[^fw1][^fw6] |
+| Deep learning | No dedicated DML block | CPU3 drives the DML accelerator.[^fw1][^fw6] |
+| Tracking | Motion and colour search units, phase depth in software, no dedicated TRC or PDT | CPU3 drives dedicated `TRC` and `PDT` units on the OM-1 and OM-1 II. The OM-5 II program never accesses their registers.[^fw12] |
+| Clock names in the firmware | 38 entries on the E-M5 III | 94 entries on the OM-1, including `CLKGPU`, `CLKDSP`, `CLKDML`, `CLKDETA/B`, `CLKIMGA-G` and PCIe clocks.[^fw1] |
+
+*Components identified in the firmware. The clock counts come from the E-M5 III and OM-1 dumps only.*
+
+The clock names for detection (`CLKDETA/B`) and seven image clocks (`CLKIMGA-G`) are clues to the design.
+A clock list alone can't tell us how many image pipelines there are. The E-M5 III's GPU is a useful
+example. Its driver identifies the core even though the clock dump has no entry called `CLKGPU`.[^fw1][^fw-gpu]
+
+Task names need the same care. The OM-5, OM-5 II and E-M1 III have CPU2 tasks for subject detection
+(`MDET_DL_*_CPU2`) but no network executor or weights. No shipped feature uses
+those tasks. The E-M5 III has no `MDET_DL` code. On the OM-1, CPU3 works with the DML block and five sets
+of weights of about 9.3 MB each.[^fix1][^fw1] See [Face and subject AF options](../features/af-detect.md)
+and the [OM-3 comparison](../bodies/comparison.md#om-3-11).
+
+## The dc13 chip
+
+Linux describes the hardware in a device tree (DTB). On the E-M5 III, E-M1 III and OM-5 it names the
+chip `panasonic,dc13`. The E-M5 III and OM-5 device trees are identical. The OM-5 II uses `ntcj,dc13`,
+while the OM-1 uses `ntcj,nep1`.[^fw2][^fw-arm] The `ntcj` prefix probably stands for Nuvoton Technology Japan,
+which took over Panasonic's chip business. That could account for the OM-5 II's change of prefix.[^inf2]
+
+Olympus sold the E-M5 III as TruePic VIII and the OM-5 and E-M1 III as TruePic IX. We compared the
+E-M5 III 1.7 and OM-5 1.2 firmware in more detail.[^fw2]
+
+- Of 3,777 peripheral register addresses in matched functions, 3,770 (99.8%) were the same.[^fw2]
+- In the first two image-processor resource blocks, all but 26 of about 27,000 non-blank 512-byte chunks
+  from the E-M5 III also occur in the OM-5.[^fw2]
+- Our E-M5 III ran two of the OM-5's [Live ND](../features/live-nd.md) image-engine programs unchanged.
+  Job 11 merges the frames for a photograph and job 12 builds the live-view preview.[^cam1]
+
+The results support a common chip family. We can't tell whether the two cameras use the same die or
+different revisions. Moving MN103 control code between them poses a separate problem. Even when the
+instructions are the same, the addresses a routine needs can change between firmware versions.[^inf2]
+
+The OM-5 1.2, E-M1 III 1.6 and OM-5 II 1.1 have the same [doorbell registers](#cores) as the E-M5 III.
+The table of register addresses sits in a different place in each program. The OM-1 1.9 uses a different map
+for its four cores. We found neither the same doorbell addresses nor the lock area there. The PEN-F 3.1 has
+the lock-area loads but no matching doorbell table.[^fw8]
+
+## E-M1 II and E-M1X: the same chip, one or two of them
+
+The firmware suggests that the E-M1 II uses one dc13 and the E-M1X uses two. The second chip has
+its own control program as well as its own image engine.[^fw4][^inf4]
+
+- **Chip family.** A separate comparison of names in block0 found all 78 E-M5 III clock names in both bodies,
+  including the Cortex-A9 clocks. The OM-5 shared 77 and the PEN-F shared 4.[^fw4] This puts the E-M1 II's
+  2016 TruePic VIII in the dc13 family.[^inf4] We don't know how this list was selected relative to
+  the 38-entry E-M5 III [clock dump](#camera-comparison).
+- **E-M1 II leaves the ARM unused.** It has the A9 clocks but no ARM Linux, no device tree and no Cortex-A9 image. Its
+  Wi-Fi is a BCM43362 driven by the MN103, as on the PEN-F.[^fw4]
+- **E-M1X has two chips.** Block7 (type `0x111`, 4 MB) is a full MN103 program for the second chip. It greets with
+  "Hello DC13's Slave System" and has CPU0-CPU2 and its own `iseq` and image-processing code. Block0 powers it on and
+  loads it (`sys_sasic_slave_on_*`, `load arm itron slave`). That would give the E-M1X six MN103 cores, two image engines and
+  two A9s.[^inf4] Its device tree is `panasonic,dc13`, a different build from the E-M5 III's.[^fw4]
+  The second chip also runs Handheld High Res Shot (`imgpro_mdl_handheld_hr_*`).[^fw4]
+
+### E-M1X subject detection: the second chip's job bank and network
+
+The first chip supplies live-view pictures and receives a list of subjects. We can follow the
+[exchange between chips](../features/subject-detection.md#e-m1x) in the firmware. Block0 names
+`MDET_DL_SND_IMG`, `MDET_DL_RCV_SBJCT`, `deep_learning_sasic` and `RS_USE_SLAVE_SUBJECT`.
+The second chip's program in block7 has `DL_START`, `DL_END`, `DSP:%d_DL_CB` and `GET_DL_DTCT_RES`.[^fw4]
+Its [load address and program base](#other-bodies) differ. The evidence points to the second chip's
+CPUs directing its image engine to run the network.[^inf4]
+
+Block0 has a debug command called "load learning data". Block5 (type `0x10f`, about 6.6 MB of data,
+entropy about 5.2) holds both the network weights and the programs for the second image engine.[^fw4]
+
+- **Block5 is the second chip's job bank.** It starts with the same 16-byte table rows as a block2 bank and holds 10
+  entries. Entry 3 is the memcpy job, byte-identical to job 8 of every TruePic IX body. Entries 5 and 6 are the E-M1X's
+  own handheld high res jobs 14 and 15. Entries 7 and 8 are its own versions of jobs 16 and 17. Entry 4 (432 KB) is a
+  new job program, the network job. Entries 0, 1, 2 and 9 are four data blocks of 1,397,760 bytes each.[^fw4]
+- **The four data blocks are the network weights.** They are not job code. They read as little-endian 16-bit values,
+  about 0.7 million per block, and no two blocks share a line. The firmware loads all four back to back into the second
+  chip's memory at start-up (trace name "load learning data").[^fw4] One block per subject type is the likely reading,
+  since the E-M1X detects motor sports, aircraft, trains and birds.[^inf4]
+- **The network job uses the TruePic IX program format.** It has 6,759 instructions in the 320-bit format, with the
+  same start sequence as every TruePic IX job. 98% of its instructions use only field values that the 93 known
+  E-M5 III, OM-5, OM-5 II, E-M1 III and E-M1X jobs also use. The rest use a few values seen nowhere else, among them
+  one control operation (69) found only in this job.[^fw4]
+  The E-M1X and E-M5 III use the dc13 family, and jobs 0–10 on the E-M1X main chip match the E-M5 III's
+  byte for byte. That suggests the same engine revision.[^inf4]
+- **The second chip drives the engine the same way.** Its engine driver uses the E-M5 III's engine registers, the
+  parameter window plus slot and the program register. The network job's setter copies defaults from the end of the
+  job program, writes 12 parameter words and starts the program, like the E-M5 III setters.[^fw4]
+- **How the two chips work together.** The main chip sends each image over the chip-to-chip link (trace names
+  `CCI:%d_WRITE`, `SEND_IMG`). The second chip queues it in one of two image queues, runs the network job, and decodes
+  the result into boxes with a position, size and trust score (`us_isp_sort_x/y/size_w/size_h/trust`). Commands and
+  results go back over a serial (UART) line (`UART_SEND_SBJ_COMP`).[^fw4]
+
+On our E-M5 III using XF2 test firmware, the [E-M1X 2.4 detection job](../features/subject-detection-older-bodies.md#benchmark)
+usually took 57–65 ms per 480 × 480 picture. In a separate test we ran it six times on a synthetic
+picture with live view on. Those passes took 57–82 ms each. The live-view picture address changed
+20 times in 427 ms, about 47 times a second compared with 55 before and after the test.[^cam-net]
+That tells us live view continued. We can't tell how many distinct pictures appeared on the screen
+or whether ordinary live view uses the same image engine.[^inf-net]
+
+In a later test we fed the job the camera's own live-view pictures.[^cam-net] We didn't trace which unfamiliar
+instructions it executed or test sharing the engine during still capture. The E-M1X's own rate remains unknown.
+
+## Older generations: TruePic VII and VI
+
+The E-M5 II 4.1, PEN-F 3.1 and E-M5 (Mark I) 2.3 firmware give the comparison below.[^fw3][^inf3]
+
+| | E-M5 III (VIII) | E-M5 II, PEN-F (VII) | E-M5 (Mark I) (VI) |
+|---|---|---|---|
+| control CPU | MN103 / AM33-2, CPU0-2 | same family, CPU0-2 | MN103 family, CPU0-1 named |
+| peripheral register constants shared with the E-M5 III | (OM-5: 94%) | 21-22% (E-M5 II vs PEN-F: 98%) | 5% |
+| image engine | 320-bit microcode jobs | same program format, older job set | no programs of that format |
+| ARM co-processor | Cortex-A9, Linux | none | none |
+| Wi-Fi | CYW43455 via the ARM | BCM43362 driven by the MN103 over SDIO | none |
+| GPU | DMP, OpenVG | DMP, OpenVG | a GPU, no OpenVG |
+
+*Three chip generations. Measured in each body's firmware. The chip reading is inferred.*
+
+The E-M5 II and PEN-F appear to share a chip family, distinct from both the E-M5 III and the original E-M5.[^inf3]
+All three generations put peripherals in the same [address regions](#address-reference), but most registers
+have moved within them.[^fw3]
+
+See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-mark-i).
 
 ## Open questions
 
-- E-M1X detection network: its input size, how often it runs, and how long one pass takes.
-- Whether the E-M5 III's engine runs the network job's few unique operations.
-- The OM-1 memory's type, size and bus width, which a board photo or chip marking would settle.
-- Whether the E-M5 III's main memory is a separate package or stacked on the SoC.
+- How often does the E-M1X itself run [subject detection](../features/subject-detection.md#e-m1x), and how long
+  does each pass take on its second chip?
+- Which of the unfamiliar instructions did the E-M5 III execute, and how does it handle them?
+- How much time would the E-M5 III's image engine have for detection during still capture?
+- What type, capacity and bus width do the OM-1 memory chips have?
+- Is the E-M5 III's memory in a separate package or stacked on the SoC?
 
 ## Further reading
 
@@ -312,7 +348,8 @@ See also: [MN103 CPU](mn103-cpu.md), [Image engine](image-engine.md), [ARM co-pr
 
 ## Address reference
 
-E-M5 III 1.7 block0 addresses unless a body is named.
+E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The chip table lists the four
+peripheral register regions, the image engine's parameter window and the Synopsys DWC3 USB controller.[^fw2]
 
 ### Chip
 
@@ -383,7 +420,17 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware of each body, 2026-11-05.
-[^cam1]: Seen on our E-M5 III, which ran the OM-5's image jobs 11 and 12.
+[^cam1]: Seen on our E-M5 III using test firmware based on the stock 1.7 software, 2026-10-25 to 2026-11-12. See [Live ND](../features/live-nd.md).
+[^fw-gpu]: Read in the firmware, 2026-11-21. See [Vector GPU by camera](c3d-gpu.md#other-cameras) and [graphics pipeline](graphics-pipeline.md).
+[^emu-gpu]: Seen in om-emu, 2026-11-21. See [Color Creator](c3d-gpu.md#running-it-in-om-emu).
+
+[^fw-arm]: Read in the [ARM device trees and kernels](arm-coprocessor.md#om-1-and-om-1-ii-two-cortex-a53-cores), 2026-11-19 and 2026-11-24.
+[^fw-ram]: Read in the E-M5 III firmware and stage 1 boot code, 2026-11-25. See [Memory and storage controllers](memory-and-storage.md#dram-type).
+[^inf-ram]: Inferred from the boot settings, 2026-11-25.
+[^fw-map]: Read in the firmware, 2026-11-03 to 2026-11-05. See the [buffer maps](memory-map.md#how-much-memory-each-camera-has).
+[^inf-tasks]: Inferred from task names and nearby code, 2026-11-25. See [CPU1 and CPU2](cpu1-cpu2.md).
+[^fw-pipe]: Read in the firmware, 2026-11-30. See [Still develop](../firmware/still-develop.md#two-engines).
+[^fw-stack]: Read in the focus-stack handlers, 2026-12-11. See [Image engine](image-engine.md#the-focus-stack-pipeline).
 [^inf1]: Inferred from the firmware, 2026-11-05.
 [^fw2]: Read in the firmware.
 [^inf2]: Inferred.
@@ -391,6 +438,8 @@ work, and amber for a correction.
 [^inf3]: Inferred from those measurements, 2026-11-21.
 [^fw4]: Read in the E-M1 II and E-M1X firmware from OM's update server, 2026-11-24.
 [^inf4]: Inferred, 2026-11-24.
+[^cam-net]: Measured on our E-M5 III using XF2 test firmware, 2026-11-24. See the [benchmark](../features/subject-detection-older-bodies.md#benchmark).
+[^inf-net]: Inferred from the picture address changes, 2026-11-24. See the [benchmark](../features/subject-detection-older-bodies.md#benchmark).
 [^inf5]: Inferred, 2026-11-05.
 [^fw5]: Read in the OM-1 1.9 and OM-1 II firmware strings, 2026-11-19.
 [^inf6]: Inferred, 2026-11-19.
@@ -415,5 +464,6 @@ work, and amber for a correction.
 - 2026-11-19: the roles of `CPUCALL_CPU1/2` and `CPUCONN_CPU1/2` were open, and only task-name strings told what runs
   where. Both settled 2026-11-25 by the CPU1 and CPU2 task tables.
 - 2026-11-23: the E-M5 III was thought to have a power sub-CPU. It has an always-on block of the main chip instead.
+- 2026-11-24: the live-view test settled whether the E-M5 III could run the E-M1X network alongside live view.
 - 2026-11-25: the end of the cross-core ring area was corrected.
 

@@ -5,51 +5,51 @@
 
 *Last reviewed 2026-12-13.*
 
-What you see on the rear screen or in the electronic viewfinder (EVF) is the live-view picture with the menus and icons
-laid on top. The graphical user interface (GUI), meaning the menus, icons and shooting info, is drawn into on-screen
-display (OSD) buffers by a small hardware 2D engine. The display controller (VSC) lays those buffers over the live-view
-picture and sends the result to the panel. Register-level detail, the display's built-in features (histogram, highlight
-warning, peaking) and the live-view frame pointer are on [Display and OSD](display.md). A gentler walk-through is in the
-guide [Drawing to the screen](../guides/drawing-to-the-screen.md).
+To draw a line on the E-M5 III, you tell the camera how wide it is and how tall it is.
+[`gpiDrawOsdLine`](osd-drawing.md#the-draw-calls) takes the position of one corner and the dimensions of
+a rectangle. Make either dimension one pixel and you get a horizontal or vertical line. Running firmware 1.7
+in the third-party emulator om-emu, we tried making both dimensions larger. The routine filled the whole
+rectangle.[^emu10]
 
-Terms used here:
+That makes the border of the INFO histogram easy to pick out in a [list of drawing commands](#osd-drawing-engine).
+The long rectangles are 266 pixels wide and one high. The upright ones are a single pixel wide and 50 high.
+The bars inside the box are fills too.[^emu2]
 
-- **GUI**: the part of the main program that draws menus and the shooting screen.
-- **OSD**: the layers the GUI draws into, shown on top of the picture.
-- **VSC**: the display controller that mixes layers and drives the rear screen (TFT), the EVF and HDMI.
-- **Live view**: the moving picture from the sensor before a shot.
-- **om-emu**: a third-party emulator that runs the E-M5 III GUI. We use facts from it only, never its code.
+[Plane assignments](#control-cpu-tasks) · [Display update](#when-the-screen-updates) · [Address reference](#address-reference)
 
-## Summary
+<span id="summary"></span>
 
-- Two flows meet in the display controller. The live picture comes from the sensor through the image engine. The GUI
-  comes from the control CPU through the OSD drawing engine. The c3d layer joins them as a third source.[^fw1]
-- The GUI draws with command lists. It never sets pixels one by one. `osddraw` builds lists for a 2D engine that has
-  FILL, COPY, BITMAP and LUT commands but no line opcode.[^fw1][^emu1]
-- The engine draws into three OSD layers of 8-bit palette pixels, each a pool of four 896 × 600 buffers. Index 127 is
-  transparent, so live view shows through.[^fw1][^emu1]
-- VSC channel 0 serves the rear screen or the EVF, one at a time, and channel 1 serves HDMI. Each channel has six
-  planes.[^fw1]
-- Live view is never copied by the CPU. The driver points plane IMG1 at each new frame from the image engine.[^fw1]
+Where do the heights of those bars come from? The display controller (VSC) counts pixels in each brightness
+range as the processed picture passes through it. The graphical user interface (GUI) uses those counts to draw
+the graph on a separate layer. We can follow the [counts into memory](../features/histogram.md#reading-the-counts)
+and see the rectangles, but we haven't traced how the stock firmware turns one into the other.[^fw6][^inf3]
+
+The same controller lays the finished graph over the moving picture in the viewfinder. That's why
+a copy of the [live-view picture](#live-view-frames) alone would leave out the graph.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 6 other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 
-Two flows meet in the display controller (VSC). The live picture comes from the sensor through the image engine. The
-GUI comes from the control CPU through the OSD drawing engine. The c3d layer joins them as a third source.
+Each picture the controller reads from memory has its own place in the controller, called a plane. On the
+E-M5 III the live picture goes on IMG1. A 2D drawing engine supplies the menus and icons on three on-screen
+display planes (OSD1 to OSD3). Open Color Creator and there's a third source. The [c3d vector engine](#the-c3d-vector-engine)
+supplies the wheel on IMG2 while the GUI draws the labels above it.[^fw1][^fw3][^emu4]
+
+We think the E-M5 III uses a fixed-function image pipe to convert the raw frame for live view, as the OM-5 II does.[^inf4] We haven't traced which block writes the final picture or how its address reaches the
+[display request](../guides/live-view.md#4-the-picture-on-screen).
 
 ```mermaid
 flowchart TD
-  IE["Image engine"]
-  FR[("Live-view frame pool")]
+  IP["Fixed-function image pipe?"]
+  FR[("Live-view picture")]
   CPU["Control CPU tasks"]
   OE["OSD draw engine"]
   OB[("OSD buffers")]
   DB[("c3d draw buffers")]
   VSC["VSC"]
   P["Panels"]
-  IE -- "frames" --> FR
+  IP -. "writer unknown" .-> FR
   CPU -- "command list" --> OE
   OE -- "pixels" --> OB
   CPU -- "plane setup" --> VSC
@@ -57,14 +57,16 @@ flowchart TD
   OB -- "OSD1-3" --> VSC
   DB -- "IMG2" --> VSC
   VSC -- "picture" --> P
+  style VSC stroke-width:3px
 ```
 
-*The graphics pipeline and its sources. Arrows show data flow. The table under [Control CPU tasks](#control-cpu-tasks)
-says who starts each transfer.*
+*The display controller has the bold outline. The dotted arrow marks the inferred path to the picture buffer.
+The [transfer table](#control-cpu-tasks) lists the known initiators.*
 
 ### Control CPU tasks
 
-The control CPU side opens into four tasks or modules. They feed the OSD draw engine and program the VSC.
+A menu redraw involves two requests. One asks the drawing engine to put pixels in a buffer. The other asks the display
+task to show that buffer.
 
 ```mermaid
 flowchart LR
@@ -83,50 +85,47 @@ flowchart LR
   LV --> VSC
 ```
 
-*Inside the control CPU side. Each line is a row of the table below, which also covers the overview's arrows.*
+*The GUI asks for a redraw and a display update separately. The live-view driver supplies the picture address.*
+
+The GUI and VSC number the same buffers differently. Take GUI layer 0. The drawing engine writes it into pool
+`0x0c00`. VSC reads that pool through DMA13, so **GUI layer 0 appears on OSD2**. The other two
+[pool assignments](osd-drawing.md#the-three-gui-layers) put layer 1 on OSD3 and layer 2 on OSD1.
 
 | from | to | what moves | path | started by | how often |
 |---|---|---|---|---|---|
-| image engine | live-view frame pool | YC 4:2:x frame (demosaic, picture mode, gamma, resize done)[^inf1] | pool `0x0a00`, `0x0e00` or `0x0f00`, 1920 × 1080 slots | image engine[^inf1] | not stated |
-| live-view driver | VSC | frame address for plane IMG1 | `set_through_addr` | live-view driver | every frame[^fw1] |
+| final writer unknown | live-view picture buffer | format unconfirmed, possibly YC 4:2:x after demosaic, picture mode, gamma and resize[^inf1] | candidate pools `0x0a00`, `0x0e00` or `0x0f00`, 1920 × 1080 slots, choice unconfirmed | unknown[^inf1] | not stated |
+| live-view driver | VSC | nonzero IMG1 address after any crop, control bits for zero | `set_through_addr` | live-view driver | every frame[^fw1][^fw7] |
 | GUI task | osddraw | `gpiDraw*` calls, queued as 108-byte requests | function calls | GUI task | per draw[^fw1] |
 | osddraw | OSD draw engine | command list | list base register, start register = 1 | osddraw | per batch[^fw1] |
 | OSD draw engine | OSD buffers | 8-bit palette pixels (index 127 = transparent) | GUI layers 0, 1, 2 = pools `0x0c00`, `0x0d00`, `0x0b00`, 4 × 896 × 600 each | engine, running the list | per list, interrupt when done[^emu1] |
 | GUI task | display task | `gpiUpdateDisplay` | call to the display task | GUI task | per update[^emu3] |
-| display task | VSC | commit: plane addresses, palette bank | latched registers | display task | held until the next live-view sync[^emu3] |
+| display task | VSC | commit: plane addresses, palette bank | latched registers | display task | held until the next live-view sync when enabled[^emu3] |
 | display task | VSC | DISP_SET_LAYER_CUSTOM, sets IMG2 (the c3d layer) | display task command | c3d | per layer set-up[^fw3] |
-| live-view frame pool | VSC | YC picture | plane IMG1 | VSC | not stated |
+| live-view picture buffer | VSC | picture, layout unconfirmed | plane IMG1 | VSC | not stated |
 | OSD buffers | VSC | palette indices through 128-entry palettes | planes OSD1-3 | VSC | not stated[^emu1] |
 | c3d draw buffers | VSC | 256 × 256, 4 B per pixel, byte 0 alpha | plane IMG2, format 3, per-pixel alpha | VSC | not stated[^cam1][^emu4] |
 | VSC | panels | mixed picture | channel 0: TFT 720 × 480 (OSD 1:1) or EVF 1024 × 768 (from 640 × 480). Channel 1: HDMI | VSC panel timing | not stated[^fw1][^emu2] |
 
-*Every transfer in the graphics pipeline. The image engine stage is inferred.[^fw1]*
+*Picture, drawing and display transfers.*
 
-The steps in order:
-
-1. The image engine writes a YC 4:2:x frame into one of the display-size pools `0x0a00`, `0x0e00` or `0x0f00`, which
-   have 1920 × 1080 slots.[^inf1]
-2. The live-view driver points VSC plane IMG1 at that frame each frame. It keeps a copy of the frame's Y address in
-   RAM, the "current live-view frame" pointer.[^fw1]
-3. The GUI's widgets and `gpiDraw*` calls become requests. The `osddraw` module turns them into a command list and
-   runs the OSD drawing engine, which writes 8-bit palette pixels.[^fw1]
-4. The pixels land in the OSD buffers, pools `0x0b00`, `0x0c00` and `0x0d00`, with four 896 × 600 buffers each.[^fw1]
-5. `gpiUpdateDisplay` asks the display task to commit them.[^emu3]
-6. VSC channel 0 drives the rear screen or the EVF, and channel 1 drives HDMI. Each channel takes IMG1 (live view),
-   IMG2, IMG3 and OSD1 to OSD3 with their palettes. It scales them (RSZ), mixes them over the background BG1, applies
-   the histogram, highlight and shadow, and peaking blocks, and sends the result through the panel timing.[^fw1]
-
-The OSD planes sit on top of the image planes. The original diagram notes put OSD1 at the bottom and OSD3 at the
-top.[^fw1] The addresses of each step are in the [address reference](#address-reference).
+The plane number doesn't tell you which overlay covers another. In om-emu we drew
+overlapping boxes in [six stacking orders](osd-drawing.md#stacking). With stock code 3 the emulator puts GUI
+layer 2 (OSD1) on top, then layer 1 (OSD3), then layer 0 (OSD2).[^emu4] On the camera we saw the profile
+editor's labels over the wheel. That shows how the GUI sits over IMG2, but leaves the order among the three
+GUI layers unresolved.[^cam3]
 
 ## OSD drawing engine
 
-The GUI never sets pixels one by one. It builds a list of drawing commands and hands it to a 2D engine.
+In one E-M5 III menu redraw in om-emu we saw about 125 BITMAP commands, mostly letters and icons, about 13 COPY
+commands and a single FILL. From start-up to the menu the engine ran about 2600 commands with zero errors.
+Every command in that trace used a stride of 896 bytes. That's the distance between rows in memory, even
+when the rear screen shows only 720 pixels across.[^emu2]
 
-`osddraw` builds command lists and kicks a 2D draw engine. The engine has registers for the command-list base, a status
-word cleared by writing 1, a start register (1 = run the list), a sync trigger mask and an enable bit. The kick code
-makes 39 register stores.[^fw1] In an emulator run on the E-M5 III the command list sat in uncached RAM.[^emu1] The
-offsets and addresses are in the [address reference](#address-reference).
+The GUI queues the drawing requests. At the end of a batch, `drawOsdEnd` gets `osddraw` to build the command
+list and start the 2D engine. In the E-M5 III emulator run the list was in uncached RAM at `0xaf8c2840`.[^emu1][^emu10]
+The code that starts the list makes 39 register stores. At base `0x9c100000`, `+0x18` holds the list address.
+Writing 1 to `+0x24` starts the list and writing 1 to `+0x04` clears status. The [register table](#address-reference)
+also gives the enable bit's register and the sync trigger mask.[^fw1]
 
 The engine's commands, from om-emu's reading of the OM-5 family:[^emu1]
 
@@ -141,34 +140,37 @@ The engine's commands, from om-emu's reading of the OM-5 family:[^emu1]
 
 *OSD engine commands. The engine works on 8-bit pixels, has a FIFO mode and raises an interrupt when done.*
 
-- There is no line opcode. So `osddraw_exec_line` draws lines as 1-pixel FILLs or runs, and diagonal lines are likely
-  costly.[^inf1]
-- `osddraw_exec_line` queues a 108-byte request with a stride of 896.[^fw1] The primitives dot, line, rect, bitmap,
-  font and copy, and the `OSDControl::*` and `gpiDrawOsd*` wrappers, are listed on [Display and OSD](display.md).
+There's no line command in this set. `osddraw_exec_line` queues a 108-byte request with stride 896.[^fw1]
+The [drawing functions](display.md#osd-the-gui-layers) also include dot, rect, bitmap, font and copy.
+A diagonal might take a series of short runs and be expensive to draw. We haven't traced it.[^inf1]
 
-An om-emu run on the E-M5 III shows the engine at work.[^emu2]
+The E-M5 III INFO trace shows a 266 × 50 frame made of 266 × 1 and 1 × 50 FILLs. The bar FILLs were
+3 or 4 pixels wide.[^emu2] The stock drawing routine works through 128 horizontal positions per pass in
+drawing modes 0 and 2. Drawing mode 3 uses 32.[^fw6]
 
-- The engine executed about 2,600 commands from start-up to the menu, with zero errors.
-- A menu page redraw is about 125 BITMAP (glyphs and icons), about 13 COPY (buffer sync) and 1 FILL.
-- The INFO histogram is a 266 × 50 box. It is drawn as 266 × 1 and 1 × 50 FILLs, plus one FILL 3 or 4 pixels wide
-  per bin (128 columns). So lines really are thin FILLs.
-- Every command used stride 896.
+Even at three pixels apiece, 128 bars laid side by side would take up 384 pixels. A bar could paint columns
+0, 1 and 2 and the next could start at 2. We'd need the coordinates of consecutive fills to tell whether they
+share an edge. The number of positions alone tells us neither how many fills were issued nor how many counts
+stock live view requested. We haven't traced how it converts the counts to heights.[^inf3] In our own
+[live RGB experiment](../features/histogram.md#live-rgb-histogram) we repeated each of 32 heights four times.[^cam6]
 
 ## OSD buffers and palettes
 
-The engine draws into three layers of 8-bit pixels. Each pixel is a colour number looked up in a palette. One number
-means "transparent", so the live picture shows through.
+When we tried drawing [colour histograms in live view](../features/histogram.md#colours), we could see
+straight through the curves. We'd used the playback colour numbers. Each pixel in an OSD buffer holds a number
+that VSC looks up in a palette, and the GUI changes palettes between screens. We suspect that explains the
+transparent curves. With entries 3, 4 and 5 from the live palette on layer 2, we could see them clearly.[^cam4]
 
 - The three GUI layers are pools `0x0b00`, `0x0c00` and `0x0d00`, with four `0x83400`-byte buffers each. `0x83400` is
   896 × 600 bytes at 8 bits per pixel.[^fw1] om-emu reads the same layout for the E-M5 III. It reads a GUI screen of
   800 × 1200 that spans two buffers, with front and back pairs synced by COPY.[^emu1]
-- Pixels are 7-bit palette indices. **Index 127 is transparent**, so live view shows through.[^emu1]
+- Pixels are 7-bit palette indices. **Index 127 is transparent** in the stock palettes. Other entries
+  can also have zero opacity.[^emu1][^emu10]
 - Each OSD plane has a 128-entry palette in VSC space. It is double-buffered, and the bank flips at commit.[^emu1]
 - Palette entries are `alpha(0..31) << 24 | Cr << 16 | Cb << 8 | Y`. They are converted from the GUI's RGB by
   BT.601.[^emu1]
-- Stacking: the VSC register OSD1 holds 3 on the E-M5 III family. So GUI layer 0 is the bottom plane and layer 2 the
-  top.[^emu1]
-- EVF: the GUI draws a 640 × 480 canvas, and the VSC scales it to the 1024 × 768 panel area (RSZ18/24/30 = `0x11`,
+- The OSD1 **register** selects the stacking order. For the value 3 in the dump below, om-emu puts GUI layer 2 on top.[^emu1][^emu4]
+- For the EVF the GUI draws a 640 × 480 canvas, and the VSC scales it to the 1024 × 768 panel area (RSZ18/24/30 = `0x11`,
   step `0x9fc`).[^emu3]
 
 The register dump below was taken at the shooting screen in om-emu on the E-M5 III.[^emu2]
@@ -191,58 +193,78 @@ So on the TFT the OSD is shown 1:1. The GUI's 896-wide buffer is cropped to a 72
 
 ## Display controller (VSC)
 
-The display controller (VSC) mixes the image planes and the GUI layers, applies the display's own effects and drives
-the panels. Its blocks act on the picture as shown, not on the recorded image.
+The display controller (VSC) can scale the planes (RSZ) and mix them over a background (BG1) before sending
+the picture to the panel. Its display effects leave the recorded image alone.[^fw1]
 
-- **Channel 0 serves the TFT and the EVF**, one at a time. Channel 1 serves HDMI. A selector maps device mask bits 0
-  and 1 to channel 0 and bits `0xff000004` to channel 1.[^fw1]
-- There are six planes per channel. IMG1 to IMG3 are YC images, and IMG1 is live view. OSD1 to OSD3 are the GUI
-  layers. Their enable bits are in DMA7.[^fw1][^emu1]
+- Channel 0 serves the rear screen (TFT) and the electronic viewfinder (EVF), one at a time. Channel 1 serves HDMI.
+  A selector maps device mask bits 0 and 1 to channel 0 and bits `0xff000004` to channel 1.[^fw1]
+- There are six planes per channel. IMG1 to IMG3 are image planes. IMG1 carries live view and IMG2 can carry the colour
+  wheel. OSD1 to OSD3 are the GUI layers. Their enable bits are in DMA7.[^fw1][^emu1]
 - Registers have latched copies at `+0x400` (`*_VL`) that take effect at the frame boundary. INTST1 bit 0 is the frame
   interrupt.[^fw1][^emu1]
 - The histogram (HIST1-3), highlight and shadow (HILIGHT1-4), peaking (PEAK1-14), colour matrix (COLMAT), gamma (GAM),
-  colour gains (ROT) and resize (RSZ) are VSC blocks. So they act on the displayed YC image, not on raw.[^fw1] ROT is
+  colour gains (ROT) and resize (RSZ) are VSC blocks. So they act on the displayed picture, not on raw.[^fw1] ROT is
   the saturation for the display colour mode, not a rotation.[^fix1]
 - The background BG1 is `0x80800b`, black in YCbCr.[^emu1]
 - The plane level OSD7-9 is 2 × floor(p × 128 / 100) for a level of p percent.[^emu1]
 
-See also: [VSC register map](vsc-display-controller.md), with writers and fields.[^fw4]
+The [VSC register map](vsc-display-controller.md) gives the writers and fields.[^fw4]
 
 ## When the screen updates
 
-A finished drawing does not reach the screen at once. The display task commits it, and the commit waits for the next
-frame.
+In a [later histogram test](../features/histogram.md#status) the screen flickered between our stack of little
+graphs and the camera's single large graph.[^cam5] When can a drawing become visible?
 
-- `gpiUpdateDisplay` asks the display task to commit the dirty OSD buffers, meaning new plane addresses and the
-  palette bank.[^emu3]
-- The E-M5 III GUI turns display sync on at start (`guiUtility::setDispSync`). So OSD commits are held until the next
-  image (live-view) sync for that device.[^emu3]
-- So overlays drawn by us appear with the next live-view frame, and a GUI redraw can overwrite them. Draw after the
-  GUI's update, from task context.[^inf1]
+With a menu, there can be a moment when the new drawing is complete and you're still looking at the old one. The GUI draws
+in one pair of buffers while the controller reads the other pair. COPY can keep the pairs in sync, though
+the menu command count alone can't tell us what each copy moved.[^emu1][^emu2]
+
+`drawOsdEnd` starts the drawing engine. [`gpiUpdateDisplay`](osd-drawing.md#showing-it-double-buffering-and-animation)
+asks the display task to switch to the new buffer addresses and palette bank. The E-M5 III turns display sync
+on at start (`guiUtility::setDispSync`), so the switch waits for the next live-view sync for that device.[^emu3][^emu10]
+
+A GUI redraw can overwrite an overlay we add ourselves. Draw after the GUI's update, from task context.[^inf1]
+The switch tells us when the controller can start showing a new buffer. We didn't measure when it read the
+histogram area relative to the two drawings, so we can't pin the flicker on that timing.
 
 ## Live-view frames
 
-The live-view picture is never copied by the CPU. The image engine writes a YC frame, and the driver points VSC IMG1 at
-it each frame. The CPU-readable pointer is a RAM word per channel, with the C plane's address in the next
-word.[^fw1] The frame's geometry and stride are still to be measured (see [Open questions](#open-questions)).
+On the OM-5 II the traced live-view builder uses the fixed-function image pipe. We found no submission to the
+programmable image engine for that conversion. We infer the same for stock E-M5 III live view. The final writer, picture
+geometry, format, pool and stride remain [open questions](#open-questions).[^inf4]
+
+In the E-M5 III 1.7 display update the CPU passes addresses without copying pixels. The driver can use
+the base in the [display request](../guides/live-view.md#4-the-picture-on-screen) directly or add a crop offset
+that depends on the pixel format. It writes a nonzero result to DMA9. For zero it disables
+IMG1 and leaves DMA9 alone. The [last requested IMG1 address](display.md#live-view-image) in RAM records either
+result.[^fw1][^fw7] We haven't verified that value on the camera.
+
+The next word can be stale. This live-view update can change it only with the HDMI flag set. Format 2 saves
+the colour address even if zero, and a switch from format 2 to 1 clears it.[^fw7] Keep pixel reads and extra calls out
+of the display-update hook while the [camera reset](display.md#the-live-view-probe-builds) remains unexplained.
 
 ## The c3d vector engine
 
-Besides the 2D OSD engine, the camera has a vector-graphics GPU. The `c3d` task uses it for the colour wheels: Color
-Creator, and the Color and Mono Profile editors we added. How the GUI starts it and how its layer reaches the screen is
-on [profile editor](../features/pen-f-profiles.md#on-camera-editor).
+The rainbow wheel in Color Creator looks like a good job for a vector graphics processor. Olympus supplied
+the wheel as a picture. Look instead at the little dots running out to the rim. In a redraw in om-emu the
+firmware asked OpenVG for positions along a path eight times. The dots and handle are pictures too. The
+geometry tells the camera where to put them.[^emu4]
+
+The E-M5 III's `c3d` task uses the vector processor for Color Creator. The Color and Mono Profile editors
+we added use it too. The [profile editor](../features/pen-f-profiles.md#on-camera-editor) shows how the GUI
+starts it and how its layer reaches the screen.
 
 - Block0 carries an **OpenVG 1.x** library with **EGL**, from Digital Media Professionals (DMP). It has 95 `vg*`
   names (vgCreatePath, vgDrawPath, vgCreateImage, vgCreatePaint, vgClear and others) and EGL calls (eglCreateContext,
   eglCreateWindowSurface and others).[^fw2]
-- It has DMP extensions too: `vgCreateImageDataDMP`, `vgCreatePathDataDMP`, `VG_DMP_multi_draw_image`,
+- The DMP extensions include `vgCreateImageDataDMP`, `vgCreatePathDataDMP`, `VG_DMP_multi_draw_image`,
   `VG_DMP_image_native_format` and `EGL_DMP_commandbuffer_attributes`. There are no shader or OpenGL ES drawing
   names.[^fw2]
 - So c3d draws with OpenVG paths, paints and images into an EGL surface, the 256 × 256 RGBA draw buffers. The renderers
   we ported call this library.[^fw2][^inf2]
 
-See also: [c3d GPU](c3d-gpu.md), with the registers, command lists, the c3d tasks' commands, the 147-entry entry-point
-table and the display path. The layer is VSC **IMG2**, set by DISP_SET_LAYER_CUSTOM.[^fw3]
+The [c3d GPU reference](c3d-gpu.md) gives the registers, command lists, task commands, 147 library entry points
+and display path. The layer is VSC **IMG2**, set by DISP_SET_LAYER_CUSTOM.[^fw3]
 
 | body | `osddraw`, `c3d` and EGL names | OpenVG names |
 |---|---|---:|
@@ -253,60 +275,40 @@ table and the display path. The layer is VSC **IMG2**, set by DISP_SET_LAYER_CUS
 
 *Graphics library names by body. String scan of each body's block0.[^fw2]*
 
-The PEN-F has an older library, which still has `vgCreateImageDataDMP`. Names missing on the OM-5, E-M1 III and OM-5 II
+The PEN-F firmware suggests an older library, still with `vgCreateImageDataDMP`. Names missing on the OM-5, E-M1 III and OM-5 II
 (`COLOR_CREATER`, `gpiUpdateDisplay`) may sit in their compressed parts.[^fw2]
 
 ## om-emu and the display
 
-Much of this page was checked in om-emu, a third-party emulator. This section says what it models, what it leaves out
-and how we made the c3d layer visible in it.
+On the E-M5 III, stock om-emu at `ccfe2e0` can show the labels for Color Creator while leaving the space
+for the wheel empty. To see the wheel we had to make the emulator display IMG2 and supply the pixels to put
+there. Testing those two changes separately let us check the position of the wheel before we could draw it.[^emu4][^emu5]
 
-- om-emu models VSC kind 2 (registers, latches, OSD planes, palettes, scaling and stacking) and the OSD engine.[^emu1]
-- It runs the GUI, `osddraw` and the display task natively. Its output is the composed frame, which our `emurun.mjs`
-  saves.[^emu1]
-- Stock om-emu does **not** model the IMG planes on the E-M5 III, so live view is skipped. It doesn't model the
-  histogram, highlight and shadow, or peaking. Live view is only driven on the OM-1.[^emu1]
-- Our om-emu patch draws the 32-bit IMG planes, which is the c3d layer. Live view (format 0) is still not
-  drawn.[^emu4]
-- Use: an `osddraw` overlay (frame lines, markers) can be smoke-tested in om-emu before a camera run. Anything that
-  reads live-view pixels cannot.[^inf1]
+- **Stock om-emu** runs the GUI, `osddraw` and the display task natively. It models the OSD engine and VSC
+  kind 2 registers, latches, OSD planes, palettes, scaling and stacking. Our `emurun.mjs` saves the composed
+  frame. We use findings from this third-party emulator, without copying its code.[^emu1]
+- **Our compositor patch** adds 32-bit IMG planes with per-pixel opacity. It can display an existing buffer
+  without running a graphics processor. We used a buffer from our ported editor on the camera.[^emu4]
+- **Our JavaScript replacement for OpenVG** lets the camera's own Color Creator code draw the wheel and
+  respond to keys. It substitutes for library calls. There is no model of the GPU itself.[^emu4]
+
+Stock om-emu drives live view only on the OM-1. On the E-M5 III even our patch leaves live view (format 0)
+undrawn. The emulator skips histogram measurement, highlight and shadow warnings and peaking. It can test
+an overlay such as frame lines, but it can't test a routine that reads the live picture.[^emu1][^emu4][^inf1]
 
 ### Showing the c3d layer in om-emu
 
-The om-emu facts here come from its version `ccfe2e0` for the E-M5 III.[^emu5]
-
-**Why stock om-emu shows nothing from c3d.** There are three separate reasons.[^emu5][^emu6]
-
-1. The E-M5 III's VSC compositor (`emu/src/dev/vsccompose2.mjs`, kinds 2 and 3) skips every enabled IMG plane as "not
-   modelled". Only the OSD planes are drawn.
-2. The DMP OpenVG library and the c3d task never run there. om-emu has no model of the GPU. Its OM-3 notes
-   (`docs/hle-gaps.md` 4.12) say the same for that body: the stack is dormant and the wheel plane stays empty.
-3. The GUI's background drawer is an om-emu stand-in. The GUI busy word is only cleared by the c3d engine's answer, so
-   editor screens stall after the first key.
+On the E-M5 III at `ccfe2e0`, the stock VSC compositor (`emu/src/dev/vsccompose2.mjs`, kinds 2 and 3)
+skips every enabled IMG plane as “not modelled”. It draws only the OSD planes. The DMP OpenVG library and
+c3d task also stay dormant. The OM-3 notes (`docs/hle-gaps.md` 4.12) describe the same empty wheel layer
+on that body.[^emu5]
 
 **What the layer is on the E-M5 III.** It is two flipping 256 × 256 draw buffers with 4 bytes per pixel. Byte 0 is
 alpha, and bytes 1-3 are colour, decoded as BGR. It is shown at (432, 112) on the rear screen.[^cam1] It is VSC plane
-**IMG2**, with c3d layer format 4.[^fw3] See also: [c3d GPU, layer](c3d-gpu.md#layer-on-the-screen).
+**IMG2**, with c3d layer format 4.[^fw3] See the [c3d layer](c3d-gpu.md#layer-on-the-screen).
 
 The VSC sees it as IMGPLANE2 = `0x301100`. That is **format 3** (bits 20-23), per-pixel alpha (bit 12) and level
-`0x100`.[^emu4] On the OM-3 the same kind of wheel uses IMG2 in format 3 (`R8G8B8a8`, per-pixel alpha).[^emu1][^inf2]
-
-**The plan, in three steps, smallest first.**[^inf2]
-
-1. *Compose IMG planes* (about 1 day). Add the 32-bit per-pixel-alpha format, and the YC format for a still picture
-   underneath, to the kind-2 compositor. Any buffer we fill ourselves then shows in om-emu. So this step alone lets the
-   2D UI work test full-colour, anti-aliased, transparent drawing done by the CPU, with no GPU involved. This step is
-   done.[^emu4]
-2. *Stand in for OpenVG at the API* (about 2-4 days, after the c3d entry points and handle layouts are mapped). Hook
-   the `vg*` and `egl*` calls c3d actually uses: clear, paths with fill and stroke, paints, image draws with a
-   transform, and the surface swap. Rasterise them in JavaScript into the draw buffer, and send c3d's completion so the
-   GUI busy word clears. This shows our wheels and any OpenVG drawing we add, close to but not pixel-exact with the
-   camera. This step is done too (see below).
-3. *Model the GPU itself* (open-ended). That means the registers and command buffers of the DMP core. It is only worth
-   it if step 2 is not faithful enough, and is not recommended now.
-
-So "basic" (steps 1-2) was estimated at about 3-5 working days, gated by the c3d entry-point mapping. A faithful match
-(step 3) has no estimate. om-emu is MIT-licensed, so these can be our own patch set on top of it.[^inf2]
+`0x100`.[^emu4] On the OM-3 we infer that the same kind of wheel uses IMG2 in format 3 (`R8G8B8a8`, per-pixel alpha).[^emu1][^inf2]
 
 **IMG plane registers.** The VSC writes when stock Color Creator opens in om-emu (E-M5 III) give the kind-2 IMG plane
 registers. Plane p is 0 for IMG1 up to 2 for IMG3.[^emu4][^cam1]
@@ -323,9 +325,10 @@ registers. Plane p is 0 for IMG1 up to 2 for IMG3.[^emu4][^cam1]
 
 - Pixels are straight (not premultiplied) alpha. 5,788 pixels of the camera's dump have a colour byte above
   alpha.[^cam1]
-- So DMA10 (`+0x3c`) is IMG2's address. This questions the older reading of DMA9 as IMG1's Y and DMA10 as its C
-  ([Display and OSD](display.md)). IMG1's YC may use one address, since om-emu's format 0 is interleaved. This is
-  open.[^inf2]
+- DMA10 (`+0x3c`) holds IMG2's address in this run.[^emu4] The [two-plane live-view path](display.md#live-view-image)
+  writes a colour address there only for request format 2 with both addresses nonzero.[^fw7] The emulator models
+  format 0 as interleaved, so IMG1 might need only one address.
+  This run can't tell us which layout live view uses on the camera.[^inf2]
 
 **Drawing tests.** With our patch, om-emu draws format-3 IMG planes at 1:1. The camera's own profile-editor buffer
 dump, poked into buffer A, shows the wheel in the camera's place under the stock labels.[^emu4]
@@ -334,7 +337,7 @@ dump, poked into buffer A, shows the wheel in the camera's place under the stock
 - Open Color Creator (SCP > Picture Mode, INFO) and write any 256 × 256 picture to draw buffer A (`img2poke.py`).
 
 **OSD over IMG2, and the order codes.** With the c3d layer showing and three overlapping gpi boxes on GUI layers 0, 1
-and 2, all OSD layers draw over IMG2 under every OSD1 order code.[^emu4]
+and 2, om-emu draws all OSD layers over IMG2 under every OSD1 order code.[^emu4]
 
 | order code | stacking, top to bottom |
 |---:|---|
@@ -347,11 +350,19 @@ and 2, all OSD layers draw over IMG2 under every OSD1 order code.[^emu4]
 
 *GUI layer stacking per OSD1 order code, from om-emu's own order table and plane order.*
 
-These come from om-emu's own `ORDER_CODES` table and plane order, which are inferred there. So only code 3 and "OSD
-over the c3d layer" are camera-backed.[^emu4]
+All six orders come from om-emu's inferred `ORDER_CODES` table and plane order.[^emu4] The camera showed
+the profile editor labels over the IMG2 wheel. That observation can't distinguish the six orders.[^cam3]
 
-**Stock c3d running in om-emu.** Opening Color Creator draws the stock wheel through our JavaScript OpenVG stand-in,
-and each key redraws it. Each of these was found on the way.[^emu4]
+**Drawing the wheel.** The stock emulator substitutes for the GUI's background drawer. Its module
+acknowledgement code (S-MODACK, `emu/src/lab/camapp.mjs`, queue C3D) answers at the bridge without running
+the c3d tasks. The GUI waits for c3d's completion reply to clear its busy word (`0x61600ba0`), so an editor
+can stall after the first key.[^emu4][^emu6]
+
+Our stand-in runs the tasks and handles the `vg*` and `egl*` calls they use. It clears the surface, fills
+and strokes paths, draws transformed images and swaps surfaces. The first tests used traced CC2, MC and SC
+renderer calls up to the final c3d submit. Stock Color Creator now draws a wheel and redraws on each key.[^emu4]
+The [Color Creator call trace](c3d-gpu.md#running-it-in-om-emu) also describes a separate experiment running
+the real library to capture its command lists without rendering them.
 
 - **Dormant tasks.** `c3d_main` (task 67) and task 70 are dormant in om-emu. Start them with `act_tsk`, take queue 158
   out of S-MODACK and pass the GUI's synchronous sends to it to the native kernel.
@@ -369,11 +380,6 @@ and each key redraws it. Each of these was found on the way.[^emu4]
 - There is no stock-versus-camera pixel comparison yet. The camera dump we have is from the ported editor, not stock
   Color Creator.
 
-Before the stand-in existed, om-emu reached the c3d bridge but nothing after it, because its module-ack stand-in
-(S-MODACK, `emu/src/lab/camapp.mjs`, queue C3D) answers the C3D queue. That is why the stand-in also has to start and
-feed the c3d tasks.[^emu4] The first test for it was the traced CC2, MC and SC renderer draw streams, which stop at the
-final c3d submit.[^emu4]
-
 Other om-emu limits met while building the profile editors are on
 UI drawing lessons, with the tools that worked. They include 4-bit
 pictures without a colour table (fixed by our patch 0004, see [OSD drawing, pictures](osd-drawing.md#pictures)), the
@@ -387,40 +393,31 @@ histogram drawn as a stand-in block, and the editor closing after about 6 s with
   lake-at-dusk landscape by default, a hard-edged test scene with `--test`, or a photo.
 - `mode:N` turns the mode dial (2 ART, 3 SCN). SCN screens get START and END but no UPDATE. Why is open.
 
-**Screens made before patch 0004 lack some pictures.**[^emu7] Stock om-emu refuses every run-length picture sent
-without a colour table. It reports this only on stderr (`osd-engine ERROR BMP_LUT`), so the screen looks complete.
+### Missing pictures in om-emu
 
-- A re-run with 0004 shows what the older screens lacked. ART select lost 7 pictures (the translucent title bar under
-  the art name), SCN 2 (title bar) and Color Creator 1. The shooting screen lost its exposure-value box, and the AF
-  target screen its whole grid and the boxes under its icons.
-- The shooting screen alone had none missing.
-- `c3drun.mjs` now prints `ENGINE_ERRORS {name: count}` at the end. Any count means the picture is incomplete.
+A missing AF grid can look like a problem with the layer order. Check the bitmap errors first. Before patch
+0004, stock om-emu refused run-length pictures sent without a colour table. It reported `osd-engine ERROR BMP_LUT`
+only on stderr, so a screenshot could look complete. See the [picture encoding](osd-drawing.md#pictures).[^emu7]
 
-**Upstream.**[^emu8] om-emu's `main` was still `ccfe2e0`, the base our three patches are made against, and they apply
-to it cleanly in order. Nothing upstream overlaps them.
+Re-running with 0004 restored the AF target grid and the boxes under its icons. The older ART selection screen
+lacked 7 pictures including the translucent title bar under the art name, SCN lacked 2 (title bar) and Color
+Creator lacked 1. Whether the exposure-value box was missing on the shooting screen remains unresolved.
+`c3drun.mjs` now prints `ENGINE_ERRORS {name: count}` at the end. Any count means the picture is incomplete.[^emu7]
 
-- No recent commit touches IMG planes on kind 2, a live-view picture, c3d or OpenVG, object loading or a VSC write
-  log. Its last commits are menu, TAKE-fill and setting-name work. Its `lv` token switches the display, not a picture.
-- Its six open pull requests touch none of the patched files (`vsc.mjs`, `vsccompose2.mjs`, `lab/display.mjs`,
-  `host/session.mjs`). One, docs only, names the OM-3 colour wheel as C3D's user feature, already in its
-  `docs/hle-gaps.md` 4.12.
-- Risk: upstream commits several times a day and edits `host/session.mjs` often. Re-check before moving the base.
+The three patches applied in order to the MIT-licensed emulator at `ccfe2e0`.
+Recheck before changing the base, particularly `host/session.mjs`.[^emu8]
 
-See also: [Drawing on the GUI layers](osd-drawing.md), for calls, arguments, palettes, layer order, animation and
-other bodies.[^emu4]
+[Drawing on the GUI layers](osd-drawing.md) gives the calls, arguments, palettes, layer order and animation
+examples for the E-M5 III and comparisons with other bodies.
 
 ## Open questions
 
-Five questions are open. Most wait for the live-view probe, because om-emu has no live view on the E-M5 III.
-
-- The engine register map beyond `+0x04` to `+0x50` on the E-M5 III, and how `osddraw` turns a diagonal line into
-  commands.
-- Which pool holds the live-view through-image in each mode, and its stride and format. The live-view probe answers
-  this.
-- The IMG-plane (live view) registers stay unknown until the live-view probe runs, since om-emu has no live view on
-  the E-M5 III.
-- Whether IMG1's YC uses one address or a Y and a C address.
-- Why SCN screens get no UPDATE in om-emu.
+- How does `osddraw` draw a diagonal, and which engine registers lie beyond the mapped range `+0x04` to `+0x50`?
+- Which pool, stride and format does live view use in each mode? The [first probe](display.md#the-live-view-probe-builds)
+  reset the camera before it could answer.
+- Which IMG settings are active during live view on the E-M5 III? The Color Creator trace gives us IMG2 in
+  om-emu. We still need to establish whether IMG1 uses one address or separate Y and C addresses on the camera.
+- Why do SCN screens get no UPDATE in om-emu?
 
 ## Further reading
 
@@ -443,7 +440,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | VSC OSD palettes | `+0x800` + `0x800` × plane |
 | VSC OSD1 (stacking) | `+0x1a4` |
 | VSC DMA7 (plane enable) | `+0x30` |
-| VSC DMA9, DMA10 | `+0x38`, `+0x3c`. Read earlier as IMG1 Y and C. DMA10 is IMG2's address in om-emu |
+| VSC DMA9, DMA10 | `+0x38`, `+0x3c`. Live view writes DMA9 for nonzero IMG1, DMA10 only for format 2 with both addresses nonzero.[^fw7] DMA10 holds IMG2’s address in Color Creator in om-emu.[^emu4] |
 | DMP GPU registers | `0x9c200000` |
 
 *Registers.*
@@ -456,9 +453,10 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | `osddraw_exec_line`, its stride store | `0x60c1f13e`, `0x60c1f1e0` |
 | `gpiUpdateDisplay` | `0x60c9588b` |
 | `display_update_through_image` | `0x601907cb` |
-| `set_through_addr` (points IMG1 at the frame) | `0x60194e50` |
+| `set_through_addr` (writes nonzero IMG1 or changes control bits for zero) | `0x60194e50` |
 | VSC channel selector | `0x6004404f` |
-| current live-view frame pointer (Y address, C in the next word) | `0xa26538c4` + ch × `0xe28` |
+| last requested IMG1 address after any crop (may be zero, +4 may be stale) | `0xa26538c4 + ch × 0xe28`[^fw7] |
+| next RAM word (may be stale) | `+4` from the IMG1 word. With HDMI flag `0x4`, format 2 saves C even if zero and a switch from 2 to 1 clears it. Otherwise unchanged.[^fw7] |
 | active display mask | `0xa2653720` |
 | GUI busy word | `0x61600ba0` |
 | c3d draw buffer A | `0xa4423ec0` |
@@ -496,6 +494,13 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-20, by a string scan of each body's block0.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^fw4]: Read in the firmware, 2026-11-22.
+[^fw7]: Read in E-M5 III 1.7 firmware, 2026-12-14. Checked the crop path, address setter and caller in `display_update_through_image`, including the HDMI layout switch.
+[^inf4]: Inferred for the E-M5 III from the [OM-5 II live-view builder trace](../guides/live-view.md#3-from-raw-frame-to-picture), 2026-11-30.
+[^cam3]: Seen on our E-M5 III in the profile editor. See the [camera observation and emulator tests](osd-drawing.md#stacking).
+[^emu10]: Seen in om-emu on the E-M5 III 1.7 image, 2026-11-21. See [draw calls](osd-drawing.md#the-draw-calls) and [palette opacity](osd-drawing.md#colours-and-transparency).
+[^cam4]: Seen on our E-M5 III, 2026-11-22. See the [live RGB palette test](../features/histogram.md#colours). The cause of the transparency is inferred.
+[^cam5]: Seen on our E-M5 III using test firmware, 2026-11-22 and 2026-11-23. See [stacked graphs and flicker](../features/histogram.md#status).
+[^cam6]: E-M5 III camera log, 2026-11-22, and [our drawing calculation](../features/histogram.md#live-rgb-histogram), checked 2026-12-15.
 [^emu1]: om-emu's reading of the firmware, for the OM-5 family unless the E-M5 III is named, facts only, 2026-11-05.
 [^emu2]: Seen in an om-emu run on the E-M5 III image, 2026-11-06.
 [^emu3]: om-emu's reading for the E-M5 III, 2026-11-05.
@@ -505,6 +510,8 @@ work, and amber for a correction.
 [^emu7]: Seen in om-emu, 2026-11-22.
 [^emu8]: Checked 2026-11-21 against om-emu `main` at `ccfe2e0` (2026-11-19). The commit window searched starts 2026-11-14. The docs-only pull request is from 2026-11-02.
 [^cam1]: Seen on our E-M5 III, 2026-11-19, in a dump of the profile editor's draw buffer.
+[^fw6]: Read in E-M5 III 1.7, 2026-12-16. Shooting calls and loop bounds in `draw_Histogram_Parts`.
+[^inf3]: Inferred, 2026-12-16. The trace gives fill widths and the firmware gives loop bounds. The stock height lookup remains unresolved.
 [^inf1]: Inferred, 2026-11-05.
 [^inf2]: Inferred, 2026-11-21.
 [^fix1]: Corrected 2026-11-22. See [History](#history).
@@ -516,7 +523,10 @@ work, and amber for a correction.
 - 2026-11-06: answered the TFT panel area and OSD scaling on the rear screen (720 × 480, no scaling), from an om-emu
   register dump.
 - 2026-11-21: which VSC plane and format register carry the c3d layer was open. It is IMG2, VSC format 3.
-- 2026-11-21: the om-emu stand-in was first blocked at the c3d bridge, with VGImage untraced. The revised estimate for
-  step 2 was then about a week. Both were resolved the same day.
+- 2026-11-21: the om-emu stand-in was first blocked at the c3d bridge, with VGImage untraced. Both issues
+  were resolved the same day.
 - 2026-11-22: the VSC block ROT was read as rotation. It is colour gains, the saturation for the display colour mode.
+- 2026-12-16: the 128 positions count drawing steps. The earlier description assumed one fill per measured bin.
+- 2026-12-16: the final live-view writer remains unknown. The no-copy observation applies to the display
+  update. The camera observation establishes labels above the wheel, leaving the order between GUI layers open.
 

@@ -143,6 +143,12 @@ written the wrong way.
     - Two checks flag any store into the always-loaded code. om-emu patch 0010 `OM_CODEWRITE` does it at run time and
       preflash C1 does it statically. One of our test images hit exactly this and gave a black screen.[^emu1]
 
+- **Avoid the bare data-cache invalidate on OM-5 II 1.1 and its XF2 port.** The call at `0x608442e6` discards dirty
+  cache lines and can lose other pending writes. OMKit reports that it also sets bit 0 of the CPU's bus buffer register
+  (`0x98100000 + 0x400 * CPU`), and that the camera reset during a test on CPU 1. We haven't reproduced that reset.
+  Use the clean and invalidate at `0x60844232` instead. Our mod checker refuses the bare call at `0x608442e6` and at its stock
+  E-M5 III 1.7 twin `0x61206a60`.[^omk-cache]
+
 - **Make no card writes after a USB mass-storage session until power-off.** The camera still reports the card as
   mounted after the PC session. A camera write then puts back the old FAT, which corrupts the directory.[^inf3]
 - **A firmware "w" open doesn't truncate.** Rewriting a file with shorter content left the tail of the old file
@@ -369,7 +375,9 @@ Approaches we tried and dropped, with the reason. Please don't redo them without
 - Auto-closure porting of Live ND shooting helpers. It pulled in other subsystems, so we matched by hand instead.
 - Webcam live frames while USB-connected. The camera leaves shooting mode.
 - Flashing a whole OM-5 or OM-5 II image, and a full OM-5 II UI transplant.
-- Porting deep-learning subject detection. It needs OM-1 hardware.
+- Porting the [OM-1 deep-learning detector](../features/af-detect.md#subject-detection-hardware) to the E-M5 III.
+  It needs CPU3 and the DML block, both absent on the E-M5 III. The [E-M1X detector](../features/subject-detection.md#e-m1x)
+  runs as an image-engine job, which we [tested on our E-M5 III using XF2 test firmware](../features/subject-detection-older-bodies.md#benchmark).
 - Merging raw frames on the CPU. A byte-wise merge took 0.46 s per 128-row band (about 14 s per frame), so we chose
   image-engine job 11.[^cam4]
 - Porting the OM-5 capture command struct. It is 19 words against the native 16 (an extra pointer at +28). Use the
@@ -498,6 +506,10 @@ work, and amber for a correction.
 [^cam-fp2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-10.
 [^inf-fp]: Inferred from the firmware, 2026-12-10.
 [^cam-fp]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09, camera runs TRS4b and TRS4d,.
+
+[^omk-cache]: Reported by the OMKit project in its OM-5 II memory notes, 2026-12-16, including the camera reset.
+    We haven't reproduced the reset ourselves. Our mod checker rule followed from their report.
+
 
 ## History
 

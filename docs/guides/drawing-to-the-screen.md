@@ -38,9 +38,10 @@ flowchart TD
 ## 1. The display controller
 
 Each output channel has three image planes and three on-screen display (OSD) planes. Channel 0 serves the rear screen
-or viewfinder, and channel 1 serves HDMI. The first image plane takes the live-view picture. The display driver applies
-the crop offset and supplies brightness and colour addresses without copying pixels in that update. The display
-controller also has hardware for histogram, highlight and shadow warnings, and focus peaking on the display side.
+or viewfinder, and channel 1 serves HDMI. The first image plane takes the live-view picture. The display driver can use
+the picture address directly or add a crop offset. It copies no pixels in this update. The [address setter](../hardware/display.md#live-view-image)
+writes a separate colour address only for format 2 with both addresses nonzero. The display controller also has
+hardware for histogram, highlight and shadow warnings, and focus peaking on the display side.
 
 The stock preview appears to come from the fixed-function image pipe. Which hardware writes the final picture, which
 buffer it writes to and what row stride it uses in each mode are still open. [Live
@@ -52,7 +53,7 @@ view](live-view.md#3-from-raw-frame-to-picture) covers that hand-off.
 |---|---|---|
 | display controller registers | 0x9c000000 + channel × 0x4000; channel 0 rear screen or EVF, 1 HDMI | [code] |
 | six planes, latched at the frame boundary | IMG1-3, OSD1-3; enables at +0x30 | [code] |
-| live-view plane address | set every frame by 0x60194e50; copy in RAM 0xa26538c4 + channel × 0xe28 | [code] |
+| live-view plane address | 0x60194e50 writes nonzero addresses to DMA9. Zero disables IMG1 without changing DMA9. The caller saves either value in RAM at 0xa26538c4 + channel × 0xe28 | [code] |
 
 *The display controller in the firmware.*
 

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-15.*
 
 The E-M5 III keeps a set of service data next to its settings: its factory calibration, its maps of defective pixels,
 a short fault history and a few counters. This is the data a service centre works with, and it says a lot about a
@@ -315,6 +315,55 @@ pages and the Wi-Fi maintenance session use.
 The maintenance modes are RELEASE, STROBE, CLEANING, USF, LIVEVIEW, LIFE_TEST and BLUR.[^fw1] Wi-Fi can start a
 maintenance session (`EV_WIFI_REQ_START_MAINTENANCE`, `notifyStartWiFiMaintenance`).[^fw1]
 
+## Destination (sales region) code
+
+Each body carries a factory **destination code** that says which market it was sold in. It is an adjust property,
+`PRM_DESTINATION_AREA` (`0x0aa2`), stored in flash with the calibration, not in the firmware image. Settings code reads
+it as setting 4508. The table below lists the codes the firmware names.[^fw4]
+
+| code | name in the firmware |
+|---|---|
+| 1 | JAPAN |
+| 2 | USA |
+| 3 | EUROPE OCEANIA |
+| 8 | KOREA |
+| 9 | CHINA |
+| 10 | ASIA |
+| 33 | JAPAN(only), OM-5 II only |
+| 34 | Worldwide(non-JPN), OM-5 II only |
+
+*Destination codes on the E-M5 III 1.7 and OM-5 II 1.1. Any other value prints as ERROR.*
+
+### What the code changes
+
+- **Factory reset defaults.** On the E-M5 III, code 1 resets the language to Japanese and the video system to NTSC.
+    The OM-5 II's reset also treats code 33 differently from the other codes.[^fw4]
+- **Language list.** The E-M5 III 1.7 and OM-5 II 1.1 firmware each have a per-destination table of the languages
+  the firmware offers. In both, every destination gets the same list (34 languages on the E-M5 III, 35 entries on the
+  OM-5 II). This table alone doesn't limit which languages the menu lets you pick.[^fw4]
+- **JAPAN(only) check.** The OM-5 II adds a small check that answers true only for code 33, and this check is what
+  greys out the Language row. In the emulator the Setup menu's Language row calls it as the page is drawn. When we
+  forced it to answer true, the Language value dimmed and the row could no longer be selected. A pop-up said the item
+  was unavailable because of the camera's settings or status. With blank settings and the check unchanged, the same
+  row opened the full language picker.[^emu1] We infer that a Japanese-market OM-5 II, with code 33, has its
+  Language row locked, and that a body with any other code does not. This matches owner reports that a Japanese
+  OM-5 II stays in Japanese.[^inf5]
+
+### How the code is set
+
+- A factory service routine writes it. On the E-M5 III it accepts codes 1 to 10. On the OM-5 II it also accepts 33
+  and 34. It then sets two "shipped" flags, `0x0da1` and `0x0db1`, one after the other.[^fw4]
+- Separately, the maintenance API has destination get, set and change calls (`CAM_MISC_CHANGE_DESTINATION_AREA`).
+  We haven't established whether anything outside a service tool can reach them.[^fw4]
+
+### Firmware updates and the region
+
+The body builds its update-server code without the region (`OLYE1480…` on the
+OM-5 II, `OLYE1370…` on the E-M5 III, with zeros after). Two requests to the OM-5 II 1.1 update server, one Japanese
+and one English, returned the same filename and size. Only the change-notes link differed.[^fw4][^srv1] We found no
+card-updater or USB update function that reads the destination code.[^fw4] We expect an ordinary update to keep a
+body's code, because an update doesn't rewrite the calibration area.[^inf5]
+
 ## Read-only health checks
 
 These are safe ways to read the camera's health. None of them write anything.[^fw1]
@@ -332,6 +381,7 @@ These are safe ways to read the camera's health. None of them write anything.[^f
 - Which device the code after the `0x823f` / `0x8241` / `0x8262` error opens.
 - The bit layout of a defect entry, the meaning of size-table entry 23, and what fills each of the 13 lists.
 - Which of the 20 adjust-group save callers are Pixel Mapping and self-adjust.
+- Which route a service centre uses to change the destination code.
 - Whether the body runs pixel mapping by itself. No automatic caller of the defect-map save was found.[^fw1]
 
 ## Further reading
@@ -446,6 +496,18 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 
 *Self-adjust, life tests and the maintenance API.*
 
+| destination code | E-M5 III 1.7 | OM-5 II 1.1 |
+|---|---|---|
+| code to name | `0x6123b995` | `0x6144a30d` |
+| service writer (1 to 10 on the E-M5 III, also 33 and 34 on the OM-5 II) | `0x61263bb0` | near `0x614747b4` |
+| per-destination reset defaults | table `0x604b6614` | `0x602cfdde` |
+| per-destination language list | lookup `0x602d3698`, table `0x604b65f8` | lookup `0x602e159f`, table `0x604e0e98` |
+| JAPAN(only) check | none | `0x6091fa32`, slot 91 of table `0x60bc9630` |
+| update-server code (GetVersions) | `0x612a77b9` | `0x614c4749` |
+| setting 4508 to property `0x0aa2` | `0x60878f2f` | |
+
+*Destination code.*
+
 ## Sources and dates
 
 Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
@@ -460,8 +522,15 @@ work, and amber for a correction.
 [^inf2]: Inferred from the names and the 2 × 49152 size, 2026-11-25.
 [^inf3]: Inferred, 2026-11-25. The API was not traced to the property.
 [^inf4]: Inferred, 2026-11-25. It matches the DEFECT1 and DEFECT2 items and the save counters.
+[^fw4]: Read in the firmware (E-M5 III 1.7 and OM-5 II 1.1), 2026-12-14.
+
+[^inf5]: Inferred, 2026-12-14. Owner reports on a forum, and parts not traced to the end.
+[^srv1]: Asked of the update server, 2026-12-14. A Japanese and an English request returned the same filename and size.
+[^emu1]: Confirmed in om-emu on the OM-5 II 1.1, 2026-12-15. The Setup Language row calls the check `0x6091fa32` as it draws, and forcing the check true greys the row and blocks it.
 
 ## History
+
+- 2026-12-14: added the destination code section to explain the language restriction on Japanese OM-5 II bodies.
 
 - 2026-11-25: corrected. The fd1 and fd2 saves do not compare before writing. They rewrite the whole bank on every
   adjust-group save.
