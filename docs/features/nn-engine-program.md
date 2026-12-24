@@ -283,9 +283,11 @@ about when to start a pass.
 - A 320 × 320 crop pass around a found subject takes 9 to 11 ms, against 15 to 17 ms for a full pass.[^cam3]
 - A crop card can share the full card's working memory, because one pass runs at a time.[^fw1]
 - Back-to-back passes on a stale picture stopped the camera's live picture for 3 to 6 s.[^cam3] We now submit a pass
-  only on a new picture. The cause is not known. No engine job makes the live-view picture, so the engine is not
-  shared with it. The picture pipeline skipping a frame under load, or our picture hook racing it, are the likely
-  causes.[^fix9]
+  only on a new picture. The cause is not known. We found no engine job that makes the live-view picture itself. But the
+  task that handles live-view frames can run jobs 1 and 10 on [slot
+  0](../hardware/image-engine.md#how-the-worker-drives-the-engine), the slot the player uses, so they can hold each
+  other up.[^fix10] We haven't measured how often that happens, or whether it plays a part in the stall. The picture
+  pipeline skipping a frame under load, or our picture hook racing it, are other possible causes.[^fix9]
 
 ## Bugs found on the camera
 
@@ -340,11 +342,14 @@ work, and amber for a correction.
 [^cam5]: Measured on our E-M5 III using XF2 test firmware, timing run TIM2a, 2026-11-28.
 [^inf1]: Inferred from the measurements above, not tested.
 [^fix9]: Read in the firmware, 2026-11-30. The causes named are inferred. Corrects an earlier reading (see [History](#history)).
+[^fix10]: Read in the firmware, 2026-12-23, OM-5 II 1.1. The task was matched by its name and structure. The slot our player uses is read from our own code. That one job can delay the other is inferred from the slot's queue. See [Image engine](../hardware/image-engine.md#how-the-worker-drives-the-engine).
 
 ## History
 
-- 2026-11-27: we put the live-view stall under back-to-back passes down to the live-view job sharing the engine. The
-  live-view picture has no engine job behind it. Corrected 2026-11-30.
+- 2026-12-24: we wrote that the engine isn't shared with live view. The task that handles live-view frames can run jobs
+  1 and 10 on the slot our player uses.[^fix10]
+- 2026-11-27: we put the live-view stall under back-to-back passes down to the live-view job sharing the engine. We
+  found no engine job behind the live-view picture itself. Corrected 2026-11-30.
 - 2026-11-28. The faster-contract timing first read 13.91 ms and looked 1.2 ms slower than modelled. That run also
   timed the colour conversion. Measured like for like, a pass takes 12.82 ms.
 

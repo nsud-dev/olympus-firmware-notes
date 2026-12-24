@@ -208,7 +208,9 @@ memory, stops the engine for good or resets the camera.
 - **Donor jobs loaded over job 9's RAM break High Res Shot, not normal photos.** Job 9 is the 8-frame High Res
   compose. A normal photo is developed by the fixed image pipe (`0x9f000000`) and runs no image-engine job.[^fw21]
 - **Know which camera jobs share your engine slot.** In the OM-5 II program, the S-AF job and the Live ND job use slot
-  0, the same slot our network uses. A long pass there can delay focusing. Live view itself puts no job on the engine.
+  0, the same slot our network uses. The jobs queue up and run one at a time, so a long pass there can delay focusing
+  but doesn't overwrite the camera's job. The task that handles live-view frames can also put jobs 1 and 10 on slot
+  0.[^fw22] We haven't measured how often.
 - **Read the live-view raw frame with the right row length.** It is 1456 × 1088 with a 1664-byte row. Read with twice
   that row length, it still looks plausible, but each row then holds two sensor rows of different colours.
 
@@ -493,6 +495,8 @@ work, and amber for a correction.
 [^fw15]: Read in the firmware, 2026-11-06.
 [^fw20]: Read in the firmware, 2026-11-30 ([ARM link](../hardware/isc-link.md)). E-M5 III 1.7, OM-5 1.2, OM-5 II 1.1.
 [^fw21]: Read in the firmware, 2026-11-30 ([still develop](../firmware/still-develop.md)). The name High Res Shot is inferred.
+[^fw22]: Read in the firmware, OM-5 II 1.1, 2026-11-30 and 2026-12-23: the callers of jobs 1, 10, 12 and 18, the slot
+    they use and the slot's queue. The focusing delay is inferred.
 [^inf1]: Inferred for the E-M5 III, 2026-11-11, from a camera restart in fishcu/oly_fw_analysis.
 [^inf2]: Reported by another project, 2026-11-18. The 16-frame limit was read in the OM-5 II firmware by this project, 2026-12-11. Not tested on a camera.
 [^inf3]: Seen by atx's fenykl project on an E-PL3, 2026-10-19. Inferred for the E-M5 III. See our fenykl notes.
@@ -505,7 +509,7 @@ work, and amber for a correction.
 [^cam16]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
 [^cam-fp2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-10.
 [^inf-fp]: Inferred from the firmware, 2026-12-10.
-[^cam-fp]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09, camera runs TRS4b and TRS4d,.
+[^cam-fp]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09.
 
 [^omk-cache]: Reported by the OMKit project in its OM-5 II memory notes, 2026-12-16, including the camera reset.
     We haven't reproduced the reset ourselves. Our mod checker rule followed from their report.
@@ -513,6 +517,7 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-23: we wrote that live view puts no job on the engine. Its frame task can also run jobs 1 and 10.[^fw22]
 - 2026-12-10: the live-view detection picture was thought to need Face Priority On. It doesn't, and the earlier
   run was most likely on C-AF with tracking.
 - 2026-11-22: the MENU reset in the first mod loader versions was first put down to the cache. The picture-list edits

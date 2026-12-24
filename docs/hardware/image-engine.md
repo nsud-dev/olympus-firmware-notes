@@ -514,8 +514,9 @@ Read in the E-M5 III's engine worker. Per engine slot s (0 or 1, the low nibble 
 
 - The E-M5 III already has entries for jobs 11-17, so the framework was never cut down for the missing programs.[^fw5]
 - The OM-5 II 1.1 table is the same except job 8 (8 ms) and a new job 18 (30 ms). Job 18 runs one-shot S-AF steps from
-  the focus task on slot 0. Job 0 is AF pixel processing on slot 1. In live view these AF jobs are the only native
-  engine work found.[^fw7]
+  the focus task on slot 0. Job 0 is AF pixel processing on slot 1. No native engine job was found making the live-view
+  picture.[^fw7] Besides the AF jobs, the task that handles live-view frames can run jobs 1 and 10 on both cameras, and
+  the OM-5 II's Live ND preview runs job 12. All three use slot 0.[^fw13]
 - Besides the setter table, each job has four more hook tables in RAM, called around the run and indexed by job.[^fw5]
 
 ## Safe submission
@@ -651,6 +652,9 @@ work, and amber for a correction.
 [^inf5]: Inferred, not tested directly, 2026-11-19.
 [^fw7]: Read in the firmware, E-M5 III and OM-5 II 1.1, 2026-11-30.
 [^fw8]: [code] Read in the OM-5 II 1.1 block0, 2026-12-04. Source
+[^fw13]: Read in the firmware, 2026-12-23, E-M5 III 1.7 and OM-5 II 1.1: the callers of jobs 1, 10 and 12, their slots,
+    and the conditions in TAKE_MOV. The movie-mode skip was followed on the E-M5 III only and is inferred. What job
+    10's input buffer is for comes from its name.
 [^fix3]: Read in the firmware, 2026-11-30 (callers of every job wrapper). The name High Res Shot is inferred from 8 frames, shot kind 20 and pixel-shift strings. Corrects an earlier reading (see [History](#history)).
 [^fix2]: Read in the firmware, 2026-11-30. Corrects an earlier reading (see [History](#history)).
 [^cam4]: Seen on our E-M5 III and read in the firmware, 2026-11-19.
@@ -659,6 +663,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-23: we wrote that AF jobs were the only native engine work in live view. The task that handles live-view and
+  movie frames can run jobs 1 and 10 there.[^fw13]
 - 2026-12-16: we described all 382 passes in the first job 11 test as changes. Two were baseline passes,
   leaving 380 changes.[^cam2]
 - 2026-12-11: the opening said the engine develops raw frames and resizes pictures. Normal photos are developed by

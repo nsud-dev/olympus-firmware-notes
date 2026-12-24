@@ -224,10 +224,12 @@ the source and gate bytes decide whether the tracker reads the subject list, and
   path ran there too (case 8, centre area).[^tcam1]
 - Limiting that hand-over to tracking fixed it. C-AF+TR used the tracker point on our bird (case 6), and plain C-AF our
   DL point (case 7). It felt good, just a little slow.[^tcam1]
-- Following the OM-1 pathway, the case-6 step in C-AF+TR ran about 28 times a second, and our body box set the AF
-  point in 656 of 658 visits through the DL body setter, as on the OM-1.[^tcam2]
-- Taking over the kind-4 setter ran 243 times in 50 s and kept AF on our body box, with no more flips between kinds 10
-  and 4. Tracking still ends while the half-press is held, and the C-AF+TR steps are then not called.[^tcam2]
+- Following the OM-1 pathway, the case-6 step in C-AF+TR ran about 28 times a second, and we called the DL body setter
+  in 656 of 658 visits, as on the OM-1. That counts our own calls. It doesn't show that AF used our box, and in this run
+  it mostly didn't. The log showed the tracker's point on 25 of 26 C-AF+TR lines and our box on one.[^tcam2]
+- In a later build we also took over the setter for the tracker's point (kind 4). It ran 243 times in 50 s and kept AF
+  on our body box (kind 10), with no more flips between the two. Tracking still ends while the half-press is held, and
+  the C-AF+TR steps are then not called.[^tcam2]
 
 ### Re-centring and re-acquiring
 
@@ -370,6 +372,7 @@ https://m.atx.name/dsp.html. Our engine program is built on it.
 
 ## History
 
+- 2026-12-23: a count of our own setter calls was given as how often our box held the AF point.
 - 2026-12-16: separated the display count from live detection and corrected which playback passes gave the same
   best score. Both were at 320 × 320.[^cam1][^cam320]
 - 2026-12-11: this page was split off [Subject detection](subject-detection.md) and [Subject tracking](subject-tracking.md),
