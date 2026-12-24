@@ -522,4 +522,9 @@ work, and amber for a correction.
 [^fix3]: Read in the firmware and the boot area, 2026-11-30. Corrects an earlier reading (see [History](#history)).
 [^inf3]: Inferred, 2026-11-30.
 
+## History
+
+- 2026-11-25: we wrote that CLKDFI equals the memory PLL and that CLKSYS and CLKEMC are a quarter of it. CLKDFIX4
+  equals it, CLKDFI and CLKEMC are a quarter, and CLKSYS has its own sources. Corrected 2026-11-30.
+
 

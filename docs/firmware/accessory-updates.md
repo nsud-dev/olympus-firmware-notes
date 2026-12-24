@@ -72,7 +72,7 @@ The computer uploads the file as a PTP object. This is the same sequence as a bo
 4. `UpdateInitiate` (`0x9123`, `0x612a81ef`) sets property `0xa011` to 1 (unless setting `0xbc8` is `0x11`), saves
    and posts app event `0x6000001`. The update then runs through `0x612a729b`, command 3 of the USB service
    `0x6129e3fb`. It posts kind 4 (`TYPE_FIRMUP_USBUP`) with the "reboot after" flag set. The link from the app event to
-   that command is [inferred].
+   that command is inferred.[^inf1]
 
 Kind 4 runs the container validator `0x60c3aa36` in write mode. The validator sorts blocks by their magic letter.
 `L` and `F` blocks are not checked against the body code `0x1370`. A server lens file is one `OL` block, so it passes
@@ -96,7 +96,7 @@ The update sub-app's handler `CmpCCom_CameraCommonComponent::start_usb_firmup` (
    `FIRMUP_SRV` with the reboot flag. The flash path also sends request 2 to `STB_EXTERNAL` first.
 
 The power-on card updater is different. It knows `F???????.BIN` (kind 9) but has no lens file name. This holds for
-block0's `FIRMUP_CLI` table at `0x60e5f648` and for the boot-area stage 2 search list. [code] So a loose
+block0's `FIRMUP_CLI` table at `0x60e5f648` and for the boot-area stage 2 search list.[^fw1] So a loose
 `L???????.BIN` is only picked up by the update sub-app above. What raises event `0x18e` is not traced.
 
 ### SDK targets
@@ -122,7 +122,7 @@ queue and kind. For a lens or flash it runs two steps.
 
 With the reboot flag set the result picks the ending. Success prints `[firmup]SUCCESS_REBOOT` and calls
 `0x601fc720(4, 2)`. Failure prints `[firmup]ERROR_REBOOT` and calls `0x601fc720(4, 3)`. That routine sets the lamp,
-draws update picture `0xa01` or `0xa02` through `0x612afe00` (most likely OK and NG [inferred]) and calls `0x601fc923`. That sends request
+draws update picture `0xa01` or `0xa02` through `0x612afe00` (most likely OK and NG[^inf1]) and calls `0x601fc923`. That sends request
 5 to `LENS_MAIN`, waits for the power switch (`before_key`) and saves the properties. The update screen pictures are
 built by `firmware_make_image` (blink1, blink2, firmupOK, firmupNG).
 
@@ -137,7 +137,7 @@ The whole exchange is a chain of lens requests. Each step's callback posts the n
 
 - It reads three counters and two record areas from property `0xfa64`, adds one to the attempt counter and saves it
   (`0x6056625a`, `0x605662db`).
-- It sets the watchdog time-out to 0 (`0x6056686f`). We read 0 as "watchdog held off". [inferred]
+- It sets the watchdog time-out to 0 (`0x6056686f`). We read 0 as "watchdog held off".[^inf1]
 - `lensFirmup_startHeaderRequestForConnectedDevices` (`0x60564f13`) stops the lens status polling and takes the
   chunk count from the file header.
 - It chooses the target device. Only the lens attached means device 0 and commands `0x70`-`0x77`. Only the adapter or
@@ -158,7 +158,7 @@ The body first asks the lens for its details, then sends the identity and the ad
 header. Each 128-byte chunk follows, and the body reads every chunk back and compares it before it moves on. A
 finish command ends the transfer. A failed step is tried up to three more times while the lens stays attached. The
 body never compares the file's version or id with the lens. The lens is the only judge, and it can refuse the file.
-[code] for the body, [inferred] for the lens side.
+The body's side is read in the firmware and the lens's side is inferred.[^fw1][^inf1]
 
 
 Commands with class `0xf0` and `0x6x`/`0x7x` are not in the 130-entry command table at `0x601aad5c`, so `lens com`
@@ -166,8 +166,7 @@ cannot send them. The frame modes for these bytes are in [lens communication](..
 
 ### Failure record
 
-The update keeps its history in property `0xfa64`. [code] for the writes. The slot meanings are our reading of the
-writer order.
+The update keeps its history in property `0xfa64`.[^fw1] The slot meanings are our reading of the writer order.[^inf1]
 
 | index | holds |
 |---|---|
@@ -194,7 +193,7 @@ The body reads the flash's details and checks the file against them. The file's 
 the flash, but the version is not compared, so an older version is accepted. It then starts the transfer, sends
 each 128-byte chunk with a checksum, checks the flash's echo and tells the flash to write it. A failed step is tried
 three times, and any failure ends with an abort command so the flash can leave its update mode. At the shoe link's
-20833 bit/s a chunk takes roughly 0.13 s, so a 64 KB flash image would take about two minutes. [inferred]
+20833 bit/s a chunk takes roughly 0.13 s, so a 64 KB flash image would take about two minutes.[^inf1]
 
 
 ## Errors and recovery
@@ -202,11 +201,11 @@ three times, and any failure ends with an abort command so the flash can leave i
 - **Nothing in the body is written.** The lens and flash paths only send data to the accessory. The body flash stays
   as it was.
 - **A combined file stops early.** In a container, a lens or flash error ends the write phase before the stabiliser
-  and body parts. [code]
+  and body parts.[^fw1]
 - **The update screen tells the result.** OK or NG picture, lamp mode 2 or 3, then the camera waits for the power
   switch. With the reboot flag the camera restarts or powers off from there.
 - **A flash gets ABORT.** After a failed flash step the body sends `d5` so the flash can leave its update mode.
-  What the flash does then is up to its own loader. [inferred]
+  What the flash does then is up to its own loader.[^inf1]
 - **A lens keeps a record.** The body stores counters and the last failure in `0xfa64`. What a half-written lens does
   at the next power-on is up to the lens loader and is out of scope.
 - **Unplugging stops it fast.** A lens step that fails with no lens attached is not retried.
@@ -215,7 +214,7 @@ three times, and any failure ends with an abort command so the flash can leave i
 
 - **OM-5 II 1.1.** The plain main program has the lens and flash card names (`L???????BIN`, `F???????BIN`), the
   SDK name pattern and the flash update trace, so it most likely takes the same paths. Only the strings were
-  checked. [code]
+  checked.[^fw2]
 
 
 ## Open questions
@@ -248,8 +247,10 @@ three times, and any failure ends with an abort command so the flash can leave i
 
 ## Sources and dates
 
-- 2026-12-09 [code]. Read in the stock E-M5 III 1.7 main program with objdump and our decompile.
-- 2026-12-09 [code]. OM-5 II 1.1 string check of the plain main program.
+[^fw1]: Read in the firmware, 2026-12-09. Stock E-M5 III 1.7 main program, with objdump and our decompile. The search list
+    was read in a dump of our camera's boot area.
+[^fw2]: Read in the firmware, 2026-12-09. A string check of the OM-5 II 1.1 main program.
+[^inf1]: Inferred, 2026-12-09, from the E-M5 III 1.7 code.
 
 
 ## History

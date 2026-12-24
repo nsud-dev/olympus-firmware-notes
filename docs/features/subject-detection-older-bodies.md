@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-23.*
 
 The E-M5 III ships without subject detection. On our E-M5 III using XF2 test firmware, we can now feed detections
 to autofocus and the tracker. XF2 is the OM-5 II 1.1 software running on the E-M5 III. All camera results here
@@ -217,10 +217,11 @@ the source and gate bytes decide whether the tracker reads the subject list, and
   time the gate byte was 1, because the source was cleared before the start path read it.[^tcam1]
 - Writing the source at the AF mode change worked. In 49 of 60 log lines the gate byte was 0, the source 2 and the
   ready byte 2. The tracker position followed our body box, and the AF point block carried the same x and y.[^tcam1]
-- Focus still did not follow the bird. The target kind stayed 0 on all 40 lines, so the lens used the normal area while
-  the display and the tracker followed the bird.[^tcam1]
+- Focus was still not seen to follow the bird. The focus task's target kind read 0 on all 40 lines, but that byte belongs
+  to the start-of-AF path and stayed 0 in later runs where the AF point did follow. So it doesn't show which area the
+  lens used.[^tcam1]
 - With the DL gate answering 0 while the tracker reads our list, C-AF+TR holds took case 6, and the tracking point drove
-  focus every frame. Tracking felt better, with slow acquisition on fast pans. Plain C-AF regressed, because the list
+  the AF point. Tracking felt better, with slow acquisition on fast pans. Plain C-AF regressed, because the list
   path ran there too (case 8, centre area).[^tcam1]
 - Limiting that hand-over to tracking fixed it. C-AF+TR used the tracker point on our bird (case 6), and plain C-AF our
   DL point (case 7). It felt good, just a little slow.[^tcam1]
@@ -246,7 +247,7 @@ the source and gate bytes decide whether the tracker reads the subject list, and
 - A restart when the tracker stopped never fired. The tracker flags stayed `0x21` and the chase result 2 through a loss.
   The tracking AF point drifted to the top-left corner and lagged a pass behind the tracker when the bird
   returned.[^tcam2] So this tracker keeps searching instead of stopping.[^tinf2]
-- A restart when the tracking AF point leaves our body box 3 passes in a row puts the tracker back on the bird. The
+- A restart when our detection picks a new subject put the tracker back on the bird. The
   native tracker frame stays hidden afterwards, because the restart skips `start_notify`.[^tcam2][^tfw2]
 
 ### S-AF
@@ -372,7 +373,9 @@ https://m.atx.name/dsp.html. Our engine program is built on it.
 
 ## History
 
-- 2026-12-23: a count of our own setter calls was given as how often our box held the AF point.
+- 2026-12-23: three readings of the tracking logs were corrected. A zero target kind was taken to mean the lens used the
+  normal area. A count of our own setter calls was given as how often our box held the AF point. The restart that put the
+  tracker back on the bird was the one for a new subject.
 - 2026-12-16: separated the display count from live detection and corrected which playback passes gave the same
   best score. Both were at 320 × 320.[^cam1][^cam320]
 - 2026-12-11: this page was split off [Subject detection](subject-detection.md) and [Subject tracking](subject-tracking.md),

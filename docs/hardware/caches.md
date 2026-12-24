@@ -278,4 +278,4 @@ work, and amber for a correction.
 [^cam3]: Seen on our E-M5 III. A card log written from an uncached buffer came out empty for another reason, see [gotchas](../reference/gotchas.md).
 
 
-[^pf7c]: [code]/[inferred] 2026-12-07, read for the pre-flash code-write check; private notes (BODIES, `protect`).
+[^pf7c]: Read in the firmware, partly inferred, 2026-12-07, for our own pre-flash check of code writes.

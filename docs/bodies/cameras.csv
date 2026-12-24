@@ -431,10 +431,10 @@ Movie and sound,features/movie.md,TG-4,partly found,
 Movie and sound,features/movie.md,E-M10,code found,
 Movie and sound,features/movie.md,E-M1,code found,
 Movie and sound,features/movie.md,E-M5,not found,
-Screen and drawing,features/pen-f-profiles.md,OM-5,not in,
-Screen and drawing,features/pen-f-profiles.md,OM-5 II,not in,
-Screen and drawing,features/pen-f-profiles.md,E-M1 III,not in,
-Screen and drawing,features/pen-f-profiles.md,E-M1X,not in,
+Screen and drawing,features/pen-f-profiles.md,OM-5,partly found,"Has the hidden settings and the code that loads them, but we found no way to select the profiles. The 12 colour values sit at offset 28732 and the profile number and mono values at 28757 to 28760, instead of 24952 and 24977 to 24980."
+Screen and drawing,features/pen-f-profiles.md,OM-5 II,partly found,"Has the hidden settings and the code that loads them, but we found no way to select the profiles. The offsets are 3788 higher than on the E-M5 III. Property 63210 goes to mode+28740, the profile number to +28765 and the mono properties to +28766 through +28768."
+Screen and drawing,features/pen-f-profiles.md,E-M1 III,partly found,"Has the hidden settings and the code that loads them, but we found no way to select the profiles. It has full wheel renderers, but we found no stock screen that reaches them."
+Screen and drawing,features/pen-f-profiles.md,E-M1X,partly found,"Has the hidden settings and the code that loads them, but we found no way to select the profiles. It has full wheel renderers, about 280 instructions for the colour wheel."
 Screen and drawing,features/pen-f-profiles.md,E-PL7,not in,
 Screen and drawing,features/pen-f-profiles.md,E-P5,not in,
 Screen and drawing,features/pen-f-profiles.md,OM-3,has it,
@@ -987,8 +987,8 @@ Power and heat,firmware/sleep-and-power-off.md,OM-5,same,Uses the same off-facto
 Power and heat,firmware/sleep-and-power-off.md,OM-5 II,same,"Uses the same sleep and power-off structure with request codes shifted by one, so sleep is 4, power-off 3 and Quick Sleep 304. The off-factor setting is 3025 and sleep and abort checks have extra steps."
 Power and heat,firmware/sleep-and-power-off.md,E-M1 III,same,"Uses the same power-off modes and reasons with shifted setting ids. The BT standby time is 1444, the wake delay 3022 and the off factor setting 3023."
 Power and heat,firmware/sleep-and-power-off.md,E-M1X,same,"Uses the same design with shifted ids. The off factor is setting 3023, the wake delay 3022, and the wake-ignore flag sits in another byte. It adds boot reason 11 and has extra wake input checks."
-Power and heat,firmware/sleep-and-power-off.md,E-PL7,mostly,"Has no standby loop, so no `pwr standby enter`, no Wi-Fi wait and no fast-memory final step. Sleep time is setting 32 times 10000 with no Quick Sleep, and MODE_POWEROFF is setting 1013."
-Power and heat,firmware/sleep-and-power-off.md,E-P5,same,"Has no Quick Sleep, no setting 667 case and no BLE alarm wake kind. Sleep time is setting 32 times 10000, MODE_POWEROFF is setting 1030, and its power-off function has no Wi-Fi wait."
+Power and heat,firmware/sleep-and-power-off.md,E-PL7,mostly,"Has no standby loop, so no `pwr standby enter`, no wait for Bluetooth at power-off and no fast-memory final step. Sleep time is setting 32 times 10000 with no Quick Sleep, and MODE_POWEROFF is setting 1013."
+Power and heat,firmware/sleep-and-power-off.md,E-P5,same,"Has no Quick Sleep, no setting 667 case and no BLE alarm wake kind. Sleep time is setting 32 times 10000, MODE_POWEROFF is setting 1030, and its power-off function has no wait for Bluetooth."
 Power and heat,firmware/sleep-and-power-off.md,OM-3,same,
 Power and heat,firmware/sleep-and-power-off.md,OM-1 II,same,
 Power and heat,firmware/sleep-and-power-off.md,OM-1,same,

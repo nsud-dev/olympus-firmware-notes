@@ -2,12 +2,12 @@
 
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-23.*
 
 The PEN E-P7 can sweep a panorama. You pan the camera, it takes frames as it moves and it stitches one wide JPEG in the
-camera. Our bodies only have the older guided Panorama scene, which saves up to ten separate frames for a computer to
-join. The E-M5 III and OM-5 II still carry the image-engine half of the E-P7's sweep panorama, and a mod loaded from
-the memory card (a card mod) could join the guided frames into one panorama inside the camera.
+camera. The E-M5 III and OM-5 II only have the older guided Panorama scene, which saves up to ten separate frames for a
+computer to join. Both still accept the E-P7's sweep requests, and between them they have every image-engine program it
+uses. A mod loaded from the memory card (a card mod) could join the guided frames into one panorama inside the camera.
 
 Everything here was read from the firmware files or tested on a PC. Nothing has run on a camera yet.
 
@@ -21,9 +21,11 @@ Everything here was read from the firmware files or tested on a PC. Nothing has 
 - The E-M5 III 1.7 and OM-5 II 1.1 keep only the names of the sweep functions, in a table of
   function names used for debug messages. The sweep code, the
   motion-detect part, the shooting handlers and the screens are gone.[^fw1]
-- The image pipeline in both our bodies still accepts the three panorama jobs from the E-P7 and runs them with the same
-  code, so the image engine needs no new program.[^fw1][^inf1]
-- Moving the E-P7 code across would be a big job, about 12,000 instructions of sweep code plus screens, and that is OM System's
+- The software that drives the [image pipe](../firmware/still-develop.md#two-engines) (fixed hardware, separate from the
+  programmable image engine) still accepts the three panorama requests on the E-M5 III and the OM-5 II, with the same
+  code. Each image-engine program the E-P7 has is also in at least one of the two. So the sweep needs no new engine
+  program.[^fw1][^inf1]
+- Moving the E-P7 code across would be a big job, about 13,000 instructions of sweep code and shooting handlers plus the screens, and that is OM System's
   code, not something we can share.[^inf1]
 - Our own stitcher is a better first route than moving the E-P7 code. The native guided Panorama already takes the
   frames, and a card mod could join them in the camera.[^inf1]
@@ -35,7 +37,7 @@ Everything here was read from the firmware files or tested on a PC. Nothing has 
 | sweep motion detect `mdet_sp` (~2,000) | yes | no | no |
 | image-pipeline request builders (~900) | yes | no | no |
 | image-pipeline handling of codes `0xf016`-`0xf018` | yes | yes, same code | yes, same code |
-| image-engine programs | all present | all present | all present |
+| image-engine programs | all present | each one is in at least one of these two bodies | (same) |
 | sweep buffers (`0x5700`, `0x5900`) | named | not named | named |
 | sweep shooting handlers and screens (~18,000) | yes | no | no |
 
@@ -65,7 +67,7 @@ The firmware splits the job into layers.[^fw1]
 So the feature is a mix. The CPU runs the control, the bookkeeping and the motion checks. The image engine and its
 fixed-function stages do the pixel work.[^fw1][^inf2]
 
-## What our bodies keep
+## What the E-M5 III and OM-5 II keep
 
 The E-M5 III 1.7 and OM-5 II 1.1 have no sweep code. Their trace name tables keep 41 of the E-P7's 98 `iseq_swpa` names, and
 the `iseq` debug command still lists "2 - swing panorama".[^fw1]
@@ -75,12 +77,14 @@ bodies, and the helper it calls for them has the same body after masking address
 also exists in the E-M5 III or OM-5 II. So the back end is dormant, not missing.[^fw1][^inf1]
 
 The OM-5 II's buffer-name table also lists the two sweep buffers, `SWINGPANORAMA_COMB_YC422` (`0x5700`) and
-`SWINGPANORAMA_EMS_Y` (`0x5900`). The E-M5 III's does not. Whether its pool table gives them memory is not
+`SWINGPANORAMA_EMS_Y` (`0x5900`). The E-M5 III's does not. Whether the OM-5 II's pool table gives them memory is not
 checked.[^fw1]
 
-The OM-3 1.1 is in the same state. Its trace table has 63 `iseq_swpa` names, its buffer table names both sweep buffers and an unreferenced spherical-convert debug string survives. It has no sweep module, no `mdet_sp` and no request builders. Its image pipeline tests `0xf016`, `0xf017` and `0xf018` like ours.[^fw3]
+The OM-3 1.1 is in the same state. Its trace table has 63 `iseq_swpa` names, its buffer table names both sweep buffers
+and an unreferenced spherical-convert debug string survives. It has no sweep module, no `mdet_sp` and no request
+builders. Its image pipeline tests `0xf016`, `0xf017` and `0xf018` like the E-M5 III's and OM-5 II's.[^fw3]
 
-Both bodies keep the guided SCN Panorama. It holds focus and exposure, shows guides and takes up to ten frames. The
+The E-M5 III and OM-5 II keep the guided SCN Panorama. It holds focus and exposure, shows guides and takes up to ten frames. The
 frames are joined on a computer.[^man2][^fw2]
 
 ## Other cameras
@@ -99,50 +103,66 @@ Only the E-M10 Mark IV and the E-P7 stitch in the camera. Both pan-and-sweep and
 
 | route | what it is | size | publishable | camera steps | effort |
 |---|---|---|---|---|---|
-| A. Port the E-P7 sweep | relocate `iseq_swpa`, `mdet_sp`, the request builders and the shooting handlers into another body, reuse the guided screens | ~12,000 instructions plus graft into the Panorama sequence part | no (OM System code) | 6-10 | 3-5 weeks |
+| A. Port the E-P7 sweep | relocate `iseq_swpa`, `mdet_sp`, the request builders and the shooting handlers into another body, reuse the guided screens | ~13,000 instructions plus graft into the Panorama sequence part | no (OM System code) | 6-10 | 3-5 weeks |
 | B. Own stitcher for guided frames | card mod that joins the native guided Panorama frames into one JPEG after the shot | own C, named calls only | yes | 3-5 | 2-3 weeks |
 | C. Own sweep mode | own capture loop during a pan, own alignment from the gyro and motion engines, stock pipeline requests for warp and blend | own C, named calls only | yes | 6-10 | 4-6 weeks |
 
 *Routes to an in-camera panorama, with a rough effort estimate for each.[^inf1]*
 
 Route B is the recommended start. The native guided Panorama already solves capture, exposure lock and overlap. The
-stitch can be prototyped on a PC from real frames before any camera build. The compute can then go to the ARM side,
-the MN103 CPU or the dormant pipeline requests, whichever is fastest. Route C can follow if the sweep feel matters.
+stitch can be prototyped on a PC from real frames before any camera build. The compute can then go to the camera's
+main processor, with the image engine taking [some of the steps](#which-processor-would-do-it). Route C can follow if the sweep feel matters.
 Route A gives the exact E-P7 behaviour, but it means copying OM System's code.[^inf1]
 
 ## Prototype
 
-A PC prototype of the route B stitcher exists. It warps each frame onto a cylinder and finds the shift between
+We have a PC prototype of a stitcher for guided frames ([route B](#routes)). It has not run on a camera, or been
+tried on a guided set yet. It warps each frame onto a cylinder and finds the shift between
 neighbours by searching every allowed overlap, coarse to fine. Each candidate is scored by normalised
 cross-correlation of local-contrast images. It then spreads the vertical drift, matches the frame gains and feathers
 the seams. On five synthetic sets of 3 to 6 frames, with 15 to 40 % overlap and 24 to 50 mm focal lengths, every
 shift came within 0.4 pixels of the truth.[^pc1]
 
-The first real set joined correctly. It was four handheld E-M5 III frames of a dim living room at 17 mm, taken
-without the guided mode. The far scene lines up, and near objects show soft ghosting from parallax.[^pc2] Phase
-correlation, the first method, failed on these frames by 1,000 to 2,500 pixels per pair. Dark, low-texture,
-handheld frames gave it false peaks.[^pc2] A wide feather doubled near objects such as the armchair, which moved
-by parallax between handheld frames. A seam cut along the path where neighbouring frames agree best removed the
-doubling.[^pc2] In practice the guided Panorama helper is awkward to use, so a stitcher that takes free-hand frames, not only guided
-ones, may be more useful.[^inf1] Lens
-distortion and roll are not handled yet.[^pc2]
+We tried four handheld shots of a dim living room, taken at 17 mm on the E-M5 III. Our first method, phase
+correlation, picked the wrong peaks in these dark, low-detail frames. It missed by 1,000 to 2,500 pixels per
+pair. Searching the overlaps lined up the far side of the room, but blending across a wide strip gave the
+armchair two outlines. As the camera moved, the chair shifted against the background. One shift couldn’t line
+up both distances. Choosing a seam where the frames agreed best removed the double outline, though a small
+step in brightness remained on the TV stand.[^pc2]
 
-The whole stitch also runs as plain C with integer per-pixel maths, in strips of 64 output rows. It matches the
-prototype, puts every synthetic shift within 0.1 pixels of the truth, and needs about 3 MB of decoded rows per frame
-in flight.[^pc2] Untuned, it counts about 25 G instructions for that set. At the measured CPU0 speed of about
-200 MHz that is about 2 minutes on the camera at full size and about 40 s at half size. The C kit's 32 MB playback
-slot holds the working set of about 25 MB, if decoding streams rows and the output is encoded in strips.[^inf1] The
-recommended camera home is a card mod on MN103 CPU0, working in row strips. The toolchain and loader already
+We shot the sequence without the Panorama guides.[^pc2] It would be useful to let the photographer pick a
+sequence in playback, even if they took it in an ordinary shooting mode.[^inf1] The prototype doesn’t correct for lens distortion or roll.[^pc2]
+
+### Memory and time
+
+We rewrote the stitcher in C as a step towards the camera. It uses integer maths per pixel and came within 0.1
+pixels of the known shifts on the synthetic sets.[^pc1] On the living-room set it stayed within 2.1 pixels of the
+first version.[^pc2] It loads whole RGB frames and works through the output 64 rows at a time. On the
+living-room set the widest stretch of input needed for one strip was 277 rows.[^pc2]
+
+That’s about 3 MB per frame in YCbCr 4:2:2. If we could decode just the rows we need and encode each strip as
+we finish it, the four frames would need about 25 MB of working memory, including about 2.4 MB per frame for the small
+alignment images. That would fit the 32 MB slot our [C kit](c-kit.md) borrows in playback.[^inf1]
+
+We counted about 25 billion instructions on the PC for the full-size set. The code was untuned and warped the picture
+in one pass.[^pc2]
+If the MN103 needs a similar count, at roughly 200 MHz we’d expect about two minutes on CPU0 at full size or
+40 seconds at half size.[^inf1]
+
+### Which processor would do it
+
+The recommended camera home is a card mod on the camera's main processor (MN103 CPU0), working in row strips. The toolchain and loader already
 work there, and the hardware JPEG codec is reachable through playback decode and the record-side encode builder. The
-ARM side sees only 36 MB and has no card or JPEG hardware of its own. The dormant pipeline requests could speed up the
-warp later.[^inf1] On the image engine the stitch splits in two.[^inf1] The correlation search,
+ARM side sees only 36 MB and has no card or JPEG hardware of its own. On the image engine the stitch splits in two.[^inf1] The correlation search,
 the seam costs, the gains and the blend are streaming multiply-accumulate and difference work. Our engine programs already
 do that kind of work for the tracker, at 128 lanes per word and about 4 bytes per nanosecond of memory traffic.
-Reading four 16 MP frames and writing the 53 MP result is about 60 ms of transfer, so the engine would finish those parts
+Reading four 20 MP frames and writing the 53 MP result is about 70 ms of transfer, so the engine would finish those parts
 in well under a second.[^inf1] The cylinder warp is the hard part. Done directly, each lane needs a different source row and column, and no
 per-lane gather is known in the engine's instruction set.[^inf1]
 
-The camera's own panorama jobs do not fit wide frames. The E-P7 builders fill a 712-byte request with a 64-byte source
+### Why the camera's own warp doesn't fit
+
+The camera's own panorama requests do not fit wide frames. The E-P7 builders fill a 712-byte request with a 64-byte source
 image descriptor at +20, a destination descriptor at +340 (format `0x304` or `0x302`) and, at +620, a pointer to a
 block of floats.[^fw5] The pipeline's helper for `0xf016`-`0xf018` turns three of those floats into r³, r⁵ and r⁷
 coefficients scaled by the picture size.[^fw5] So the hardware warp is radial, a "spherical" projection. That suits the
@@ -150,20 +170,28 @@ E-P7's narrow sweep strips. For frames like these, with 20-40 % overlap at 17 mm
 leaves up to 131 px of misalignment at the frame edges, against none for the cylinder.[^pc3] The blend requests
 (`0xf017`/`0xf018`, with horizontal and vertical alpha ramps) may still be usable.[^inf1]
 
-The cylinder warp splits into two passes, which helps both the engine and the CPU.[^pc3] First each source column is
+### Splitting the warp in two
+
+The cylinder warp splits into two passes. The engine could run the second one.[^pc3] First each source column is
 scaled vertically about the centre by cos θ of that column. Then every row gets the same horizontal remap, from x to
 f·θ. The second pass is the same for every row, so lanes need no gather if each lane holds a row. The first pass still
-needs per-lane addresses on the engine. Counted on the same set, the two-pass warp takes about a quarter of the CPU work. The
+needs per-lane addresses on the engine. Counted on the same set at half size, the two-pass warp takes about a quarter of the CPU work. The
 overlap search, the small images, the seams and the blend take the rest, and all of those suit the engine.[^pc4] At full
-size the whole stitch is about 24 G instructions, about 2 minutes on CPU0. With those steps on the engine the CPU keeps
-about 10 G for the warp, about 50 s as written and perhaps half that with tighter YCbCr loops.[^inf1] The open question before a build is the JPEG route: the camera's codec in strips, or a streaming software codec in
-the mod.[^inf1] The full output of four 16 MP frames
+size the whole stitch is about 24 billion instructions, about 2 minutes on CPU0. The warp grows about four
+times, to about 10 billion of them. That is around two fifths, up from a quarter, because the overlap search stays the
+same size. With the other steps on the engine the CPU keeps
+only the warp, about 50 s as written and perhaps half that with tighter YCbCr loops.[^inf1]
+
+### Reading and writing the JPEGs
+
+The open question before a build is the JPEG route: the camera's codec in strips, or a streaming software codec in
+the mod.[^inf1] The full output of the four 20 MP frames
 is 53 MP, about 105 MB as YCbCr 4:2:2. That does not fit the 5 MB mod RAM window.[^inf1]
 
 ## Blockers
 
-- **Request layout.** The panorama requests are 712-byte structures. The outer layout is read (descriptors at +20
-  and +340, float block pointer at +620), the 64-byte descriptor fields and the float block are not.[^fw5]
+- **Request layout.** The panorama requests are 712-byte structures. We have read the outer layout (descriptors at +20
+  and +340, float block pointer at +620). We have not decoded the 64-byte descriptors or the float block.[^fw5]
 - **Which stage warps.** The panorama requests warp radially (r³, r⁵, r⁷ coefficients), which fits narrow sweep
   strips but not wide frames.[^fw5]
 - **Memory.** The sweep needs two large buffers. The OM-5 II only names them, and the E-M5 III has no ids for them.[^fw1]
@@ -171,8 +199,8 @@ is 53 MP, about 105 MB as YCbCr 4:2:2. That does not fit the 5 MB mod RAM window
   runs.[^inf2]
 - **Shooting handlers.** The E-P7 adds sweep handlers to the Panorama sequence part. The OM-5 II's part has 59 overridden
   handlers for the guided mode only. Grafting C++ handlers is the riskiest part of route A.[^fw1][^fw2]
-- **Route B memory.** The stitch needs a borrowed image pool, since the output is far larger than the mod RAM
-  window.[^inf1]
+- **Route B memory.** The full panorama would take about 105 MB in YCbCr 4:2:2, too much for either the 5 MB
+  mod window or the borrowed 32 MB slot. Can the JPEG encoder take strips at the full panorama width?[^inf1]
 - **Publishing.** A port of OM System code can't be shared.[^pol2]
 
 ## Address reference
@@ -209,6 +237,8 @@ is 53 MP, about 105 MB as YCbCr 4:2:2. That does not fit the 5 MB mod RAM window
 [^pol2]: Project rule: these notes share findings and our own code, not OM System code.
 
 ## History
+
+- 2026-12-19: The PC stitcher loads full frames. The smaller working memory estimate assumes a streaming decoder and encoder on the camera.
 
 - 2026-12-09: the hardware panorama warp was first taken to be cylindrical. Its helper builds radial coefficients, so it
   is a radial "spherical" warp.

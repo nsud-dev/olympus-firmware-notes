@@ -102,8 +102,8 @@ matching update file or if mounting, finding or loading the file fails.
 For an ordinary firmware container, stage 2 checks component type, model and decoded checksum before writing. It also
 recognises other card file kinds. For the ordinary five-block file, its writer puts the stabiliser component first, then
 block 4, resources, graphics and the main program. An update that includes a boot-area component puts that component
-before the others. Stage 2 reads back after a write without comparing the data, and its lamp result reflects the status
-of the last write.
+before the others. Stage 2 reads back after a write without comparing the data, and once writing starts its lamp result
+reflects the status of the last write. A file that fails its checks also gives the failure blink.
 
 The AF lamp is steady while the updater works. A slow blink reports success and a fast blink reports failure. Neither
 blink tells you which blocks were written correctly.
@@ -164,8 +164,9 @@ the camera frozen if the watchdog task is still running and keeps resetting the 
 
 For a crash in the main program, including one during start-up, the boot-area updater can still read a stock file
 from the card if stage 1 enters update mode and stage 2 can read the file. Damage to the boot-area loader itself
-removes that route. A power cut while writing block 0 can leave the main program incomplete. The boot-area updater
-is independent of block 0, but that specific interruption has yet to be tested on the camera.
+removes that route. We have no record of the stock file rescuing a camera that would not start. A power cut while
+writing block 0 can leave the main program incomplete. The boot-area updater is independent of block 0, but that specific
+interruption has yet to be tested on the camera.
 
 <details><summary>Where in the firmware</summary>
 

@@ -29,7 +29,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Autofocus and detection](cameras.md#autofocus-and-detection) | 4 of 6 | [Subject detection](../features/subject-detection.md) | [Face and subject AF options](../features/af-detect.md) |
 | [Live ND, Live GND and High Res](cameras.md#live-nd-live-gnd-and-high-res) | 2 of 3 |  | [Live GND](../features/live-gnd.md) |
 | [Movie and sound](cameras.md#movie-and-sound) | 4 of 4 |  |  |
-| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 |  | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |
+| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |  |
 | [Playback and printing](cameras.md#playback-and-printing) | 2 of 2 |  |  |
 | [Stabiliser and lenses](cameras.md#stabiliser-and-lenses) | 4 of 4 |  |  |
 | [Connections and shells](cameras.md#connections-and-shells) | 6 of 6 |  |  |
@@ -53,7 +53,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Autofocus and detection](cameras.md#autofocus-and-detection) | 4 of 6 | [Subject detection](../features/subject-detection.md) | [Face and subject AF options](../features/af-detect.md) |
 | [Live ND, Live GND and High Res](cameras.md#live-nd-live-gnd-and-high-res) | 2 of 3 |  | [Live GND](../features/live-gnd.md) |
 | [Movie and sound](cameras.md#movie-and-sound) | 4 of 4 |  |  |
-| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 |  | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |
+| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |  |
 | [Playback and printing](cameras.md#playback-and-printing) | 2 of 2 |  |  |
 | [Stabiliser and lenses](cameras.md#stabiliser-and-lenses) | 4 of 4 |  |  |
 | [Connections and shells](cameras.md#connections-and-shells) | 6 of 6 |  |  |
@@ -79,7 +79,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Autofocus and detection](cameras.md#autofocus-and-detection) | 4 of 6 | [Subject detection](../features/subject-detection.md) | [Face and subject AF options](../features/af-detect.md) |
 | [Live ND, Live GND and High Res](cameras.md#live-nd-live-gnd-and-high-res) | 2 of 3 |  | [Live GND](../features/live-gnd.md) |
 | [Movie and sound](cameras.md#movie-and-sound) | 3 of 4 |  | [USB webcam](../features/webcam.md) |
-| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 |  | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |
+| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |  |
 | [Playback and printing](cameras.md#playback-and-printing) | 2 of 2 |  |  |
 | [Stabiliser and lenses](cameras.md#stabiliser-and-lenses) | 4 of 4 |  |  |
 | [Connections and shells](cameras.md#connections-and-shells) | 5 of 6 | [Geotagging and the hot shoe](../features/geotagging-and-hotshoe.md) |  |
@@ -103,7 +103,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Autofocus and detection](cameras.md#autofocus-and-detection) | 1 of 4 | [Autofocus and tracking AF](../features/autofocus.md), [Subject tracking](../features/subject-tracking.md) | [Star autofocus](../features/starry-sky-af.md) |
 | [Live ND, Live GND and High Res](cameras.md#live-nd-live-gnd-and-high-res) | 2 of 3 |  | [Live GND](../features/live-gnd.md) |
 | [Movie and sound](cameras.md#movie-and-sound) | 3 of 4 |  | [USB webcam](../features/webcam.md) |
-| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 |  | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |
+| [Screen and drawing](cameras.md#screen-and-drawing) | 10 of 11 | [Color and Monochrome Profiles](../features/pen-f-profiles.md) |  |
 | [Playback and printing](cameras.md#playback-and-printing) | 2 of 2 |  |  |
 | [Stabiliser and lenses](cameras.md#stabiliser-and-lenses) | 3 of 3 |  |  |
 | [Connections and shells](cameras.md#connections-and-shells) | 5 of 6 | [Geotagging and the hot shoe](../features/geotagging-and-hotshoe.md) |  |

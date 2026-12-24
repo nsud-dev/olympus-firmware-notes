@@ -228,7 +228,8 @@ The pool itself knew the address of each slot in both blocks.
 
 The preview used smaller frames. Up to 240 of them fitted in the space borrowed from up to 14 still-photo slots. That
 left too little room for a 16-frame shot. Normally the preview returned its slots before the photo and started again
-afterwards. The exception was the noise-reduction dark pass in section 9, which needed slots the preview still held.
+afterwards. The exception was the noise-reduction dark pass in section 9, which most likely needed slots the preview
+still held.
 
 <details><summary>Where in the firmware</summary>
 

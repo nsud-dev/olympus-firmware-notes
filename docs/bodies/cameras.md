@@ -5,7 +5,7 @@
 
 *Last reviewed 2026-12-13.*
 
-*Other camera pages: every page for one camera in [Pages by camera](by-camera.md), which features each body has in [Camera comparison](comparison.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md) and our two bodies side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
+*Other camera pages: every page for one camera in [Pages by camera](by-camera.md), which features each body has in [Camera comparison](comparison.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware the E-M5 III, OM-5 and OM-5 II share in [E-M5 III family hardware](om5-family-hardware.md) and the E-M5 III and OM-5 II side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 
 These notes were written on the E-M5 III. This page shows how far they hold on 24 other cameras in the same firmware family.[^fw1] For the OM-5 and OM-5 II the code is the same as the E-M5 III's in most places, and the tables say where it differs.[^fw2] For the other cameras the results are desk checks. We read each camera's firmware but did not run it.
 
@@ -40,7 +40,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 - **older form:** the feature is there in an older or smaller form.
 - **has it:** the feature's own names are in that camera's firmware. The details were not checked by hand.
 - **code found:** the tool found that camera's version of the code, but did not confirm the details.
-- **partly found:** the tool found some of the code.
+- **partly found:** we found only some of what the page describes. For a feature, that doesn't mean the camera lets you use it.
 - **not in:** the feature is not in that camera's firmware.
 - **not found:** the tool found no matching code. It may be there in another form.
 - **not checked:** nothing on the page could be compared for that camera.
@@ -171,7 +171,7 @@ Six cameras were read by hand: OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and E-P5. T
 | [Using the vector GPU](../guides/vector-gpu.md) | same | same | same | same | code found | same | same | code found | same | not checked |
 | [Screen pictures and colour tables](../firmware/screen-pictures-and-colour.md) | same | same | same | same | code found | same | same | code found | same | mostly |
 | [Histogram](../features/histogram.md) | same | same | same | same | has it | has it | same | has it | same | same |
-| [Color and Monochrome Profiles](../features/pen-f-profiles.md) | not in | not in | not in | not in | partly found | has it | not in | has it | not in | not in |
+| [Color and Monochrome Profiles](../features/pen-f-profiles.md) | partly found | partly found | partly found | partly found | partly found | has it | not in | has it | not in | not in |
 
 *Screen and drawing: ten representative cameras. The others are in cameras.csv.*
 

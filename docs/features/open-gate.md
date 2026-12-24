@@ -97,7 +97,8 @@ The geometry table has 24-byte entries, indexed by mode, with a getter. No entry
 *Pipeline geometry per movie mode. Read in the firmware.*
 
 The movie scaler is the fixed pipeline set from these tables, and it already uses non-integer ratios. Image-engine job
-10 is not in the movie path, because its caller is the still task.[^fw1][^inf1]
+10 doesn't scale the movie picture. It gets a separate buffer that the firmware names for white balance, and in
+movie mode the code normally skips it.[^fw2][^inf3]
 
 ## Encoder and playback
 
@@ -211,5 +212,9 @@ work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-21.
 [^inf1]: Inferred, not traced or tested, 2026-11-21.
+[^fw2]: Read in the firmware, 2026-12-23, E-M5 III 1.7: every caller of job 10, its buffers and the test that
+    skips it. The buffer's purpose comes from its name. We haven't seen its contents.
+[^inf3]: Inferred, 2026-12-23, E-M5 III 1.7. We followed the skip value through the code from the exposure record to the
+    frame. One combination of settings may still let the job run, and we haven't tested it on a camera.
 [^inf2]: Inferred from the sensor records and proposed recording sizes of 2026-11-21. Arithmetic checked 2026-12-16. These are pixel counts, not measured rates.
 

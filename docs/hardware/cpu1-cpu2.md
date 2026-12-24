@@ -77,7 +77,7 @@ image engine only through CPU1. The table below says who starts each transfer.*
 | sending core | the other two cores | message (content open) | outgoing message slots + doorbell bit 2 | the sender | not traced[^fw1] |
 | calling core's kernel | target core | kick, a reschedule request | write 1 to the target's `0x99x00410`, interrupt line 170 | the kernel, after ready-queue updates[^inf3] | per reschedule[^fw1] |
 | CPU0 | CPU1 DSP0, DSP1 | image-engine job | call ring (`ipjob_route`) | CPU0, on job submit | per job[^fw1] |
-| CPU1 DSP0, DSP1 | image engine | every job, including live view, stills, Live ND and HHHR | see [Image engine](image-engine.md) | DSP0 or DSP1 | per job[^fw1] |
+| CPU1 DSP0, DSP1 | image engine | every image-engine job, such as autofocus, focus stacking and Live ND | see [Image engine](image-engine.md) | DSP0 or DSP1 | per job[^fw1] |
 | CPU1 | ARM helper | Wi-Fi, Bluetooth, OI.Share and PTP-IP traffic | ISC | not stated | not stated[^fw1] |
 
 *Transfers between CPU1, CPU2 and their neighbours. The mechanisms are in [How they talk to CPU0](#how-they-talk-to-cpu0).*
@@ -465,8 +465,8 @@ core from a variable, its target is inferred.[^inf1]
 Much of the camera depends on CPU1 and CPU2, even where the work starts on CPU0. This section lists who relies on them,
 and the patching rules that follow.
 
-- **Every image-engine job** runs through CPU1's DSP0 and DSP1 workers. That covers live view, stills, Live ND jobs 11
-  and 12, HHHR jobs and, on the OM-5 II, job 13.[^fw1] Live ND's per-frame job counts had to separate CPU1
+- **Every image-engine job** runs through CPU1's DSP0 and DSP1 workers. That covers autofocus, focus stacking, Live ND
+  jobs 11 and 12, HHHR jobs and, on the OM-5 II, job 13.[^fw1] Live ND's per-frame job counts had to separate CPU1
   jobs.[^cam1] A later probe's job time includes the CPU1 hand-off.[^cam3]
 - **Wi-Fi, Bluetooth, OI.Share and PTP-IP.** The MN103 side lives on CPU1 and reaches the ARM over ISC. The ARM power
   lease task `SYS_CA9_PWR_MNG` (`0x101c`) is a CPU1 task.[^fix5]

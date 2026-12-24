@@ -314,7 +314,8 @@ reload.
 - **Quick power off and on keeps mods loaded,** because that is not a real boot. If the switch is back on before the
   power-off finishes, the camera cancels it. A full power-off reloads them.
 - **A short sleep keeps mods, a long one reloads them.** Sleep keeps memory for 5 minutes and then becomes a real
-  power-off. A camera check of the reload is pending ([sleep and power-off](../firmware/sleep-and-power-off.md)).
+  power-off. On our camera the heat log mod kept its log through a 1-minute sleep and started a new one after a 6-minute
+  sleep ([sleep and power-off](../firmware/sleep-and-power-off.md#camera-checks)).[^cam4]
 - **A mod that patches below a safe range is marked.** Those rows are listed last with a "!" so it is clear they reach
   deeper into the firmware than the rest.
 
@@ -364,6 +365,7 @@ work, and amber for a correction.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24 to 2026-12-06.
 [^emu3]: Screens from om-emu, 2026-12-06, with the loader on our test firmware.
 [^cam3]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06 ([C mod kit](c-kit.md)).
+[^cam4]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06, from the heat log files.
 
 ## History
 

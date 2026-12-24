@@ -6,7 +6,8 @@
 
 - This project studies how the Olympus OM-D E-M5 Mark III (E-M5 III) and other cameras' firmware works, for right to repair and to keep an older camera useful.
 - The E-M5 III shares its chip and sensor with newer bodies such as the OM-5, so their features could, in principle, run on it too.
-- Several changes already work on the camera, among them focus stacking with any lens, a card mod loader and colour and mono profiles.
+- Several changes already work on the camera, among them focus stacking with a lens the camera refused, a card mod
+  loader and colour and mono profiles.
 
 It started with one patch, and grew into a close study of the whole firmware. "On the camera" means tested on a real
 E-M5 III, and "in the firmware" means read in the firmware's code.
@@ -72,31 +73,35 @@ the reference.
 
 For a one-line answer to the common questions, see [Can we...?](can-we.md).
 
+Test firmware here is a modified build of the E-M5 III's 1.7 software, unless a row says
+[XF2](guides/before-you-start.md#test-firmware). XF2 is the OM-5 II 1.1 software running on the E-M5 III. We don't
+share test builds.
+
 | feature | result so far | page |
 |---|---|---|
-| Saved mod settings and native menu rows | new rows and a page that behave like the camera's own (for example a Live ND Shooting row after High Res Shot), with values kept by the camera's own settings save across power-off. Works on the camera | [saved settings and menu rows](features/saved-settings-and-menu-rows.md) |
-| Card mod loader | loads small mods from the SD card at start-up, with an Off/On row per mod in a new Custom Menu letter "K. Mods". Nothing else is flashed for each mod, and mods can be written in C. Works on the camera | [card mods](features/card-mods.md), [C mod kit](features/c-kit.md), [patching techniques](firmware/patching-techniques.md) |
+| Saved mod settings and native menu rows | new rows and a page that behave like the camera's own (for example a Live ND Shooting row after High Res Shot), with values kept by the camera's own settings save across power-off. Works on the camera in test firmware | [saved settings and menu rows](features/saved-settings-and-menu-rows.md) |
+| Card mod loader | loads small mods from the SD card at start-up, with an Off/On row per mod in a new Custom Menu letter "K. Mods". The loader is flashed once. After that each mod is a file on the card, and mods can be written in C. Works on the camera | [card mods](features/card-mods.md), [C mod kit](features/c-kit.md), [patching techniques](firmware/patching-techniques.md) |
 | Mods list | a red night view works, and zebras work in test firmware. A lightning trap that fires Pro Capture works in the emulator | [mods list](features/mods-catalogue.md) |
-| Doom | plays on the camera in test firmware, at about 16 to 20 frames a second | [Doom](features/doom.md) |
-| Focus stacking with any lens | works on the camera. The 3 to 8 shot range and any-lens support also run on the camera as card mods from our loader | [focus stacking](features/focus-stacking.md) |
-| Live ND | Research closed. A full one-press Live ND shot worked on the camera in test firmware (ND2 to ND16, frames at the set shutter speed, merged by the OM-5's own image-engine program), and the live view previewed the blur. The noise-reduction dark-frame pass works at low ISO, Live ND has rows in the camera's own shooting menu, and the restart at every power-on is solved | [Live ND](features/live-nd.md), [port layers](firmware/live-nd-port-layers.md) |
+| Doom | plays on the camera using XF2 test firmware, at about 16 to 20 frames a second | [Doom](features/doom.md) |
+| Focus stacking with any lens | We stacked with a lens the stock camera refused. The change skips the list of approved lenses, but a lens-type check remains. A second one accepts 3 to 8 shots, and we tried 5 on the camera. Both run as card mods from our loader | [focus stacking](features/focus-stacking.md) |
+| Live ND | Research closed. A full one-press Live ND shot worked on the camera in test firmware (ND2 to ND16, frames at the set shutter speed, merged by the OM-5's own image-engine program), and the live view previewed the blur. With Noise Reduction on, photos saved at ISO 200, though we couldn't see its effect, and the camera reset at ISO 3200. Our fix was never run. The Live ND rows in the shooting menu saved their values, but we never tried the build that lets them control the shot. A later build with several changes stopped restarting at every power-on | [Live ND](features/live-nd.md), [port layers](firmware/live-nd-port-layers.md) |
 | Handheld High Res (HHHR) | Our E-M5 III took and combined a handheld shot using XF2 test firmware. In the separate OM-5 1.2 port we loaded the four image-engine programs, checked memory during a tripod shot and powered the ARM between shots. We stopped before running those programs on real frames | [HHHR](features/hhhr.md) |
-| USB webcam | The stock E-M5 III has no webcam mode. Our OM-5 port streamed a fixed 160 × 120 JPEG. Connecting USB stopped shooting, so live view failed and we parked the port. USB webcam mode worked separately on our E-M5 III using XF2 test firmware | [OM-5 port](features/webcam.md), [XF2 result](bodies/em5iii-and-om5ii.md#what-works) |
-| Stock Wi-Fi debug shell | a settings file on the card turns on a debug network and shell, with no flashing. It works on our camera and is how we watch test runs live from a laptop | [Wi-Fi debug shell](features/wifi-debug-shell.md) |
+| USB webcam | The stock E-M5 III has no webcam mode. The OM-5 II's worked on our E-M5 III using XF2 test firmware. Our separate port to the 1.7 software streamed a fixed 160 × 120 test picture but no live view, probably because the camera leaves shooting mode when USB is connected. That port is parked | [USB webcam](features/webcam.md) |
+| Wi-Fi debug shell | in the stock 1.7 firmware. A settings file on the card turns on a debug network and shell, with no flashing. Another owner reports it working on 1.7. We used it on our camera, but didn't record the firmware for the first run. It is how we watch test runs live from a laptop. The network has no password, and we can't promise it stays off once the file is removed | [Wi-Fi debug shell](features/wifi-debug-shell.md) |
 | Star autofocus | absent on the E-M5 III, present on the OM-5 and OM-5 II. A test build exists but has never run | [star autofocus](features/starry-sky-af.md) |
 | Panorama | the image-engine back end of the E-P7's sweep panorama is still in the camera, but the sweep code is gone. Our own stitcher is the planned route | [panorama](features/panorama.md) |
 | Panasonic and Leica aperture rings | body-side hooks only, about ten of them. One read-only check on the camera comes first | [aperture rings](features/panasonic-aperture-ring.md) |
-| Colour / mono profiles (PEN-F style) | working on our E-M5 III in test firmware. Color and Mono Profile are selectable, with an on-camera editor and a side bar (colour wheel, HSL row, sharpness, contrast, per-profile tone curve, live histogram) whose edits reach photos and live view. A Free tone curve is in progress. The processing and saved settings were already in the E-M5 III firmware | [colour profiles](features/pen-f-profiles.md) |
+| Colour / mono profiles (PEN-F style) | working on our E-M5 III in test firmware. One Color and one Mono Profile are selectable in our editor builds, with an on-camera editor and a side bar (colour wheel, sharpness, contrast, per-profile tone curve, live histogram) whose edits reach photos and live view. The controls for hue and lightness work, but their effect on a photo is still to be checked. A Free tone curve can be edited on the camera, but the first version made no difference to live view and possibly none to photos. The processing and saved settings were already in the E-M5 III firmware | [colour profiles](features/pen-f-profiles.md) |
 | Open gate video | possible at reduced resolution. 2560 × 1920 at 30p is the best first target | [open gate video](features/open-gate.md) |
-| RGB histogram | Both stock live-view curves measure brightness. Our E-M5 III drew separate red, green and blue graphs in test firmware, but the display flickered between those and the stock histogram. We tested a later change only in the emulator | [histogram](features/histogram.md) |
-| Movie 29:59 limit, OM-Log400 | the 30-minute limit is one value set when recording starts, and the 640-wide sizes already get 2 hours. Much of the log profile's plumbing is present | [movie](features/movie.md) |
+| RGB histogram | Both stock live-view curves measure brightness. Our E-M5 III drew separate red, green and blue graphs in test firmware, but the display flickered between those and the stock histogram. A later version meant to cure that drew the three graphs on 8 December, using XF2 test firmware, and still flickered | [histogram](features/histogram.md) |
+| Movie 29:59 limit, OM-Log400 | the 30-minute limit is one value set when recording starts, and the 640-wide sizes already get 2 hours. A card mod raises it in the emulator and hasn't been tested on the camera. Much of the log profile's plumbing is present | [movie](features/movie.md) |
 | Live GND | Research closed. The OM-1 II has a real one, and the OM-5 does not. There is an untested design for the E-M5 III on top of Live ND | [Live GND](features/live-gnd.md) |
 | Subject / face / eye AF | face options are portable. The OM-1's own detection networks need its newer hardware | [face and subject AF options](features/af-detect.md) |
-| Our own subject detection | On our E-M5 III using XF2 test firmware, our own program and bird model run on the image engine, more than four times faster than the E-M1X's detection job. Autofocus follows a detected bird, but tracking is not finished | [subject detection research](features/subject-detection-older-bodies.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
-| Geotagging | the stock camera geotags from the phone app's GPS track. Real-time Bluetooth geotagging is feasible but a big job, and the hot shoe is a flash bus, not an accessory port | [geotagging and the hot shoe](features/geotagging-and-hotshoe.md) |
+| Our own subject detection | On our E-M5 III using XF2 test firmware, our own program and bird model run on the image engine, more than four times faster than the E-M1X's detection job. The AF point moves to a detected bird, but tracking is not finished | [subject detection research](features/subject-detection-older-bodies.md), [network engine program](features/nn-engine-program.md), [model training](features/model-training.md), [subject tracking](features/subject-tracking.md) |
+| Geotagging | the stock camera geotags from the phone app's GPS track, which we have read in the firmware but not tried. Real-time Bluetooth geotagging is feasible but a big job, and the hot shoe is a flash bus, not an accessory port | [geotagging and the hot shoe](features/geotagging-and-hotshoe.md) |
 | Debug shell commands | what all 58 commands of the hidden user shell do, and which ones must never be used | [user shell commands](features/shell-commands.md) |
-| Sync IS with Panasonic lenses | no simple flag. A split body/lens mode is the best bet | [Sync IS](features/sync-is-panasonic.md) |
-| Menu languages | In the OM-5 II emulator the Japan-only check disabled the Language row. We found no way to change that restriction with a normal firmware update | [destination code](firmware/maintenance.md#destination-sales-region-code) |
+| Sync IS with Panasonic lenses | no simple flag. A split body/lens mode is the best bet. Studied only | [Sync IS](features/sync-is-panasonic.md) |
+| Menu languages | we found nothing to unlock on the E-M5 III. In the OM-5 II emulator the Japan-only check disabled the Language row. We found no way to change that restriction with a normal firmware update | [destination code](firmware/maintenance.md#destination-sales-region-code) |
 | Other ideas | multi-frame noise reduction, bracketing, timelapse ramping, ideas from other makers | [ideas](features/ideas.md) |
 
 *Features we have worked on and where each one stands.*
@@ -119,4 +124,9 @@ For a one-line answer to the common questions, see [Can we...?](can-we.md).
 - [Camera comparison](bodies/comparison.md) compares the firmware of the bodies we studied.
 - [Firmware source lineage](bodies/lineage.md) traces which bodies share code, with a timeline.
 - [Gotchas](reference/gotchas.md) collects the mistakes that cost a flash.
+
+## History
+
+- 2026-12-23: we said Live ND's dark-frame noise reduction worked at low ISO. The camera merged the dark frames and
+  saved the photos at ISO 200, but we couldn't see what the subtraction did.
 

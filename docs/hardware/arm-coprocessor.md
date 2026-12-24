@@ -220,7 +220,8 @@ Linux has only 36 MB. The MN103's image buffers are reachable only through `/dev
 outside its own RAM as non-cached, so full-resolution pixel passes on the A9 will be slow. `hhhr` itself maps only about
 1.3 MB, a reduced Y image opened O_SYNC. The CPU clock is unknown. The global timer runs from a 144 MHz pclk.[^inf3]
 
-So the ARM suits small or reduced data and networking. Full-frame work stays on the image engine.[^inf3]
+So the ARM suits small or reduced data and networking. Full-frame work stays on the image engine.[^inf3] We have no
+record of using the ARM's NEON unit for number crunching of our own.
 
 ## Bluetooth LE
 
@@ -247,7 +248,8 @@ A few findings point at features we could build on the ARM side.
 - The OM-5 `blebridge` (47 KB against 35 KB) adds Bluetooth bonding and pairing (`BSA_SecAddDevice`, passkey request,
   `oly_ble_send_security_key`, an advertise timer). That is the ARM half of the OM-5's Bluetooth remote
   support.[^fw8]
-- For a webcam over Wi-Fi, `remocon` already streams live view. It is a fallback that needs no patch.[^fw1]
+- For a webcam over Wi-Fi, `remocon` already streams live view. It would need no patch, but we haven't tried
+  it.[^fw1]
 - A custom ARM userland would have to fit an initramfs of at most `0x2b3800` bytes gzipped, or a rootfs of at most
   `0x336000` bytes squashfs. Only the block-2 checksum changes.[^inf1]
 

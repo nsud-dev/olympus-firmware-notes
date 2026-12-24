@@ -306,10 +306,11 @@ gap still needs a section-end probe with a pattern and card readback before use.
 - **Card console, `0x61478000`-`0x61480000`.** Code at `0x61478000`, state at `0x61479800` and buffers up to
   `0x61480000`. The section-10 end was raised to `0x61480000`, and that worked.[^cam4]
 - **After the card console, `0x61480000`-`0x61483000`.** In stock it is `0xff` padding, not loaded, with no code
-  references. The stock section-10 end is `0x61478000`.[^fw5] The [6 KB library for CPU1 and CPU2](cpu1-cpu2.md#memory-each-core-uses)
-  starts at `0x61483000`. Ending the section there leaves no overlap, but the access monitor includes the end
-  address. Whether it caught a core reading the library is unproven.[^monitor] The restart disappeared on a
-  Live ND build with the stock end. The console build left 12 KB.[^restart][^cam4]
+  references. The stock section-10 end is `0x61478000`.[^fw5] The [6 KB library for CPU1 and
+  CPU2](cpu1-cpu2.md#memory-each-core-uses) starts at `0x61483000`. Ending the section there leaves no overlap, but the
+  access monitor includes the end address. Whether it caught a core reading the library is unproven.[^monitor] The
+  restart was gone in a test build with the stock end, which also had the settings page switched off and other changes.
+  The console build left 12 KB.[^restart][^cam4]
     - **Never end a section flush against memory another core uses.** A cache line is 16 bytes on MN103 and
       32 bytes on Cortex-A9. The [reported pre-flash check](../features/live-nd.md#power-on-restart) fails
       below 32 bytes and warns below 4 KB.[^margin]

@@ -6,7 +6,8 @@
 *Last reviewed 2026-12-11.*
 
 Subject detection finds a bird, an animal or a vehicle in the picture. Subject tracking is what keeps the focus on it
-from one frame to the next. A tracker follows the subject between detections, using motion, colour and depth, and hands
+from one frame to the next. A tracker follows the subject between detections, using motion, colour and possibly depth, and
+hands
 one position to the focus system. Detection feeds the two continuous AF modes, C-AF and C-AF with tracking (C-AF+TR),
 in different ways.
 
@@ -36,7 +37,8 @@ and this page starts where detection hands over its boxes. Our tests feeding our
 
 Each detection result describes a picture that is already one to three frames old in our tests. There are two
 ways to use it. The focus point can jump straight to the detected box, which is how C-AF uses detection. Or the boxes
-can go into the tracker's subject list, where the tracker merges them with its own motion, colour and depth readings
+can go into the tracker's subject list, where the tracker merges them with its own motion, colour and
+possibly depth readings
 and hands one position to the focus system. This is how C-AF+TR uses detection.
 
 In the firmware the tracker is the `mdet_laf` module, and the focus task is `fcs`. DL, for deep learning, is the
@@ -69,7 +71,7 @@ table below says who starts each transfer.*
 
 There are two ways into autofocus. The AF-point setters make the AF point jump to a detected box, with no tracker
 fusion. The subject list puts the boxes into the tracker, which runs in its subject-detection mode and fuses them with
-block motion, colour and depth. The tracker then hands one position to the focus task as the tracking AF point
+block motion, colour and possibly depth. The tracker then hands one position to the focus task as the tracking AF point
 (kind 4).[^fw1]
 
 ## Subject list
@@ -419,7 +421,8 @@ half-press. There the DL target slots read invalid, so they need filling before 
   while the AF point kind is 0. It also copies the width and height to block +`0x30` and +`0x32`.[^fw2]
 - The block's area size stays 47 × 33 in every area mode. A fixed cell size is written, 47 × 33 for grid 0, else
   34 × 34. The area mode byte is copied to block +4.[^cam2]
-- A recorder stores the size as h << 8 | w. Mode 6 is All, recorded as `0x0f0f`.[^fw2]
+- A recorder stores the size as h << 8 | w. Its own mode 6, most likely All, is stored as `0x0f0f`.[^fw2] The slot's
+  area mode uses other numbers. On our camera, slot mode 6 was the cross, with a 3 × 3 area.[^cam5]
 - Mode 7 sorts width and height into 1 × 1, up to 3 × 3, and 5 × 7 or larger.[^fw2]
 
 ## Display
@@ -743,6 +746,7 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
 [^cam3]: Seen on an OM-1, in screenshots and a video frame, 2026-11-26. The advice is OM System's own.
+[^cam5]: Seen on our E-M5 III using XF2 test firmware, 2026-11-27.
 [^inf1]: Inferred, not tested, 2026-11-25.
 [^inf2]: Inferred, not tested, 2026-11-26.
 [^fix1]: Corrected 2026-11-25 after camera tests and further reading. The older readings are in [History](#history).
@@ -750,6 +754,7 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-23: the area list gave mode 6 as All. That is the recorder's own number. In the target slot, mode 6 is the cross.
 - 2026-12-11: our own tracking tests moved to [Bringing subject detection to older bodies](subject-detection-older-bodies.md), so this page explains the camera's tracker only.
 - 2026-11-25: the tracking-start source was first read as written only by the face start, with the value 1. It is a
   copy of the focus side's tracking info, which gives 2 for the DL AF point types.

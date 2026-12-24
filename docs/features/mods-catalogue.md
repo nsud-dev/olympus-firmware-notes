@@ -10,8 +10,9 @@ and each has its own On/Off row on a Mods page in the camera menu. Removing the 
 How the loader works is on [Card mods](card-mods.md). This page lists the mods we have built so far, what each one
 does and how far it has got.
 
-Most of these mods run on our E-M5 III using test firmware. Our test firmware, XF2, is the OM-5 II 1.1 software running on the E-M5 III. A few
-also ran on the stock E-M5 III 1.7 firmware, and the table says which. Some mods are finished features. Others are
+Most of these mods run on our E-M5 III using test firmware. The early ones ran on a modified 1.7. The later ones use
+XF2, which is the OM-5 II 1.1 software running on the E-M5 III. The heat log and a few small example mods also ran on
+the stock 1.7 with only our loader added.[^cam3] Some mods are finished features. Others are
 probes that log what the camera does, so that a later feature can be built on facts.
 
 ## Summary
@@ -28,8 +29,8 @@ probes that log what the camera does, so that a later feature can be built on fa
 
 | mod | what it does | state |
 |---|---|---|
-| Focus stacking shots | sets the stacking shot count from 3 to 8 | works, stock 1.7[^cam2] |
-| Any-lens stacking | allows focus stacking with any autofocus lens | works, stock 1.7[^cam2] |
+| Focus stacking shots | sets the stacking shot count from 3 to 8 | works, tried with 5[^cam2] |
+| Any-lens stacking | allows focus stacking with lenses the camera otherwise refuses | works[^cam2] |
 | Red night view | turns the screens red for dark-sky work | works[^cam1][^cam2] |
 | RGB clipping view | shows which colour channel is clipping | on the everyday card[^cam1] |
 | Zebras | marks highlights and shadows on live view | works as solid colour, test firmware[^cam1] |
@@ -41,7 +42,7 @@ probes that log what the camera does, so that a later feature can be built on fa
 | Lightning trap | fires Pro Capture when the sky flashes or something moves | om-emu only[^emu1] |
 | Hide menu items | hides menu items this body has no hardware for | on the everyday card, test firmware[^cam1] |
 | Hidden menu rows | shows menu rows the software keeps hidden | partly works, test firmware[^cam1] |
-| Doom | the game, from playback | works, test firmware[^cam1] |
+| Doom | the game, from playback | works, using XF2[^cam1] |
 
 *The user-facing mods. "Everyday card" means it loads with the everyday set on our camera. Its own effect has not been checked separately.*
 
@@ -54,7 +55,8 @@ a 5-shot stack gives 5 frames and the in-camera composite as normal.[^cam2]
 ## Any-lens stacking
 
 In-camera focus stacking is normally limited to a list of lenses. The limit is a lens check, not a hardware need. This
-mod skips the check, so any autofocus lens can stack. It passed on the camera with a lens outside the list.[^cam2]
+mod skips the check, so lenses outside the list can stack. A general lens-type check still applies. It passed on the
+camera with a lens outside the list.[^cam2]
 
 ## Red night view
 
@@ -71,14 +73,16 @@ displayed picture and leaves the saved photo alone.[^code1]
 ## Zebras
 
 Zebras mark the parts of live view that are too bright or too dark. On our test firmware the mod shows them as flat
-red highlights and blue shadows, rather than moving stripes. An earlier version on the stock firmware fought the
-camera, which rewrites the same display settings, and was withdrawn.[^cam1][^cam2]
+red highlights and blue shadows, rather than moving stripes. The first version, on 1.7-based test firmware,
+fought the camera, which rewrites the same display settings, and was withdrawn. A second one, which hooks the display
+driver, worked on that firmware too.[^cam1][^cam2]
 
 ## Live RGB histogram
 
 The stock live histogram is one curve. This mod draws separate red, green and blue curves in the same box. The early
 camera runs drew the right colours, but the stock curve drew over them or flickered. The current version replaces the
-stock curve call to stop that, and has passed in om-emu.[^cam2][^emu1]
+stock curve call to stop that. It passed in om-emu, but on the camera the display [still
+flickered](histogram.md#status).[^cam2][^emu1][^own1]
 
 ## Steadiest moment
 
@@ -160,12 +164,13 @@ work, and amber for a correction.
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-22. See [Card mods](card-mods.md).
 [^code1]: Read in our mod sources and their notes, 2026-11-22 to 2026-12-06.
 [^emu1]: Seen in om-emu, 2026-11-22 to 2026-12-05.
+[^own1]: Reported by the camera's owner from memory, 2026-12-23, of a run on 2026-12-08 using XF2 test firmware. See [Histogram](histogram.md#status).
 [^cam1]: Seen on our E-M5 III using test firmware, 2026-11-24 to 2026-12-06.
-[^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and an earlier loader, 2026-11-22.
+[^cam2]: Seen on our E-M5 III using test firmware based on 1.7 and an earlier loader, 2026-11-22.
 [^cam3]: Seen on our E-M5 III, 2026-12-06.
 
 ## History
 
-- The first zebra mod, on the stock firmware, was withdrawn on 2026-11-22. The camera kept rewriting the display
+- The first zebra mod, on 1.7-based test firmware, was withdrawn on 2026-11-22. The camera kept rewriting the display
   settings it used.
 

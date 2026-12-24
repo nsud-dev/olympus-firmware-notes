@@ -17,8 +17,9 @@ the end are the beliefs we held and later corrected, and the dead ends not worth
 
 - Every address is checked. A pool table address with a one-digit typo reset the camera on the shutter press across 4
   flashes, and the simulators had copied the same typo.[^cam4]
-- Hooks into sections that are not loaded yet need a guard. A section end raised right up to memory another core uses
-  reset the camera at every power-on. At least one cache line must stay free, better 4 KB.[^cam6][^cam10]
+- Hooks into sections that are not loaded yet need a guard. Test builds with a section end raised right up to memory
+  another core uses reset the camera at every power-on, and that is the likely cause. At least one cache line must stay
+  free, better 4 KB.[^cam6][^cam10]
 - The main pool is two blocks, and a linear stride wrote 32 MB outside a frame slot. Buffer pools share memory by mode,
   so the unused tail of a slot is not free RAM.[^cam5][^fw12]
 - The emulator is not a boot test. om-emu skips the real start-up chain and the shooting state machine. A static check
@@ -51,10 +52,10 @@ ready.
 
 - **Boot guards on every out-of-section hook.** Hooks that jumped into background-loaded sections before they were
   ready gave intermittent dead-at-power-on and live-view-then-reset loops.[^cam6]
-- **Keep at least a cache line between any section end or our region and memory other CPUs use.** Better is 4 KB, and
-  12 KB is camera-proven. Every Live ND test build raised the section 10 end to the first byte of the CPU 1/2 code
-  buffer, and each gave one reset at every power-on. The reset went away once the section end went back to
-  stock.[^cam10]
+- **Keep at least a cache line between any section end or our region and memory other CPUs use.** Better is 4 KB, and 12
+  KB is camera-proven. Our later Live ND test builds raised the section 10 end to the first byte of the CPU 1/2 code
+  buffer, and the camera then reset once at every power-on. The reset was gone in a build with the stock end, which also
+  had our settings page switched off and other changes, so the raised end is the likely cause.[^cam10]
 - **Section 7 is read second but ready late.** Never jump from a boot path in sections 1 to 6 into sections 7 to 10
   without a ready-bit guard. The boot loader's access monitor traps the early access, and one test build boot-looped
   this way. om-emu and our first static check both missed it.[^cam14]
@@ -69,7 +70,7 @@ ready.
 - **Check settings before opening a file on the shutter path.** A hook did `fopen` on every shutter press before
   checking settings. Check settings first or use a once-per-boot latch, and watch for shutter delay.[^cam3]
 - **Unloaded gaps between sections hold leftover RAM on the camera, not the file's `0xff`.** Emulators that map the
-  whole file hide this.[^cam12]
+  whole file hide this.[^ext3]
 
 > [!WARNING]
 > A card update writes block0 last (LUKE, PIC, RESCOM, OSD, then USR), and erases each in full first. A power cut in
@@ -118,7 +119,7 @@ keep our code inside the memory it was given.
 - **Keep patch state out of the loaded program image.** On an E-P7, a build that stored a byte into section 3 code RAM
   through the cached alias restarted on first use. On an OM-5 II, a build with state in sections 2 and 6 froze, reset,
   then looped at every start. Both were fixed by moving state to the heap. Stock firmware makes no such stores. Prefer
-  the heap or a fixed RAM block outside the sections, and never store before the section is ready.[^cam11]
+  the heap or a fixed RAM block outside the sections, and never store before the section is ready.[^ext1]
 - **The HELO test module corrupts other mods' memory.** HELO (MOD00) writes a pattern word into every 4 KB page of the
   whole mod window 2 s after it starts and never restores it, other mods' code included. It is a test module only,
   never part of an everyday card set.[^cam16]
@@ -138,7 +139,7 @@ written the wrong way.
   are 8.3 only. Then the logger called fread instead of fwrite.[^cam2]
 - **Write code through the uncached view.** Writing firmware code in RAM through the cached address resets the camera,
   because of memory protection. OMKit installs its hooks through the uncached alias, byte by byte, first byte last,
-  each inside one 16-byte line.[^cam13] This also applies to data words kept in a code section. Write them through
+  each inside one 16-byte line.[^ext2] This also applies to data words kept in a code section. Write them through
   the uncached view, then flush the cache.
     - Two checks flag any store into the always-loaded code. om-emu patch 0010 `OM_CODEWRITE` does it at run time and
       preflash C1 does it statically. One of our test images hit exactly this and gave a black screen.[^emu1]
@@ -185,12 +186,13 @@ the toolchain and calling-convention traps we met.
 
 ## Image engine
 
-The image engine runs small programs for the main processor. A record it refuses, or a program loaded over the wrong
-memory, stops the engine for good or resets the camera.
+The image engine runs small programs for the main processor. A record our own check refuses, or a program loaded
+over the wrong memory, can freeze or reset the camera.
 
 > [!WARNING]
-> The image-engine bridge can refuse a record, for example for its capacity. The worker then parks and the camera
-> hangs until the battery is pulled. Read the bridge's checks for every record change.[^cam4]
+> Our Live ND port's record check, the bridge, can refuse a job 11 record, for example for its capacity. Our code
+> then stops the engine's worker, and the camera hangs the next time it needs the engine, until the battery is pulled.
+> [Safe submission](../hardware/image-engine.md#safe-submission) lists the checks.[^cam4]
 
 - **Release and refill rows per frame without the "row done" notify.** A "row done" notify for frames we didn't
   develop rebooted the camera about 2 s after the press.[^cam5]
@@ -208,8 +210,8 @@ memory, stops the engine for good or resets the camera.
 - **Donor jobs loaded over job 9's RAM break High Res Shot, not normal photos.** Job 9 is the 8-frame High Res
   compose. A normal photo is developed by the fixed image pipe (`0x9f000000`) and runs no image-engine job.[^fw21]
 - **Know which camera jobs share your engine slot.** In the OM-5 II program, the S-AF job and the Live ND job use slot
-  0, the same slot our network uses. The jobs queue up and run one at a time, so a long pass there can delay focusing
-  but doesn't overwrite the camera's job. The task that handles live-view frames can also put jobs 1 and 10 on slot
+  0, the same slot our network uses. The jobs queue up and run one at a time, so a long pass there can delay focusing but
+  doesn't overwrite the camera's job. The task that handles live-view frames can also put jobs 1 and 10 on slot
   0.[^fw22] We haven't measured how often.
 - **Read the live-view raw frame with the right row length.** It is 1456 × 1088 with a 1664-byte row. Read with twice
   that row length, it still looks plausible, but each row then holds two sensor rows of different colours.
@@ -283,13 +285,15 @@ sizes resets the camera, and the emulator does not always show it.
 
 ## Webcam
 
-The webcam tests found two mistakes in our own streaming code. The rules keep them from coming back.
+Reviewing our own streaming code turned up three mistakes. The rules keep them from coming back.
 
-- **Don't treat LST and IOC as errors in the DEPEVT status check.** The second webcam test broke on replug and gave errors,
-  because its check treated LST/IOC as errors (`and 15` → `1`). Its reset and disconnect also skipped EndTransfer,
-  unlike stock. Both were fixed in later tests.[^cam1]
-- **Keep a pacing gate below the timer period.** A 34,000 µs gate equal to the 34 ms timer period skipped frames and
-  gave jitter.[^fw4]
+- **Don't treat LST and IOC as errors in the DEPEVT status check.** They are set when a transfer completes normally. The
+  second webcam test's check would probably have stopped the stream after one good frame. The fix was to test only the
+  bus error bit (`and 1` instead of `and 15`).[^fw4]
+- **End the transfer on reset and disconnect.** The second test's code skipped EndTransfer, unlike stock.[^fw4] With that
+  fixed, the picture survived a replug.[^cam1]
+- **Keep a pacing gate below the timer period.** A 34,000 µs gate equal to the 34 ms timer period can skip a tick that
+  comes slightly early.[^fw4] That fits the 21.6 fps we [measured instead of about 29](../features/webcam.md#timing).
 
 ## Testing and tools
 
@@ -341,7 +345,7 @@ Things we thought were true, and what turned out to be the case.
 | belief | truth |
 |---|---|
 | Hidden USB Mode value 1 = tether | HID PC-remote (PID `0x132`) |
-| camecon re-enable gives a webcam | no handler, no live-view ops. The webcam must be ported |
+| camecon re-enable gives a webcam | it answered every command with "not supported", and there are no live-view ops. On stock-based firmware a webcam mode has to be ported |
 | HHHR / Live ND / Star AF are menu-hidden like focus stacking | compiled out, ports needed (though the Live ND plumbing is present but off) |
 | E-M5 III is TruePic IX | TruePic VIII (but not distinguishable as silicon from firmware) |
 | E-M1 III → E-M5 III match ≈ 50% | 81-83% once LZ4 sections are expanded |
@@ -364,19 +368,22 @@ Things we thought were true, and what turned out to be the case.
 | OB/WB are set at capture prep | filled later, at the metadata step |
 | Job 9 is raw development in 8 strips | job 9 is the High Res Shot 8-frame compose. Normal photos use the image pipe, no image-engine job[^fw21] |
 | E-M5 III has no Live ND code at all | the OM-5 plumbing is compiled in, switched off |
-| Webcam Photo Booth reopen bug is in the camera | the host never calls startStream on reopen. It is on the host side |
+| Webcam Photo Booth reopen bug is in the camera | the Mac's log points to the computer, because the host never calls startStream on reopen. The same fault after a sleep was not traced |
 | The HHHR ARM reference frame maps request +4, and every pool keeps its bitmap at +64 | frame 0 maps +0 (the Y image), and 40 base-class pools keep it at +4. Caught by another tool's build[^fw5] |
 
 *Beliefs we held and later corrected.*
 
 ## Dead ends
 
-Approaches we tried and dropped, with the reason. Please don't redo them without a new idea.
+Approaches we tried or considered and dropped, with the reason. Please don't redo them without a new idea.
 
 - Forcing debug flags (`fcs seq set2 6`, `mode_digital_nd`) to switch features on. The engines are compiled out.
 - Auto-closure porting of Live ND shooting helpers. It pulled in other subsystems, so we matched by hand instead.
-- Webcam live frames while USB-connected. The camera leaves shooting mode.
-- Flashing a whole OM-5 or OM-5 II image, and a full OM-5 II UI transplant.
+- Webcam live frames while USB-connected, in the port to stock-based firmware. The camera [probably leaves shooting
+  mode](../features/webcam.md#why-live-view-failed).
+- Flashing another model's update file. We ruled this out without trying it on the camera. See
+  [Whole-image swaps](../bodies/comparison.md#whole-image-swaps).
+- A full OM-5 II UI transplant.
 - Porting the [OM-1 deep-learning detector](../features/af-detect.md#subject-detection-hardware) to the E-M5 III.
   It needs CPU3 and the DML block, both absent on the E-M5 III. The [E-M1X detector](../features/subject-detection.md#e-m1x)
   runs as an image-engine job, which we [tested on our E-M5 III using XF2 test firmware](../features/subject-detection-older-bodies.md#benchmark).
@@ -472,9 +479,9 @@ work, and amber for a correction.
 [^cam8]: Read in the firmware and seen on our E-M5 III, 2026-11-12.
 [^cam9]: Read in the firmware and seen on our E-M5 III in a side-bar editor test, 2026-11-20.
 [^cam10]: Seen on our E-M5 III using test firmware, until 2026-11-22. Our test firmware is based on the stock 1.7 software.
-[^cam11]: Seen on other bodies, 2026-11-18. caduceus-ep7 `docs/SD_V2_CRASH.md` (E-P7) and caduceus-om5 `research/OM5II-IMAGE-STORE-FAULT-2026-11-11.md` (OM-5 II).
-[^cam12]: Seen on a camera in the camera-stuff project's GX1/GX2 probe (`research/NOTES.md`), 2026-11-07.
-[^cam13]: Seen on the OM-5 II, from OMKit `docs/architecture.md` §6, read 2026-11-21.
+[^ext1]: Reported by other projects from their owners' cameras, 2026-11-18. caduceus-ep7 `docs/SD_V2_CRASH.md` (E-P7) and caduceus-om5 `research/OM5II-IMAGE-STORE-FAULT-2026-11-11.md` (OM-5 II).
+[^ext3]: Reported by the camera-stuff project from its GX1/GX2 probe (`research/NOTES.md`), 2026-11-07, not our camera.
+[^ext2]: Reported by the OMKit project from an OM-5 II, not our camera. Its `docs/architecture.md` §6, read 2026-11-21.
 [^cam14]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^cam15]: Seen on our E-M5 III using test firmware, 2026-11-22. Our test firmware is based on the stock 1.7 software.
 [^emu1]: om-emu and preflash checks, 2026-11-23.
@@ -517,7 +524,8 @@ work, and amber for a correction.
 
 ## History
 
-- 2026-12-23: we wrote that live view puts no job on the engine. Its frame task can also run jobs 1 and 10.[^fw22]
+- 2026-12-23: we wrote that live view puts only autofocus jobs and the Live ND preview on the engine. Its frame task can
+  also run jobs 1 and 10.[^fw22]
 - 2026-12-10: the live-view detection picture was thought to need Face Priority On. It doesn't, and the earlier
   run was most likely on C-AF with tracking.
 - 2026-11-22: the MENU reset in the first mod loader versions was first put down to the cache. The picture-list edits

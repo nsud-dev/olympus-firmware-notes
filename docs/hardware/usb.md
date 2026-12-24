@@ -7,8 +7,10 @@
 
 The E-M5 III offers a computer several USB modes, such as storage, a media device (Media Transfer Protocol, MTP) and
 remote control, but the stock camera can't act as a webcam. The OM-5 can act as a USB webcam through the USB Video Class
-(UVC). The E-M5 III has the same USB controller as the OM-5, but its driver lacks the code a webcam needs. We only study
-the USB side, and we don't build changes to it.
+(UVC). The E-M5 III has the same USB controller as the OM-5, but its driver lacks the isochronous path that webcams
+normally use. We tried
+adding a webcam mode in October 2026, and that work is [parked](../features/webcam.md). The OM-5 II's own webcam mode
+has worked on our E-M5 III using [XF2 test firmware](../guides/before-you-start.md#test-firmware).
 
 A USB device reports a vendor ID (VID) and a product ID (PID) so the computer knows what it is. Olympus's VID is
 `0x07b4`, and each USB mode has its own PID.[^cam1] Tethering uses the Picture Transfer Protocol (PTP), which works
@@ -31,8 +33,8 @@ through numbered operations. The firmware calls its USB personality classes TPC.
 
 ## Controller
 
-The USB controller is a Synopsys DWC3 (DWC_usb3). It sits at the same address on the E-M5 III, OM-5 and E-M1 III, so
-the hardware is not what separates them.[^fw1]
+The USB controller is a Synopsys DWC3 (DWC_usb3). It sits at the same address on the E-M5 III, OM-5, OM-5 II and
+E-M1 III, so the hardware is not what separates them.[^fw1]
 
 The difference is in the driver.
 
@@ -54,7 +56,7 @@ Each mode reports its own PID under the Olympus VID.
 |---|---|---|
 | Storage | `0x012e` | |
 | MTP | `0x012f` | |
-| camera control (camecon) | `0x0130` | enumerates as "Olympus E-M1". Every PTP operation returns `0x2005`.[^cam1] |
+| camera control (camecon) | `0x0130` | the stock firmware gives it the junk PID `0xf102`.[^fw1] With `0x0130` set by our test firmware it enumerates as "Olympus E-M1", and every PTP operation returns `0x2005`.[^cam1] |
 | hidden USB Mode value 1 | `0x0132` | a HID PC remote (zoom frame, AFL), not tethering[^cam1] |
 | OM-5 webcam | `0x0139` | UVC. We made the E-M5 III announce it in webcam test 1.[^cam1] |
 

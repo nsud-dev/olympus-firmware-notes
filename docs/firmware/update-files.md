@@ -11,9 +11,11 @@ boot area itself, language packs, sounds, screen pictures, accessories and a raw
 E-M5 III 1.7, and the same scheme shows up across the range.
 
 > [!WARNING]
-> Two of these file kinds can leave a camera that no card can recover. An `S` file rewrites the boot area, which holds
-> the card updater itself. A `DATE` file is written with no checks at all. We have never made or flashed either, and
-> nobody should try. The [recovery](recovery.md) page explains why the boot area matters.
+> Leave `S` and `DATE` files alone. An `S` file is meant for updating the boot area, which holds the card updater itself,
+> so a failed write can leave a camera that no card can recover. A boot-area block inside any other update file can
+> replace the updater too, whatever the file is called, so use only the unmodified stock file for your camera. A `DATE`
+> file skips the container and size checks. We have never made or flashed an `S` or `DATE` file, and nobody should try.
+> The [recovery](recovery.md) page explains why the boot area matters.
 
 ## Summary
 
@@ -35,7 +37,7 @@ body code is `137`. Other bodies use their own code, such as `148` for the OM-5 
 
 | order | file name | kind | what the updater does |
 |---|---|---|---|
-| 1 | `S137????.BIN` | boot area | checks the container, then rewrites the boot area |
+| 1 | `S137????.BIN` | boot area | checks the container, then writes the boot-area block if it has one that differs from flash |
 | 2 | `N137????.BIN` | none | recognised, nothing happens |
 | 3 | `A137????.BIN` | language | checks the container, then writes |
 | 4 | `M137????.BIN` | external module | checks the file, then passes it to an external module |
@@ -148,5 +150,6 @@ The boot-area `S` file path was first described publicly for the PEN-F in fishcu
 
 ## History
 
+- 2026-12-23: the warning said a `DATE` file can leave a camera that no card can recover. It now says that of `S` files only.
 - 2026-12-08: new page, from the boot-area and lens-firmware notes.
 

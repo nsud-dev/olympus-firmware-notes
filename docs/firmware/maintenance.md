@@ -24,8 +24,8 @@ flash.[^fw1] A read-only tool, `health.py`, reads out every store below from a f
   off. The history keeps the last five codes and is saved with the user settings.[^fw1][^fw3]
 - Self-adjust has 45 items, and running them rewrites calibration. The life tests are factory endurance runs that wear
   parts out. Don't run either on a camera you want to keep.[^fw1][^inf1]
-- Read-only checks are safe. A flash backup decoded with `health.py`, or the shell commands `damage`, `mec info` and
-  `sdk`, read the same data without writing anything.[^fw1]
+- Read-only checks are safe. A flash backup decoded with `health.py`, or the shell command `damage get`, read the data
+  without writing flash or settings.[^fw1]
 - The OM-5 II works the same way. Its fault lists differ by one extra silent code.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
@@ -366,11 +366,12 @@ body's code, because an update doesn't rewrite the calibration area.[^inf5]
 
 ## Read-only health checks
 
-These are safe ways to read the camera's health. None of them write anything.[^fw1]
+These are safe ways to read the camera's health. None of them write flash or settings.[^fw1]
 
 - From a flash dump (FDMP `FL0.BIN`), `health.py` decodes stores 17, fd1, fd2, 50 (damage history) and 63.
-- Over the Wi-Fi debug shell, use `damage` (history), `mec info` (shutter damage state) and `sdk dbgall` (maintenance page
-  counters).
+- Over the Wi-Fi debug shell, use `damage get` (history). The shell page's [safe
+  list](../features/wifi-debug-shell.md#which-commands-are-safe) has the exact line. `sdk dbgall` prints the maintenance
+  page counters, but it isn't on that list, because it can switch external flash control on and off.
 
 > [!WARNING]
 > Avoid `mec dmgclear/dmgset`, any self-adjust item, the life tests and the `flash` commands.

@@ -47,7 +47,7 @@ A few conventions:
 
 - **A new sidebar.** The pages are grouped by subject, with plainer titles.
 - **[Cameras](bodies/cameras.md).** How far the findings hold on 24 other cameras in the same family. Most pages now end with an "Other cameras" line.
-- **[In-camera panorama](features/panorama.md).** The sweep panorama on the E-P7, and what is left of it in our bodies.
+- **[In-camera panorama](features/panorama.md).** The sweep panorama on the E-P7, and what is left of it in the E-M5 III and OM-5 II.
 - **[Update files](firmware/update-files.md).** The kinds of file the camera reads from the card, and the order it writes them.
 - **[Lens and flash firmware updates](firmware/accessory-updates.md).** How the body passes an update to a lens or flash.
 - **[Panasonic aperture rings](features/panasonic-aperture-ring.md).** What the body would need to follow a Panasonic lens's aperture ring.

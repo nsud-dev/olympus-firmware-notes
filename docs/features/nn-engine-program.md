@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-24.*
 
 Our program runs a whole bird detector (the network that finds a bird, its head and its eye in the frame) on the
 E-M5 III's image engine in 14.38 ms, about a quarter of the time the E-M1X's own detection job takes. We call it the

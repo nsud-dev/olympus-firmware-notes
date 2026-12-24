@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-23.*
 
 Autofocus is a chain of parts. The shooting sequence asks an AF sequencer to focus, the sequencer gives jobs to a focus
 task, and the focus task moves the lens. Beside that chain runs a tracker, which follows the subject by movement and
@@ -11,15 +11,19 @@ colour with no idea what a bird or a car looks like. Anyone who wants to improve
 into it, needs to know where each of these parts decides what.
 
 The notes follow the autofocus (AF) system and continuous AF with tracking (C-AF+TR) in the OM-5 II 1.1 program, with
-notes on the stock E-M5 III 1.7, and end with where C-AF+TR is likely to go wrong. Addresses are OM-5 II 1.1
-block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in the
-[address reference](#address-reference).
+notes on the stock E-M5 III 1.7. Why C-AF+TR loses a subject is under [Limits of tracking](#limits-of-tracking), and
+the function names, log strings and tables start at [Tasks and modules](#tasks-and-modules). Our camera tests ran on our
+E-M5 III using XF2 test firmware, which is the OM-5 II 1.1 software running on the E-M5 III, so they show the OM-5 II's
+tracker and not the stock E-M5 III's.
 
-Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order),
-[face and subject AF options](af-detect.md), [subject detection](subject-detection.md),
-[the OM-5 II’s empty DL AF-point setters](subject-tracking.md#tracking-start-source),
-[shooting sequencer](../firmware/shooting-sequencer.md), [star autofocus](starry-sky-af.md) and
-[lineage](../bodies/lineage.md) (setters the OM-5 II emptied).
+Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in
+the [address reference](#address-reference).
+
+Related pages: [face and eye detection](face-detect.md) (face and eye slots, target chooser order), [face and subject AF
+options](af-detect.md), [subject detection](subject-detection.md), [subject tracking](subject-tracking.md) (how the OM-1
+and OM-5 II use detected subjects, the OM-5 II's [empty DL AF-point
+setters](subject-tracking.md#tracking-start-source)), [shooting sequencer](../firmware/shooting-sequencer.md), [star
+autofocus](starry-sky-af.md) and [lineage](../bodies/lineage.md) (setters the OM-5 II emptied).
 
 ## Summary
 
@@ -31,12 +35,18 @@ Related pages: [face and eye detection](face-detect.md) (face and eye slots, tar
 - C-AF keeps a focus-position history and fits a curve to place the lens for the next frame. A lock-on setting with
   five levels decides how long, and how large a focus jump, C-AF ignores.[^fw1]
 - The tracker follows a patch of the picture. It has 339 named functions and uses two search blocks in the image
-  pipeline, one for block motion and one for colour and size, helped by faces, a phase-detect depth tracker and an
-  input for subject detection. A 274-value tuning table holds its thresholds.[^fw1]
+  pipeline, one for block motion and one for colour and size, helped by faces and an input for subject detection. It
+  also has a phase-detect depth tracker, but we haven't checked that it runs in C-AF+TR. A 274-value tuning table holds
+  its thresholds.[^fw1]
 - The OM-5 II's tracker is a newer generation than the stock E-M5 III 1.7's. Its tuning table has 274 values against
   157, and the first 155 are identical apart from three chase-frame values.[^fw1]
-- Two tiny functions in the focus code decide whether subject detection can steer AF. They return 0 on the OM-5 II
-  and every OM-5-line body, and are real code only on the E-M1X.[^fw2]
+- Two tiny functions in the focus code decide whether a detected subject can set the AF point. They return 0 on the
+  OM-5 II and every OM-5-line body, and are real code only on the E-M1X.[^fw2]
+- Without subject detection, the OM-5 II's tracker has no model of what the subject is. By default it starts searching
+  after about half a second without trust and gives the target up about a second later.[^fw1][^inf1]
+- On our E-M5 III using XF2 test firmware, so running the OM-5 II's tracker, our own bird boxes steered the tracker and
+  the AF point. Fast subjects still lagged, and the tracker did not reliably pick up a bird that left the view and came
+  back.[^cam1][^cam2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Older form on 16 cameras. The E-M1X has an older tracker with a 297-value tuning table instead of 274 and no phase-detect depth tracker strings. [All cameras](../bodies/cameras.md).*
 
@@ -91,6 +101,149 @@ flowchart LR
 
 *One row per arrow in the diagram. The first three arrows are inferred from names and call direction.[^inf1]*
 
+## Focus data
+
+The focus task works from two kinds of data. The sensor has special pixels that see the scene from two sides of the
+lens. When the image is out of focus, the two views are shifted against each other. The size and direction of the shift
+tell the camera how far to move the lens and which way. This is phase detection. It is fast because one reading is
+enough.
+
+Contrast works differently. The camera measures how much fine detail an area has. It moves the lens and looks for the
+position where detail peaks. Contrast is slower but very accurate. The camera uses it when phase data is weak, for
+example in low light or with older lenses.
+
+In the firmware, on-sensor phase detect ("PFP" data, vertical and horizontal per area, still and live-view sets) gives a
+defocus amount per AF block (`[fcs]p_defocus_info`, `p_area_defocus`, `p_selected_block`). Contrast AF reads three
+high-pass filter values per area per frame (`HPF1/2/3`, `[contrast]get contrast start`). It scans the lens for the peak
+(`FCS FA SCAN LOOP`, `FullScanMode`, `4times scan`).[^fw1] That PFP means on-sensor phase pixels is a reading.[^inf1]
+The names behind each kind of data are under [Focus and C-AF log strings](#focus-and-c-af-log-strings).
+
+## C-AF prediction and lock-on
+
+In single AF the camera focuses once and stops. It most likely uses phase detection to get close and a short contrast
+check to finish.[^inf1] In continuous AF the camera keeps focusing while the button is half-pressed, and it has to
+predict where a subject moving towards or away from the camera will be at the next frame.
+
+C-AF keeps a focus-position history and fits a curve. `C-AF inipos 2D_a/2D_b/2D_c` are the coefficients of a
+second-order fit of lens position over time. They place the lens for the next frame (`prediction.pos`, `NXT pos`,
+`spd`, `frat`). The history is logged too.[^fw1] "Quadratic fit" is inferred from the three coefficients.[^inf1] The
+[log strings](#focus-and-c-af-log-strings) show what the prediction works with. When phase data turns unreliable, C-AF
+most likely falls back to a contrast scan.[^inf1]
+
+### Lock-on levels
+
+C-AF lock-on (`mode_af_lockon_level`) maps the menu level to how long and how large a focus jump C-AF ignores.[^fw1]
+That most likely keeps focus from jumping to something that crosses in front of the subject.[^inf1] The lock-on init
+function writes the level's values. `lock_on_exec` and `is_deter_lockon` read them.[^fw1]
+
+| level | runs | lock_on_time | pulse_mag_th_plus | pulse_mag_th_minus |
+|---|---|---:|---:|---:|
+| −2 | no | 100 | 160 | 160 |
+| −1 | yes | 200 | 160 | 80 |
+| 0 | yes | 400 | 128 | 48 |
+| +1 | yes | 800 | 96 | 40 |
+| +2 | yes | 1600 | 66 | 32 |
+
+*C-AF lock-on levels and their values, read in the firmware.*
+
+A reading is that, while lock-on runs, a focus jump larger than the pulse thresholds is held off for up to
+lock_on_time (likely milliseconds) before C-AF follows it.[^inf1] Which menu sign of C-AF sensitivity maps to which
+level is not checked.
+
+## How the tracker follows a subject
+
+When C-AF with tracking starts, the tracker takes the subject under the AF point and follows it frame by frame. Each
+frame it weighs its helpers (motion search, colour and size search, faces, subject detection and perhaps
+[depth](#pdt-phase-detect-depth-tracker)), checks how much it trusts each one and picks one position. It also predicts
+where the subject will move next. When the face detector finds a face on the subject, the tracker can use it. The
+position goes to the focus task as the tracking AF point. In the stock OM-5 II nothing fills the subject-detection
+input.[^fw1] The module's functions, hardware and tables are under [The tracker](#the-tracker).
+
+### When the tracker gives up
+
+`mdet_laf_judge_lost` times how long the tracker has not been tracking. It knows three such conditions, each with its
+own flag and clock. The clocks use a timer that counts down.[^fw1] Which conditions they are is an
+[open question](#open-questions). The two search limits belong to two of the conditions, one each. The third
+condition has only a lost limit of its own, which is set to never. The last column gives the place of each set in the
+[tuning table](#tuning-table-parameter-id-0x79a2). The RAM locations are in the [address reference](#address-reference).
+
+| set (selected by) | searching after | then lost after | index |
+|---|---|---|---|
+| default | 500 000 / 500 000 | 1 000 000, never | 241-250 |
+| second mode flag ≠ 0 | 500 000 / 500 000 | 1 000 000, never | 251-258 |
+| DL mode flag = 1 | 166 666 / 1 000 000 | 1 000 000, never | 265-272 |
+
+*The tracker's lost timers, read in the firmware. The units are likely microseconds.[^inf1]*
+
+- When either first clock passes its limit, the tracker enters a searching state. It keeps a fallback box (index
+  245/246 = 100/100).[^fw1]
+- It sets lost when searching lasts longer than the next limit, or when the third condition passes its own.[^fw1]
+- A reading is that the units are microseconds. So the target is searched for after 0.5 s without trust and dropped
+  about 1 s later. The 1/6 s set likely belongs to a subject-detection mode.[^inf1]
+
+## Limits of tracking
+
+These are likely reasons why C-AF+TR loses subjects. Each comes from reading the code and is inferred unless
+marked.[^inf1] Our later camera runs bear on some of them. In those runs our bird detection was feeding the tracker, and
+the logs recorded the tracker and the AF point, not how sharp the pictures were. The timers and empty setters below are
+the OM-5 II's. The stock E-M5 III has an older tracker, so they needn't apply to it. From the evening of 25 November,
+our runs also changed how the tracker re-centres on a box. We have no matching log of the tracker working without
+detection.
+
+1. **No learned subject model.** Without subject detection, the tracker follows a patch by block motion (EMS1) and a
+   colour and size model (EMS2), helped by faces.[^fw1] Similar colours, crossing objects and changes of shape or light
+   can pull it off the subject. This effect is general knowledge, not measured. The code to fuse a neural detector is
+   present but has no input in the OM-5 II program.[^fw1] In several of our runs the tracking point wandered into a
+   corner of the frame, most clearly after the bird was lost.[^cam2] Those runs don't show what pulled it there.
+2. **Low-resolution input.** The size table points to a picture about 320 pixels wide for the search. Small or distant
+   subjects then cover few blocks. We haven't tested this.
+3. **A box on the subject's body or head does not move the AF point.** The tracker can report the subject's body and
+   parts separately, and the firmware has a small function for each that would set the AF point there. The OM-5 II
+   emptied these tracking body and part setters ([kinds 5 to 7](#af-target-and-af-point)). So in the stock program only
+   the single tracking point can steer focus in C-AF+TR.[^fw1] We haven't restored those three. We did restore the
+   subject-detection (DL) setters, kinds 10 to 12, and with them our body box set the AF point in C-AF and in
+   C-AF+TR.[^cam1][^cam2]
+4. **Hard timers.** By default, half a second without trust starts a search, and about a second later the target is
+   dropped (see [When the tracker gives up](#when-the-tracker-gives-up)). An occluded subject that comes back later
+   would not be picked up again. Our runs put the tracker in its subject-detection mode, which has its own time limits.
+   We didn't time either set. What followed a loss varied. In two runs the tracker's state flags did not change, as if
+   it was still searching. In another it ended tracking twice with the half-press held.[^cam2] In one of the first two
+   and in the third, the bird came back into view and the tracker did not pick it up again. In other runs a
+   second half-press, or a restart from our side, brought the tracker back to the bird. After our restart the camera's tracking frame stayed hidden,
+   and we couldn't tell whether focus followed.[^cam2]
+5. **Tracking and focus are separate loops.** The tracker hands an x, y position to the focus system.[^fw1] C-AF then
+   uses phase data at that grid point with its own prediction and lock-on. A wrong tracker position is focused
+   faithfully. In one run the tracking AF point went to a corner of the frame after a loss, and for a moment it was
+   still there although the tracker's own position was back on the bird.[^cam2] The log doesn't show where the lens
+   focused. A big depth jump at the new position can be held off by lock-on, which we haven't tested.
+
+## Improvement ideas
+
+Ranked on 25 November, most promising first. Each starts from code that already exists in the camera. We have since
+tried the first and part of the fourth. We don't share test builds.
+
+1. **Feed our subject detection into the tracker.** Tried, and it works in part. We wrote our bird boxes into the
+   tracker's own [subject list](#dl-input), switched on its subject-detection mode and marked the start of tracking as
+   coming from a detected subject. The tracker read the list and its position followed the body box, without an
+   `fcs_dl`-style starter like the E-M1X's.[^cam1] At first our mod set the AF point itself. Once it stopped doing that
+   in C-AF+TR, the tracker's point drove the AF point on a detected bird.[^cam1] It was slow to pick a bird up on fast
+   pans.[^cam1] A later version put the AF point on our body box instead. Setting it at the step where C-AF+TR picks its
+   area didn't hold, because the tracker's own point kept replacing it. Taking over the tracker's AF-point setter did
+   hold it while tracking ran.[^cam2] The runs did not measure how many more pictures come out sharp, or how much the
+   tracker's own fusion adds to the boxes. The results, with the lag on fast circles and the attempts at re-finding a
+   lost bird, are on [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).
+2. **Tune the `0x79a2` table.** Not tried on the camera. Thresholds such as the lost timers, trust history and chase
+   frame are data. A card mod could rewrite the RAM copies after `mdet_laf_init_param`, or the table could be patched,
+   with A/B camera runs. This needs a meaning map of the 274 indices first.[^inf1]
+3. **Restore the tracking body and part setters** (kinds 5 to 7) from the OM-5 1.2, if the tracker produces body and
+   part boxes in the OM-5 II program.[^inf1] Not tried. The DL setters we restored already let a detected body or part
+   set the AF point.[^cam1]
+4. **Log the tracker on the camera.** Partly done. Our test mods logged the tracker's position and state flags, whether
+   it had read our list, and which AF point kind was in use.[^cam1][^cam2] They did not log the trust and shield flags
+   for each frame, so we still can't say which failure is most common. The module also has a full logger of its own
+   (`mdet log`, a real-time log, `[CPU0][CPU2]` lines, `MDET TRACK EMS1/EMS2 INFO` items), which we haven't
+   used.[^fw1]
+
 ## Tasks and modules
 
 The focus task and the AF sequencer run at a high priority on the main processor. The tasks come from the CPU0 static
@@ -109,27 +262,12 @@ task table.[^fw1] The table below lists each task, its number and priority, and 
 *AF tasks and modules. Entry points and ranges are in the address reference.*
 
 - On the E-M5 III, task record 99 is `LENS_ASKDATA`. The focus task is record 98, whose entry references
-  `FCS_QUEUE_RECIEVE`.[^fix1] See also:
-  [lens communication](../hardware/lens-communication.md#requests-queue-and-tasks).
+  `FCS_QUEUE_RECIEVE`.[^fix1] See also: [lens
+  communication](../hardware/lens-communication.md#requests-queue-and-tasks).
 - The tracker's real-time log prints `[CPU0:…] [CPU2:…]` columns, so the tracker spans CPU0 and CPU2.[^fw1] How the
   work is split per function is inferred.[^inf1]
 
-## Focus data
-
-The focus task works from two kinds of data. The sensor has special pixels that see the scene from two sides of the
-lens. When the image is out of focus, the two views are shifted against each other. The size and direction of the shift
-tell the camera how far to move the lens and which way. This is phase detection. It is fast because one reading is
-enough.
-
-Contrast works differently. The camera measures how much fine detail an area has. It moves the lens and looks for the
-position where detail peaks. Contrast is slower but very accurate. The camera uses it when phase data is weak, for
-example in low light or with older lenses.
-
-In the firmware, on-sensor phase detect ("PFP" data, vertical and horizontal per area, still and live-view sets) gives a
-defocus amount per AF block (`[fcs]p_defocus_info`, `p_area_defocus`, `p_selected_block`). Contrast AF reads three
-high-pass filter values per area per frame (`HPF1/2/3`, `[contrast]get contrast start`). It scans the lens for the peak
-(`FCS FA SCAN LOOP`, `FullScanMode`, `4times scan`).[^fw1] That PFP means on-sensor phase pixels is a
-reading.[^inf1]
+### Focus and C-AF log strings
 
 - **Phase detect.**[^fw1]
     - The AF data side names the phase-detect buffers `[fcs_ip]pfp_address.p_varea_b / p_harea_b / p_vdoku_b /
@@ -147,18 +285,6 @@ reading.[^inf1]
 - **Hybrid.** The face and tracking interface prints `hyb_result_flag`, `hyb_object`, `hyb_detect_state`, `hyb_state`
   and `hyb_shield_flag`.[^fw1] A reading is that "hyb" is the combined phase, contrast and subject state.[^inf1]
 - The contrast library is shared across bodies.[^fw1] See also: [star autofocus](starry-sky-af.md).
-
-## C-AF prediction and lock-on
-
-In single AF the camera focuses once and stops. It most likely uses phase detection to get close and a short contrast
-check to finish.[^inf1] In continuous AF the camera keeps focusing while the button is half-pressed, and it has to
-predict where a subject moving towards or away from the camera will be at the next frame.
-
-C-AF keeps a focus-position history and fits a curve. `C-AF inipos 2D_a/2D_b/2D_c` are the coefficients of a
-second-order fit of lens position over time. They place the lens for the next frame (`prediction.pos`, `NXT pos`,
-`spd`, `frat`). The history is logged too.[^fw1] "Quadratic fit" is inferred from the three coefficients.[^inf1] The
-log strings below show what the prediction works with.
-
 - **Prediction logs.** `C-AF inipos exp 1/3`, `prediction.tim`, `FPS`, `NXT base/ofst/pos`, `spd_org`, `NXT spd`,
   `NXT frat`, `doutai_result` (moving-body result), `2D_a/b/c`, `lens 120`, `CAM mode`, `dir`, `spd_coe`, `fno`,
   `max spd` and `NXT OCOEFF`.[^fw1]
@@ -168,30 +294,13 @@ log strings below show what the prediction works with.
   `judge_reliability(all NG / OK->NG)`.[^fw1] A reading is that C-AF falls back to a contrast scan when phase data
   turns unreliable.[^inf1]
 
-### Lock-on levels
-
-C-AF lock-on (`mode_af_lockon_level`) maps the menu level to how long and how large a focus jump C-AF ignores.[^fw1]
-This stops the focus jumping to something that crosses in front of the subject. The lock-on init function writes the level's values. `lock_on_exec` and `is_deter_lockon` read them.[^fw1]
-
-| level | runs | lock_on_time | pulse_mag_th_plus | pulse_mag_th_minus |
-|---|---|---:|---:|---:|
-| −2 | no | 100 | 160 | 160 |
-| −1 | yes | 200 | 160 | 80 |
-| 0 | yes | 400 | 128 | 48 |
-| +1 | yes | 800 | 96 | 40 |
-| +2 | yes | 1600 | 66 | 32 |
-
-*C-AF lock-on levels and their values, read in the firmware.*
-
-A reading is that, while lock-on runs, a focus jump larger than the pulse thresholds is held off for up to
-lock_on_time (likely milliseconds) before C-AF follows it.[^inf1] Which menu sign of C-AF sensitivity maps to which
-level is not checked.
-
 ## AF target and AF point
 
 Several sources can propose a target. These are the subject-detection result, a touched face, a face, the tracker and
-the normal AF area. A chooser picks one in a fixed order and writes it into one AF point record. The focus task then
-reads the focus data at that point. The OM-5 II can still write only some of the record kinds.
+the normal AF area. The [target chooser](face-detect.md#target-order) tries most of them in a fixed order. The tracker's
+point comes in through the [C-AF area chooser](subject-tracking.md#c-af-area-chooser), which picks one case per frame
+while C-AF runs. The result goes into one AF point record. The focus task then reads the focus data at that point. The
+OM-5 II can still write only some of the record kinds.
 
 The target chooser and the candidate slots are on the [face page](face-detect.md#how-af-uses-it). The AF
 target step switches on the mode through a table.[^fw1]
@@ -207,11 +316,12 @@ C-AF start and restart ask the DL branch first.[^fw1]
 
 - **AF point block.** It holds a kind byte (1 face, 2 touch face, 3 eye, 4 tracking, 8 clipped LV, 9 magnify), a
   position, a size and a grid point. Its getter has 26 callers.[^fw1]
-- **Setters.** The OM-5 II keeps only setter kinds 1 to 4, 8 and 9.[^fw1]
+- **Setters.** The stock OM-5 II keeps only setter kinds 1 to 4, 8 and 9.[^fw1]
     - The tracking body and part setters (kinds 5 to 7, `fcs_coordinate_set_af_point_tracking_*`) are bare returns.
     - The DL setters (kinds 10 to 12) are bare returns too.
-    - So in the OM-5 II program a tracker body or part result cannot move the AF point. Only plain tracking (kind 4)
-      can.
+    - So in the stock OM-5 II program a tracker body or part result cannot move the AF point. Only plain tracking
+      (kind 4) can. In our tests we restored the DL setters, and kinds 10 to 12 then set the AF point in
+      C-AF and C-AF+TR.[^cam1][^cam2] Kinds 5 to 7 are still empty.
 
 See also: [lineage](../bodies/lineage.md) and [Chip overview](../hardware/soc-overview.md).
 
@@ -219,7 +329,8 @@ See also: [lineage](../bodies/lineage.md) and [Chip overview](../hardware/soc-ov
 
 Two tiny checks in the focus code decide whether subject detection is in charge. The first asks whether the subject
 detector is choosing the target right now. The second asks whether tracking that the detector started is still holding
-the AF area. They matter because our subject detection has to pass them to steer tracking.
+the AF area. Our subject detection had to get past the first to set the AF point directly. Feeding the tracker's
+[subject list](#dl-input) needs neither.
 
 Two tiny functions right after `tracking_af_area_continue` return 0 (`clr d0; retf`) on the OM-5 II and in every
 OM-5-line body. They are real code only on the E-M1X.[^fw2] See also: [lineage](../bodies/lineage.md).
@@ -236,8 +347,8 @@ OM-5-line body. They are real code only on the E-M1X.[^fw2] See also: [lineage](
 
 ### Gates on the E-M1X
 
-The E-M1X has an `fcs_dl` module in its focus code. Its strings are `[DL]fcs_dl_initialize`, `[DL]fcs_dl_start_tracking`,
-`[DL]fcs_dl_update`, `[DL]mdet_dl_end_tracking` and `[DL]fcs_dl_end`.[^fw1]
+The E-M1X has an `fcs_dl` module in its focus code. Its strings are `[DL]fcs_dl_initialize`,
+`[DL]fcs_dl_start_tracking`, `[DL]fcs_dl_update`, `[DL]mdet_dl_end_tracking` and `[DL]fcs_dl_end`.[^fw1]
 
 `fcs_dl_start_tracking` takes the detection list (body count at +11, 38-byte body records from +20) and picks a body.
 It sends the tracker a start message with the body's box. If that succeeds, it sets the DL tracking state word to
@@ -262,14 +373,20 @@ It sends the tracker a start message with the body's box. If that succeeds, it s
 
 ### What the gates mean for subject detection
 
-Making the DL branch win needs three things.[^inf1]
+Reading the code, with the E-M1X as the reference, suggested that making the DL branch win needs three things.[^inf1]
+Our camera runs have since tested them on the OM-5 II program.
 
-1. Gate A, or its wrapper, must say yes.
-2. The DL AF-point setters must be restored.
-3. For tracker-assisted subject AF, an `fcs_dl`-style starter must hand a detected body to the tracker and set the
-   state that gates A and B read.
+1. **Gate A, or its wrapper, must say yes.** Needed in plain C-AF. We made the wrapper answer yes while a box was shown.
+   When a later version answered no there, C-AF went back to the normal centre area.[^cam1]
+2. **The DL AF-point setters must be restored.** Needed. With the wrapper saying yes and the target slots filled, but
+   the setters still empty, the AF point stayed off the bird. With the setters restored it moved to our box in
+   C-AF.[^cam1]
+3. **An `fcs_dl`-style starter must hand a detected body to the tracker** and set the state that gates A and B read. Not
+   needed in that form for the OM-5 II's tracker. Our mod switched on the tracker's subject-detection mode and marked
+   the start of tracking as coming from a detected subject, and the tracker then took our boxes.[^cam1] We left gate B
+   alone, so its part is untested.
 
-The E-M1X code is the reference.[^inf1]
+S-AF has a separate path, described under [S-AF](subject-tracking.md#s-af).
 
 ### Empty tracking body and part setters
 
@@ -286,13 +403,8 @@ A reading follows.[^inf1]
 
 ## The tracker
 
-When C-AF with tracking starts, the tracker takes the subject under the AF point and follows it frame by frame. Each
-frame it weighs its helpers (motion search, colour and size search, faces, depth and subject detection), checks how
-much it trusts each one and picks one position. It also predicts where the subject will move next. When the face
-detector finds a face on the subject, the tracker can use it. The position goes to the focus task as the tracking AF
-point. The subsections below follow the module from its names and hardware to the hand-over to AF.
-
-The tracker is the `mdet_laf` module.
+The tracker is the `mdet_laf` module. What it does in each frame is under [How the tracker follows a
+subject](#how-the-tracker-follows-a-subject).
 
 ### Names
 
@@ -309,9 +421,9 @@ The tracker is the `mdet_laf` module.
     - Driver functions `ems1_drv_open`, `_iocontrol`, `_start`, and a request queue (`[ems1 if queue info]`).
     - Interrupt names `EMS1_DRV_INT_BC1/BC11-14/BC2/BC21-24/TR1-3`.
     - Used for block motion search: `calc_quantity_movement`, `calc_trvec_a/b` (tracking vectors),
-      `judge_mdet_block_trust`, moving-object detection with labelling
-      (`mdet_laf_ems1_mod_area_decision_labeling`, `get_combine_label`) and camera shake removal
-      (`mdet_laf_ems1_mod_gyro_variation_detect`). What each function does is inferred from these names.[^inf1]
+      `judge_mdet_block_trust`, moving-object detection with labelling (`mdet_laf_ems1_mod_area_decision_labeling`,
+      `get_combine_label`) and camera shake removal (`mdet_laf_ems1_mod_gyro_variation_detect`). What each function does
+      is inferred from these names.[^inf1]
 - **EMS2.**[^fw1]
     - Driver functions `ems2_drv_iocontrol` and `_start`.
     - Areas `EMS2_DRV_AREA_IN1-3`, `SIM1-3` (similarity), `EVA1-3` (evaluation), `SA1-3` (search area) and
@@ -353,10 +465,9 @@ path.[^fw1]
 
 ### PDT (phase-detect depth tracker)
 
-The depth tracker's functions are `calc_defocus_correlation`, `calc_subject_region`,
-`scan_area_top/right/bottom/left`, `calc_center`, `calc_defocus_basic`, `judge_reliability`, `calc_vecter`,
-`calc_predict_defocus`, `calc_predict_position`, `judge_occlusion`, `judge_pass_occlusion`, `judge_return_occlusion` and
-`judge_reset`.[^fw1]
+The depth tracker's functions are `calc_defocus_correlation`, `calc_subject_region`, `scan_area_top/right/bottom/left`,
+`calc_center`, `calc_defocus_basic`, `judge_reliability`, `calc_vecter`, `calc_predict_defocus`,
+`calc_predict_position`, `judge_occlusion`, `judge_pass_occlusion`, `judge_return_occlusion` and `judge_reset`.[^fw1]
 
 A reading from the names follows.[^inf1] It grows a region of similar defocus around the target in the phase-detect
 map and follows it. It predicts the region's next depth and position, and it recognises when something passes in
@@ -364,7 +475,8 @@ front. Whether PDT runs in plain C-AF+TR on the OM-5 II is not checked.
 
 ### DL input
 
-The tracker has an input for subject-detection results. It is a lead for our subject detection.[^fw1]
+The tracker has an input for subject-detection results.[^fw1] It is empty in the stock OM-5 II, and our tests fill it
+with our own boxes.[^cam1]
 
 **The subject list** is 324 bytes. A 20-byte header is followed by up to 8 records of 38 bytes.[^fw1]
 
@@ -383,7 +495,9 @@ The tracker has an input for subject-detection results. It is a lead for our sub
 *Layout of the subject list, read in the firmware. That the eleventh byte of a part is a score is inferred.[^inf1]*
 
 - The three parts match the network's three outputs (body, head, eye).[^inf1] This is inferred from the bird net. See
-  also: [Chip overview](../hardware/soc-overview.md). The coordinate scale is not traced yet.
+  also: [Chip overview](../hardware/soc-overview.md).
+- **Coordinates.** Most likely centre x and y in the tracker's 640 × 480 frame.[^inf1] Boxes we wrote that way put the
+  tracker's position on our body box.[^cam1]
 - **State bytes.** A valid byte of 0 makes the reader return 2 (no data). A ready byte is 1 when results are ready, and
   0 makes the reader return 3. A selected-record byte holds 0 to 7, or 255 for none.[^fw1]
 - **Writer.** The MDET_DL result handler builds the list from the network decode arrays. It then calls the
@@ -402,18 +516,21 @@ another otherwise. `mdet_laf_get_dl_detection_result` unpacks it.[^fw1]
 **When the tracker reads it.**[^fw1]
 
 - Each EMS1 frame, `mdet_laf_exec_ems1` calls the reader when the message subtype is 2 and a read-block byte is 0. The
-  byte is cleared by `mdet_laf_init_param`.
+  byte is cleared by `mdet_laf_init_param`. Tracking start sets it to 1 again unless the start is marked as coming from
+  a detected subject and a record was selected, so a feed has to mark the
+  [tracking-start source](subject-tracking.md#tracking-start-source) and have a subject in the list at that moment.
 - It then takes the DL path when the **DL mode flag** is non-zero, and the plain path otherwise.
 - The DL mode flag and a second flag beside it are set in the mode-change handler from message bytes +107 and +108.
 - Those bytes come from the AF side. +107 is 1 when byte +24 of the live-view evaluation task's mode-change message is
   non-zero. That message comes from the AF state machine.
 
-A reading is that byte +24 is the subject-detection setting as the AF side sees it.[^inf1]
+Byte +24 comes from one bit of a client mask, most likely the subject-detection client.[^inf1] The trace is under
+[Tracker DL mode](subject-tracking.md#tracker-dl-mode).
 
 **How DL tracking starts.** The E-M1X starts DL tracking from the focus side. `fcs_dl_start_tracking` picks a body and
-calls `mdet_dl_start_tracking(id, part)`, which sets the DL tracking state to 1. A fourth function ends it. None of these
-four has an OM-5 II or OM-5 counterpart.[^fw2] The newer tracker instead runs DL as a mode. It reads the list every frame
-and picks the subject itself (`dl_search_tracking`, `dl_detection_select`).[^fw1]
+calls `mdet_dl_start_tracking(id, part)`, which sets the DL tracking state to 1. A fourth function ends it. None of
+these four has an OM-5 II or OM-5 counterpart.[^fw2] The newer tracker instead runs DL as a mode. It reads the list
+every frame and picks the subject itself (`dl_search_tracking`, `dl_detection_select`).[^fw1]
 
 ### Motion search units (EMS1 and EMS2)
 
@@ -456,9 +573,11 @@ See also: [Motion search unit (EMS1)](../hardware/motion-unit.md), the EMS1 deep
       hardware itself.
     - The same blocks carry the E-M1X's subject-aware tracking.
 - **A neural tracker.**[^inf1]
-    - A full network tracker that replaces EMS would need to run every live-view frame on the image engine.
-    - The cheaper path is the native hybrid. The network proposes boxes a few times a second into the DL list. EMS1
-      and EMS2 hold the subject between detections, with the per-class lost limits above.
+    - A full network tracker that replaces EMS would need image-engine time in live view, beside detection. It would
+      have to run often enough to keep hold of the subject between passes.
+    - The camera's own code also has a cheaper hybrid path. The network proposes boxes into the DL list. EMS1 and EMS2
+      hold the subject between detections, with the per-class lost limits above. This is the first of the [improvement
+      ideas](#improvement-ideas).
     - A network trained for this must agree with the EMS result between detections, or the tracker will jump.
 
 ### Tracker generations
@@ -498,25 +617,6 @@ Function matching across bodies (structural matching) gives these counts for the
 - **Reading the values.** The table is one parameter record in block0, found by its id and count. The debug logger
   can print many of them.[^fw1]
 
-### When the tracker gives up
-
-`mdet_laf_judge_lost` runs three elapsed-time clocks on three not-tracking conditions. The clocks use a timer that
-counts down. Each condition has its own flag.[^fw1]
-
-| set (selected by) | searching after | lost after a further | index |
-|---|---|---|---|
-| default | 500 000 / 500 000 | 1 000 000, never | 241-250 |
-| second mode flag ≠ 0 | 500 000 / 500 000 | 1 000 000, never | 251-258 |
-| DL mode flag = 1 | 166 666 / 1 000 000 | 1 000 000, never | 265-272 |
-
-*The tracker's lost timers, read in the firmware. RAM locations are in the address reference.*
-
-- When either first clock passes its limit, the tracker enters a searching state. It keeps a fallback box (index
-  245/246 = 100/100).[^fw1]
-- When searching lasts longer than the next limit, it sets lost.[^fw1]
-- A reading is that the units are microseconds. So the target is searched for after 0.5 s without trust and dropped
-  about 1 s later. The 1/6 s set likely belongs to a subject-detection mode.[^inf1]
-
 ### Tracker to AF point
 
 1. `fcs_tracking_get_mdet_coordinates` calls `mdet_laf_get_fcs_coordinates`. It copies the result into the
@@ -524,66 +624,29 @@ counts down. Each condition has its own flag.[^fw1]
 2. `fcs_coordinate_update_af_area_tracking` clamps x to 0-639 and y to 0-479. It fills the tracking slot (+1 valid,
    +4/+8 = 640/480, +12/+16 = x, y).[^fw1]
 3. `fcs_coordinate_set_af_point_tracking` copies the slot into the AF point block as kind 4 and maps it to the AF
-   grid.[^fw1]
+   grid.[^fw1] In our C-AF+TR runs this was the AF point on the logged lines, through case 6 of the
+   [C-AF area chooser](subject-tracking.md#c-af-area-chooser), while the tracker's point was in charge.[^cam1]
 4. The take_focus side keeps the tracking state machine. Its functions are `[TR]tracking_exec_state` (34 callers),
    `[TR]fcs_tracking_set_tracking_control_type`, `[TR]mvaf_vector_state`, `[TR]tracking continue`,
    `[TR]release_tracking_set [af_point type]` and `[TR]fcs_tracking_clear_info`.[^fw1]
 
-## Limits of tracking
-
-Tracking fails in a few typical ways, and each points at a different fix. The list below is the reading from the code.
-
-These are likely reasons why C-AF+TR loses subjects, from reading the code. Each is inferred unless marked. None is
-tested.[^inf1]
-
-1. **No learned subject model.** Without subject detection, the tracker follows a patch by block motion (EMS1) and a
-   colour and size model (EMS2), helped by faces.[^fw1] Similar colours, crossing objects and changes of shape or light
-   can pull it off the subject. This effect is general knowledge, not measured. The code to fuse a neural detector is
-   present but has no input in the OM-5 II program.[^fw1]
-2. **Low-resolution input.** The size table points to a picture about 320 pixels wide for the search. Small or distant
-   subjects then cover few blocks.
-3. **Tracking body or part does not move the AF point.** The OM-5 II emptied the tracking body and part setters
-   (kinds 5 to 7). So only the single tracking point can steer focus.[^fw1]
-4. **Hard timers.** Half a second without trust starts a search, and about a second later the target is dropped (see
-   [When the tracker gives up](#when-the-tracker-gives-up)). An occluded subject that comes back later is not picked
-   up again.
-5. **Tracking and focus are separate loops.** The tracker hands an x, y position to the focus system.[^fw1] C-AF then
-   uses phase data at that grid point with its own prediction and lock-on. A wrong tracker position is focused
-   faithfully. A big depth jump at the new position can be held off by lock-on.
-
-## Improvement ideas
-
-The limits above suggest a short list of changes, each starting from code that already exists in the camera.
-
-Ranked, most promising first.
-
-1. **Feed our subject detection into the tracker.** Write the network's boxes into the native DL list. Add an
-   `fcs_dl`-style starter, modelled on the E-M1X's `fcs_dl_start_tracking`, that starts tracking on a detected body.
-   Then answer the two gates. The OM-5 II tracker's own DL fusion would then run.[^inf1] A desk trace comes first. It
-   should cover the list format, the tracker start message, and whether `mdet_laf_dl_*` runs without the DL setting.
-2. **Tune the `0x79a2` table.** Thresholds such as the lost timers, trust history and chase frame are data. A card mod
-   could rewrite the RAM copies after `mdet_laf_init_param`, or the table could be patched, with A/B camera runs. This
-   needs a meaning map of the 274 indices first.[^inf1]
-3. **Restore the tracking body and part setters** (kinds 5 to 7) from the OM-5 1.2, the same way as the DL setters,
-   if the tracker produces body and part boxes in the OM-5 II program.[^inf1]
-4. **Log the tracker on the camera.** The module has a full logger (`mdet log`, a real-time log, `[CPU0][CPU2]`
-   lines, `MDET TRACK EMS1/EMS2 INFO` items).[^fw1] A probe that dumps the trust, shield and lost flags per frame would
-   show which failure is most common.[^inf1]
-
 ## Open questions
 
-- The tracker's input picture size and rate (EMS1 block grid, `get_bayer_resize_datasize`, `low_framerate`).
+- Why a detected bird that comes back is not always picked up again, and why the tracker lags on fast subjects.
+- Whether feeding the tracker gives more sharp pictures.
+- The tracker's input picture size and rate (`get_bayer_resize_datasize`, `low_framerate`). What is known of the
+  block grid is on [Motion search unit](../hardware/motion-unit.md).
 - The meaning of each `0x79a2` index. The debug logger can print many of them.
 - Which conditions the three not-tracking flags stand for (EMS1, EMS2, face?).
 - Whether PDT runs in plain C-AF+TR.
 - How the lock-on level sign relates to the menu's C-AF sensitivity.
-- The focus task's command set. `0x1100` (S-AF) and `0x1b00` (astro) are known from
-  [star autofocus](starry-sky-af.md).
+- The focus task's command set. `0x1100` (S-AF) and `0x1b00` (astro) are known from [star autofocus](starry-sky-af.md).
 
 ## Further reading
 
 - [Face and eye detection](face-detect.md) covers the face detector and how AF chooses a face.
-- [Subject detection](subject-detection.md) covers the network side, and [Face and subject AF options](af-detect.md) sorts the features by body.
+- [Subject detection](subject-detection.md) covers the network side, and [Face and subject AF options](af-detect.md)
+  sorts the features by body.
 - [Motion search unit](../hardware/motion-unit.md) describes the motion search hardware.
 - [star autofocus](starry-sky-af.md) uses the same contrast code.
 
@@ -804,10 +867,15 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware of the OM-5 II 1.1, the stock E-M5 III 1.7 and, where named, the E-M1X, 2026-11-25.
 [^fw2]: Function matching between the OM-5 II, OM-5, E-M1 III, E-M5 III and E-M1X firmware, 2026-11-25.
 [^inf1]: Inferred, not traced to the end or not tested, 2026-11-25.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
+[^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
 [^fix1]: Corrected 2026-11-25. The focus task number and entry first given for the E-M5 III were the OM-5 II's.
 
 ## History
 
+- 2026-12-23: this page still described feeding our detections into the tracker as untried, and said it needed an
+  `fcs_dl`-style starter and both gates. We had run it on our camera on 2026-11-25, without the starter and without
+  changing gate B. The limits and ideas now say what the camera runs showed.
 - 2026-11-25: the focus task's E-M5 III task number and entry were corrected. The values first given were the OM-5
   II's (task 99). On the E-M5 III, record 99 is `LENS_ASKDATA` and the focus task is record 98.
 

@@ -141,10 +141,10 @@ causes may come from the power microcontroller.[^inf1]
 |---:|---|---|---|
 | 0 | `+0x00` bit 1 clear | `0x1000001` | battery inserted |
 | 1 | `+0x48` bit 0, wake input 0 | `0xc` | power switch |
-| 2 | bit 1, input 1 | `0x100` | input 1, meaning open. Not the USB cable, which is factor `0x400`[^fw3] |
+| 2 | bit 1, input 1 | `0x100` | input 1, probably the half-press, because the start code turns it into the wake kind `1ST_RELEASE`[^inf4]. Not the USB cable, which is factor `0x400`[^fw3] |
 | 3 | bit 2, input 2 | 0 | handled by a separate function instead |
 | 4 | bit 3, input 3 | `0x1506` | card inserted (the Atlas has the same value on the E-M10 II) |
-| 5 | bit 4, input 4 | `0x1229` | input 4, meaning open |
+| 5 | bit 4, input 4 | `0x1229` | input 4, probably the Bluetooth module, because its wake kind is `BLE`[^inf4] |
 | 6, 7 | bit 5 or 6, alarms | `0x1000003`, or `0x1000006` when `+0x04` holds `0x01000006` | timed wake |
 | 8 | bit 7 or 8 | `0x1000002` | watchdog reset |
 | 9 | no flag | `0x1000001` | none |
@@ -164,7 +164,8 @@ kind `CONNECT_USB`.[^fw3]
    power-off was a sleep".[^fw3]
 2. Lock interrupts, send power command 75 and set `+0x00` bit 1, the clean power-off mark.[^fw3]
 3. Write the inverted wake mask to `+0x48`. The mask comes from the caller's list of allowed wake inputs, with input 2
-   always added. Battery-empty and damage power-offs pass an empty mask.[^fw3]
+   always added. Battery-empty, damage, forced, interval and restart power-offs pass an empty mask, and so does a sleep
+   power-off with Auto Power Off at 5 minutes.[^fw3][^fw5]
 4. Put the memory PHY in low power. Main memory is not put in self-refresh here.[^fw3]
 5. Write `0x19721030` to `+0x44`, commit and spin.
 
@@ -247,7 +248,8 @@ The emulator starts after the stage-0 init, so the watchdog and wake set-up neve
 
 ## Open questions
 
-- What wake inputs 1, 2 and 4 are wired to, such as USB, a key or the hot shoe. A Wi-Fi shell read of `+0x58` to
+- What wake input 2 is wired to, and whether inputs 1 and 4 are the half-press and Bluetooth, as their wake kinds
+  suggest. A Wi-Fi shell read of `+0x58` to
   `+0x68` with the switch, cable and card in different states would settle it.
 - The exact meaning of `+0x8c` bits 7 and 8, and the time-out unit. A timed camera test (`wdt time`, then a hang) would
   settle it.
@@ -320,9 +322,11 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-23, with byte scans of the E-M5 III, OM-5, E-M1 III and OM-1 images.
 [^inf1]: Inferred, 2026-11-23.
 [^fw3]: Read in the firmware, 2026-11-30, in the sleep and power-off trace.
+[^inf4]: Inferred, 2026-12-23, from the wake-kind names in the E-M5 III 1.7 debug text.
 [^emu1]: From om-emu's documentation and board model (MIT), facts only, read at commit 3158147, 2026-11-23.
 [^emu2]: Seen in om-emu at commit 3158147, 2026-11-23.
 [^fw4]: Read in the firmware, 2026-12-16, E-M5 III 1.7.
+[^fw5]: Read in the firmware, 2026-12-23, in the shut-down entry of E-M5 III 1.7.
 [^emu3]: Seen in om-emu on our shooting-path branch, 2026-12-16.
 
 Other sources: the OM Firmware Atlas power-on factor record for the E-M10 II, from atx's fenykl SDK.

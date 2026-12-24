@@ -52,7 +52,8 @@ which movie sizes and frame rates the camera offers.
   crop. C4K uses the full width. FHD is a 2 × 2 binned band.[^fw1][^inf1] See
   [sensor modes](../hardware/sensor.md#sensor-modes).
 - **Scaler.** The movie scaler is the fixed image pipeline set from that table. It already uses non-integer ratios such
-  as 5184 → 4096. Image-engine job 10 is not part of it, because its caller is the still task.[^fw1][^inf1]
+  as 5184 → 4096. Image-engine job 10 is not part of it. That job gets a separate buffer that the firmware names for
+  white balance, not the main picture buffer.[^fw4] In movie mode the code normally skips it.[^inf3]
 - **Encoder.** It is H.264 only, in a Panasonic-style AVpi framework (`CAvpiVenH264*`, `SAvScaEncVideoParam` with
   Hsize/Vsize/MaxHsize/MaxVsize). The rate-control level table stops at Level 5.1 (983040 macroblocks/s, 36864 per
   frame). There is no HEVC. The OM-1 adds it.[^fw1]
@@ -236,6 +237,10 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware, 2026-11-07.
 [^inf2]: Inferred, not traced or tested, 2026-11-07.
 [^fw3]: Read in the firmware, 2026-11-25.
+[^fw4]: Read in the firmware, 2026-12-23, E-M5 III 1.7: every caller of job 10, its buffers and the test that
+    skips it. The buffer's purpose comes from its name. We haven't seen its contents.
+[^inf3]: Inferred, 2026-12-23, E-M5 III 1.7. We followed the skip value through the code from the exposure record to the
+    frame. One combination of settings may still let the job run, and we haven't tested it on a camera.
 [^emu1]: Seen in om-emu, 2026-11-22.
 [^fix1]: Address corrected 2026-11-25. See [History](#history).
 [^fix2]: Corrected 2026-11-25. cfg+22 was first read as a recording kind. See [History](#history).
@@ -243,6 +248,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-23: we ruled job 10 out because "its caller is the still task". The caller handles live-view and movie frames.
+  Job 10 is still not the scaler, because it never receives the main picture buffer.[^fw4]
 - 2026-11-07: the log data was first thought to live in the block 2 sub-block (E-M5 `0x45b20000`, OM-5 `0x44860000`, 70% match). That sub-block is bank 6 (image-engine jobs).
 - 2026-11-25: the bitrate rows were first placed at `0x6053a584`. They start at `0x6053da84`.
 - 2026-11-25: cfg+22 was first read as a recording kind, and which kind gets 2 h was open. It is the movie size code.

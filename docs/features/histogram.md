@@ -3,7 +3,7 @@
 <!-- one page -->
 <!-- house style -->
 
-*Last reviewed 2026-12-16.*
+*Last reviewed 2026-12-23.*
 
 The E-M5 III can show two curves on the live histogram. Both measure brightness. When the zoom frame is on,
 the second curve tells you about the part of the picture inside it. You can compare a face with the whole scene
@@ -122,9 +122,11 @@ see the curves clearly.[^cam1]
 
 ### Status
 
-We gave each channel a strip of its own. The camera kept drawing its usual histogram over the strips.
-In a later test the display flickered between our stack of little graphs and one big one. We tried
-a further change in the emulator. We haven’t seen it run on the camera.[^cam2]
+We gave each channel a strip of its own. The camera kept drawing its usual histogram over the strips. In a later test
+the display flickered between our stack of little graphs and one big one. The stock curve was being drawn first and our
+graphs painted over it, so we replaced the call that draws the stock curve. That worked in the emulator. On our E-M5
+III, using XF2 test firmware on 8 December, it drew the three graphs and the display still flickered, so the change
+didn't cure it.[^cam2][^own1] We don't know why yet.
 
 ## Raw histogram
 
@@ -174,12 +176,15 @@ which graphs each camera offers in live view.[^fw3]
 [^fw3]: OM-5 1.2 and OM-1 1.9 firmware, 2026-11-20.
 [^emu1]: E-M5 III 1.7 drawing routines and INFO screen trace in om-emu. Drawing loop checked 2026-12-15.
 [^cam1]: Our E-M5 III with test firmware, 2026-11-22. Colour measurements, controls and palette changes.
-[^cam2]: Our E-M5 III with test firmware, 2026-11-22 and 2026-11-23. Stacked graphs and flicker. Later drawing change tested in om-emu only.
+[^cam2]: Our E-M5 III with test firmware, 2026-11-22 and 2026-11-23. Stacked graphs and flicker. The last version was also run in om-emu.
+[^own1]: Reported by the camera's owner from memory, 2026-12-23. That the mod was loaded and turned on comes from the card's mod log, 2026-12-08, using XF2 test firmware.
 [^cam3]: Camera log and the corresponding RGB experiment code, 2026-11-22. Checked the logged count against its writer on 2026-12-15.
 [^inf1]: Inferred from the live-view frame layout and exposure settings, 2026-11-23.
 
 ## History
 
+- 2026-12-23 · We said the last version had only run in the emulator. It also ran on the camera on 8 December, and the
+  display still flickered.
 - 2026-12-16 · The earlier description treated every supplied buffer as a request for a measurement.
   Continuous mode uses only the two brightness buffers. The first non-zero main address selects the channel
   in single-shot mode.

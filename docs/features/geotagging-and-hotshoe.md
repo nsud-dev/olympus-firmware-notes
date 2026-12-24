@@ -70,8 +70,8 @@ The shoe's flash contacts carry a **bidirectional serial link** (`stb_external.c
   path but no external microphone.[^fw1]
 - **GPIO names** on the flash side are `PER_GIO_FLIGBT_SEL`, `PER_GIO_EXFLCNDS`, `PER_GIO_PWCNTEXFL`,
   `PER_GIO_EXFLCH`, `PER_GIO_FLCCHG` and `PER_GIO_FLCFULL`.[^fw1]
-- **Protocol.** The pin-level protocol (clock, levels, framing) is not known. The link is serial channel 13.[^fw2] It
-  is set up at about 20.8 kbit/s.[^inf2]
+- **Protocol.** The pin-level protocol (levels, framing) is not known. The link is serial channel 13.[^fw2] It
+  is set up at 20.8 kbit/s.[^fw4]
 
 See also: [flash and hot shoe](../hardware/flash.md#hot-shoe-link), which has the full map.
 
@@ -279,7 +279,7 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware of the E-M5 III 1.7 and newer bodies (OM-5 1.2 as an expanded RAM image and its ARM rootfs), 2026-11-17.
 [^fw2]: Read in the firmware, 2026-11-25.
 [^fw3]: Read in the E-M5 II and E-M5 (Mark I) firmware, 2026-11-21.
+[^fw4]: Read in the firmware, 2026-11-28.
 [^inf1]: Inferred, 2026-11-17.
-[^inf2]: Inferred, 2026-11-25.
 [^pol1]: Decision, 2026-11-17.
 

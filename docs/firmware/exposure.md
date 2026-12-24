@@ -398,7 +398,8 @@ See also: [Flash and hot shoe](../hardware/flash.md#a-flash-shot).
 
 ## Debug shell `exp`
 
-Read-only printers are safe over the [Wi-Fi debug shell](../features/wifi-debug-shell.md).[^fw4]
+The help text of these read-only printers suggests they change nothing. We haven't run them, so they aren't on the
+[Wi-Fi debug shell](../features/wifi-debug-shell.md#which-commands-are-safe) page's list of safe lines.[^fw4]
 
 - Read-only: `exp dbginfo`, `exp still on` then `exp still info`, `exp movie mode`, `exp movie bv [flags]`,
     `exp movie bvmap`, `exp cam ae 1`, `exp cam exp 1`, `exp lens 1`, `exp af 0 1` (program-line log),
@@ -566,5 +567,6 @@ work, and amber for a correction.
 - 2026-11-25: older notes, including [OS and framework](os-and-framework.md) and [Boot, a walk-through](../guides/boot.md), called
   STB_SEQ a standby sequencer. It is the strobe (flash) sequencer.
 
-[^l64a]: [code] 2026-12-07, OM-5 II descriptor table 0x6050e7b8 and E148 block0, lineage twins from.
-[^l64b]: [inferred] 2026-12-07, from the clamp above and private notes (ISO table). Not camera-tested.
+[^l64a]: Read in the firmware, 2026-12-07. OM-5 II 1.1 descriptor table `0x6050e7b8`, matched with the same code in the
+    other cameras' firmware.
+[^l64b]: Inferred, 2026-12-07, from the clamp above and the ISO table in the OM-5 II manual. Not tested on a camera.

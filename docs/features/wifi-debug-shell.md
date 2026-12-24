@@ -3,46 +3,72 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-23.*
 
 The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card makes
-the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. Nothing
-has to be flashed, because it works on the stock firmware.[^inf3]
+the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. The code
+is in the stock 1.7 firmware, so nothing has to be flashed.[^fw1] One owner reports the shell working on 1.7, and another,
+on stock 1.7, reports side effects of the card file.[^inf3][^inf6]
 
-**The network has no password.** We haven't verified that removing the file and restarting the camera keeps the
-network off. A stock E-M5 III 1.7 user reports that the setting survived the restart without the file.[^inf6]
-Some commands can damage the camera (see [Risks](#risks)). On our camera the shell ran alongside normal shooting
-and became our main test tool.[^cam1][^cam3]
+> [!WARNING]
+> The network has no password, and we can't promise that it stays off once the card file is removed. We know of no
+> tested way to turn it off for good. Read [Turning the network off](#turning-the-network-off) before you try this.
+> Some commands can damage the camera, so type only the lines listed under
+> [Which commands are safe](#which-commands-are-safe).
 
-We learned about it from fishcu/oly_fw_analysis, and a forum user reports it working on an E-M5 III 1.7.[^inf3] It also
-passed on our own E-M5 III (see [First camera test](#first-camera-test)).[^cam1] With our
-[card mod loader](card-mods.md) installed it's even easier, since a Wi-Fi shell row on the "K. Mods" menu page starts the
-same network at the next power-on, with no file on the card.[^fw2]
-
-Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`), listed in [Address reference](#address-reference).
+We learned about the shell from fishcu/oly_fw_analysis and a forum user's report of it working on an E-M5 III
+1.7.[^inf3] On our own E-M5 III it ran alongside normal shooting and became our main test tool (see
+[First camera test](#first-camera-test)).[^cam1][^cam3] With our [card mod loader](card-mods.md) installed, a Wi-Fi
+Shell row on the "K. Mods" menu page starts the same network at the next power-on, with no file on the card.[^cam4]
 
 ## Summary
 
 - A settings file in the card's `PARAMDT` folder sets one internal camera setting, and the camera starts its own Wi-Fi
-  network with no password and a text console on network port 23.[^fw1][^inf1][^inf3]
-  A stock E-M5 III 1.7 user reports that the setting persisted without the file after power-off. We haven't
-  verified that the network stays off after a restart.[^inf6]
+  network with no password and a text console on network port 23.[^fw1][^cam1]
+- An owner with stock 1.7 reports that the setting was still active at the next power-on without the file. We
+  have no record of whether the network came back too, and no result from our own camera
+  ([Turning the network off](#turning-the-network-off)).[^inf6]
 - The shell answers with the prompt `USR>` and lists 58 commands. It takes one connection per power-on and cuts each
   line at 31 characters.[^cam1][^cam2]
-- Only commands that just print information are safe. Some commands write flash or settings, and `flash running` erases
-  the factory calibration, which no update file restores.[^fw5][^fw6]
-- The command `take dbgmode 1` makes the camera report each step of a shot to the laptop as it happens. We used it on
-  every [Live ND](live-nd.md) test run, and the camera shoots normally while a laptop is connected.[^cam1][^cam3]
+- Some commands write flash or settings, and `flash running` erases the factory calibration, which no update file
+  restores.[^fw5][^fw6] The same command name can be harmless with one word and harmful with another, so
+  [the safe list](#which-commands-are-safe) gives whole lines.
+- The command `take dbgmode 1` makes the camera report each step of a shot to the laptop as it happens. We used it to
+  trace our [Live ND](live-nd.md) test runs, and the camera shoots normally while a laptop is connected.[^cam1][^cam3]
 - A shell command (`ui key skey`) presses and releases any button through the same path the real buttons use. It has not
   been tried on the camera yet.[^fw8]
+
+## Turning the network off
+
+Nobody has shown that deleting the card file turns the network off for good. Until you have checked your own camera,
+assume that the open network can come back whenever the camera is switched on.
+
+- **Owner's report.** On a stock E-M5 III 1.7, the last imported setting was still active at the next power-on
+  with no file on the card.[^inf6] Our note of the report doesn't say whether the network itself came up again.
+- **The code.** On the PEN-F the import only changes settings in memory, and no write to flash
+  was found on that path. The E-M5 III uses the same import pattern, so we expected the setting to be gone after
+  power-off.[^inf1][^inf2] The report says otherwise, and we can't explain the difference. In the E-M5 III code the call
+  that starts the network is queued only after an import has found a file on the card.[^fw12] That suggests the network
+  would stay off without the file even if the setting survived, but this too is only a reading of the code.
+- **Our camera.** Nothing on this question. We have used the card file on many runs, and none of our records
+  says what happened at the next power-on without it. The one switch-off we recorded was the mod loader's menu row on a
+  modified 1.7 build. With the row set to Off, the network was gone.[^cam4] The test procedure asks for a restart at that point. The row doesn't use the
+  card file, so that result doesn't cover the import.
+- **Not checked.** Whether pulling the battery, resetting the camera from its menu or installing firmware
+  clears an imported setting. In the code, a new import replaces everything imported before it
+  ([settings and menus](../firmware/settings-and-menus.md#property-hash-layout)).[^fw11] So the same file with the last
+  `1` changed to `0` should keep the network off for that power-on. We can't say what happens after that, and we know of
+  nobody who has tried it.[^inf7]
+
+We know of no command that stops the network while the camera is on.[^fw2] Switching the camera off ends the session,
+but it tells you nothing about the next power-on.
 
 ## Start-up from the card file
 
 At power-on the camera looks for settings files in a folder called `PARAMDT` on the card. Each line in such a file
 sets one of the camera's internal properties. One of those properties tells the camera to start a debug Wi-Fi network.
 Once the camera is ready, it brings up an open network and listens for a connection on port 23, the usual port for a
-plain text console. A stock E-M5 III 1.7 user reports that the last import remained active at the next
-power-on even without the file. We haven't verified whether the network returns.[^inf6]
+plain text console.
 
 The start-up runs in four steps on the E-M5 III 1.7.[^fw1]
 
@@ -56,25 +82,24 @@ The start-up runs in four steps on the E-M5 III 1.7.[^fw1]
 4. **More properties.** The callback then reads property 63873 (`0xf981`), the 8 KB console log switch, and bit 31 of
    property `0x7b64`.
 
+The console log switch would be set by a line of the same form, `dbg log,0xF981,1,1`, and the stock `dbgterm` writer
+can save the log. On the PEN-F, 1 fills the log once and 2 makes it circular. We haven't tried it, and the E-M5 III
+values aren't checked.[^inf1]
+
 See also: [OS and framework](../firmware/os-and-framework.md#debug-consoles).
 
-Without the card file, the callback only needs ready bit 7, and then it calls the two start functions.[^fw2] The card
-mod loader's Wi-Fi shell row on the Mods menu calls the same two functions from its task at the next power-on.[^fw2]
-No stop routine is known.[^fw2] Ending a session by switching off tells us nothing about whether the imported
-setting survives.
+The card mod loader's Wi-Fi Shell row doesn't use the card file or the callback. Its task waits for the same readiness
+bit 7 and then calls the same two start functions.[^fw2]
 
 The same Wi-Fi starter is reachable from a shell command with the sub-commands `init`, `start`, `info` and `auto`.
 `auto` is the second start function.[^fw3]
 
-On the PEN-F the import is a RAM override, and no flash write was found on that path. The E-M5 III uses the same
-import and callback pattern.[^inf1] That similarity led us to expect the setting to clear at power-off, but we
-haven't confirmed that on the E-M5 III.[^inf2][^inf6] In the code a new import is the only thing that rebuilds
-the override table ([settings and menus](../firmware/settings-and-menus.md#property-hash-layout)).[^fw11]
+The owner who reported the surviving setting also says that the camera cannot shoot with the shell file on the card.
+Switching to shooting over Wi-Fi timed out after 30 s.[^inf6] On our camera the body shutter worked while the network
+and a session were up.[^cam1] We haven't tried to reproduce the timeout.
 
-The same stock-camera user also reports that with the shell file on the card the camera cannot shoot.
-Switching to shooting over Wi-Fi timed out after 30 s. We haven't checked that report either.[^inf6]
-
-The forum report describes an open Wi-Fi network and a debug console on port 23.[^inf3] OI.Share still connects. The
+The forum report describes an open Wi-Fi network and a debug console on port 23. It says that the phone app, OI.Share,
+still connects.[^inf3] The
 camera sometimes needs a brief battery pull before boot.[^inf3]
 
 ## The shell
@@ -92,8 +117,9 @@ The PEN-F analysis traces the port-23 listener into the same shell. For the E-M5
 
 ### First camera test
 
-With the card file, the laptop joined the camera's network by DHCP. The laptop got `192.168.0.3`, the router was
-`192.168.0.10` and the mask /24.[^cam1]
+The record of this first test doesn't name the firmware. It was probably stock 1.7, because a readout from half an hour
+later calls itself the first shell run on one of our own builds.[^inf8] The card file started the network, and the
+laptop joined it by DHCP. The laptop got `192.168.0.3`, the router was `192.168.0.10` and the mask /24.[^cam1]
 
 - `nc 192.168.0.10 23` connected, with no refusal.[^cam1]
 - `nc -c 192.168.0.10 23` gives the prompt `USR>`.[^cam1] The shell needs a carriage return (CR) at the end of a line.
@@ -108,31 +134,96 @@ connection.
 
 The user shell cuts each line at 31 characters.[^cam2] A longer line silently loses its end.
 
+### Where we have used it
+
+| firmware on our E-M5 III | started by | what we ran |
+|---|---|---|
+| not recorded, probably stock 1.7[^inf8] | card file | the first test above, `take dbginfo`, and a `take dbgmode 1` trace of normal shots[^cam1] |
+| modified 1.7 builds | card file | traces of Live ND test runs[^cam3], and `file memdump`, `c3d dbgall` and `disp get` while working on the profile editor[^cam2] |
+| modified 1.7 build with the mod loader | menu row | the network and shell with the row On, and no network after setting it Off[^cam4] |
+| stock 1.7 with only the mod loader added | menu row | `cam dbginfo` and `pwr get_th`[^cam6] |
+| XF2 test firmware (the OM-5 II 1.1 software) | card file | `cam cycle`, `cam dbginfo`, `mvr dbginfo` and `sdk power_info`[^cam5] |
+
+*Main uses of the shell on our camera.*
+
+Some of these lines aren't on the [safe list](#which-commands-are-safe), because we haven't checked them for side
+effects.
+
+No run is recorded outright as unmodified stock 1.7. Of the two outside reports, only one says that the camera was
+stock.[^inf3][^inf6]
+
 ## Risks
 
-The network has no password. Run the test only where nobody else is in Wi-Fi range, keep the session short, and switch
-the camera off after. The imported setting may still be active at the next power-on, even without the file.[^inf6]
+The network has no password, so anyone in range can type commands into the camera while it is up. Use it only where
+nobody else is in Wi-Fi range, keep the session short, and switch the camera off after.
 
-Some shell commands write flash or settings. Never run any of these, or anything not on the list in
-[How to try it](#how-to-try-it).
+### Which commands are safe
 
-- `flash`. On the PEN-F its dump can remap or rewrite blocks.
-- `prm` writes. `prm clear` includes a flash target.
-- `file` rm and format.
-- `usr`, `damage` and `syscall`.
-- `sdk`. Its macro writes files.
-- `usb` and `tpc`.
+Type only the lines in this table, exactly as written, with nothing added. An extra word can turn a harmless command
+into one that changes something.
 
-More commands write flash or the card.[^fw5]
+| line | what it does | how we know |
+|---|---|---|
+| `help` | lists the commands | run on our camera[^cam1] |
+| `echo hello` | prints `hello` | run on our camera[^cam1] |
+| `take` | prints its own help | run on our camera[^cam1] |
+| `take dbginfo` | prints the shooting sequencer's state | run on our camera[^cam1] |
+| `take dbgmode 1` | turns on the live shooting trace, held in memory only | run on our camera[^cam1] |
+| `sdk power_info` | prints the sleep and battery state | run on our camera using XF2 test firmware, and read in the 1.7 firmware, but not run on 1.7[^cam5][^fw12] |
+| `damage get` | prints the fault history | read in the 1.7 firmware, not run on a camera[^fw12] |
 
-- `bas load` copies a script file from the card into a flash resource. `bas del` removes it.
-- `res write` and `res erase` change the resource store (fonts, sounds and lens tables).
-- `mec dmgclear` and `dmgset` touch the damage state.
-- `file`, `olis`, `albm`, `pos save`, `spc write_*` and `sdk macro rec` write the card.
+*Lines that print information. `take dbgmode 1` also sets one word in memory.*
+
+The last two are less certain, because as far as we know nobody has run them on 1.7.
+
+**`sdk dbgall` isn't on the list.** It prints system, lens and card reports, with the [shutter
+count](../hardware/shutter.md#shutter-count-and-the-other-counters) among them. We found no write to flash, the card or
+the settings in the code we followed. But it isn't purely passive. If the camera has no external flash details yet, one
+report briefly switches the flash-unit control on and off, and the last report hands a request to another part of the
+firmware. We haven't followed either request to its end or run the command on a camera, so leave it alone.[^fw12] Its
+output also includes serial numbers. Remove serial numbers before you share any output from the shell.
+
+`file memdump` reads memory and writes it to a file on the card. It has [its own section](#dumping-ram-to-the-card).
+[User shell commands](shell-commands.md) covers all 58 commands, with what each one can change.
+
+### Never run
 
 > [!WARNING]
 > `flash running` erases the factory calibration. That data is unique to the camera, and no update file restores it.
 > Never run any `flash` subcommand.
+
+These write the camera's flash or settings.[^fw5]
+
+- `flash` with any word. On the PEN-F even its dump can remap or rewrite blocks.
+- `prm setval`, `prm setstr` and `prm clear`. `prm clear` includes a flash target. Leave the whole `prm` command alone.
+- `bas load` copies a script file from the card into a flash resource. `bas del` removes it.
+- `res write` and `res erase` change the resource store (fonts, sounds and lens tables).
+- `mec dmgclear` and `mec dmgset` touch the damage state.
+- `lens firmup` writes the lens's own flash.
+- The settings store's `size` query looks harmless, but it can replace your settings with defaults, which are saved when
+  you switch off ([Gotchas](../reference/gotchas.md#menus-and-screens)).
+
+These delete files, write the card, move parts, force the camera into another state or post commands to it.
+
+- `file rm`, `file rmdir`, `file format` and `file chmod`.[^fw5] `file memdump` is the only `file` command we have used,
+  and [its own section](#dumping-ram-to-the-card) says how.
+- `mec motor`, `mec shutter` and `mec test`, which drive the shutter and mechanics.[^fw5]
+- `sdk` with anything except `power_info`, and `sdk` on its own. `shutdown`, `sleep` and `charge_sleep` change
+  the power state, `event` and `callback` send events into the camera's software, and `macro rec` writes the card. A
+  number after `sdk` can select a command too.[^fw5][^fw12]
+- `take exec`, `take ps`, `take pe` and `take func exec`, and `dbg test`, `dmyp`, `dmyw`, `nmip` and `nmiw`
+  ([why](#commands-for-live-nd-and-hhhr)).[^fw4]
+- `usb` and `tpc`, which control the USB connection and its mode.[^fw5]
+- `stbd`, which can charge the flash tube, and `pwr chg_*`, which controls battery charging.[^fw5]
+- `bc clk`, `bc rst` and `bc boot`, which act on the stabiliser chip.[^fw5]
+- `cam`, `zoom exec` and `lens`, which can drive the sensor and the lens.[^fw5] The two `cam` lines in the
+  [table above](#where-we-have-used-it) are the only ones we have run, and they aren't on the safe list.
+- `ui key skey`, which presses buttons. Nobody we know of has tried it, and a power, cable, card or lens code fakes that
+  event ([why](#key-codes)).[^inf1]
+- A line that is only `:`, which opens the system shell and its commands for writing memory.[^inf1]
+
+`olis`, `albm`, `pos save` and `spc write_*` write the card.[^fw5] We found no flash writes in `usr` or `syscall`, but
+there is no reason to use them here.[^fw5] Leave alone anything else that isn't in the table above.
 
 The `flash` command runs a NAND erase, write and read test ("PureNAND Running Start") on `0x40060000`, the first block
 of the calibration store.[^fw6] The OM-5 has the same test.[^fw6]
@@ -144,47 +235,49 @@ The shell runs inside the normal firmware, so it is no help if the camera won't 
 
 ## How to try it
 
-**We haven't verified that removing the file undoes the import on a stock E-M5 III 1.7.**
-The imported setting may persist and the network has no password.[^inf6][^inf3]
+Read [Turning the network off](#turning-the-network-off) first. **The network has no password, and it may come back after
+you remove the file.**
 
-You need a spare card, a laptop and a place where nobody else is in Wi-Fi range. With the card mod loader, set the
-Wi-Fi shell row in K. Mods to On, switch the camera off and on again, then go straight to step 4. On a stock camera,
-use the settings file as below. Connect with `nc -c`, because the shell ignores a line unless it ends with a carriage
-return. Press Enter, and the prompt `USR>` appears.
+You need a spare card, a laptop and a place where nobody else is in Wi-Fi range. The laptop will probably lose its
+internet connection while it's on the camera's network, so keep this page open or save it first. If you use OI.Share,
+check that it connects before you start. One owner found that the camera couldn't shoot with this file on the
+card,[^inf6] though ours took a photo with its own shutter button.[^cam1]
 
-This works on stock 1.7, with nothing flashed.
+These steps use the card file on stock 1.7, with nothing flashed. With the card mod loader, follow step 2 first. Then
+set the Wi-Fi Shell row in K. Mods to On, switch the camera off and on again, note the network's name and how long it
+takes to appear, and go to step 4.[^cam4]
 
 1. **Card.** Use a spare card, formatted in the camera. On a computer, create the folder `PARAMDT` at the card root
-   and the file `PARAMDT\CP000001.CSV` with one line, as plain text with a Windows or Unix line ending.
+   and the file `PARAMDT\CP000001.CSV` with one line, as plain text with a Windows or Unix line ending. Check
+   that the computer hasn't added `.txt` to the name.
 
    ```
    Wifi shell,0xF971,1,1
    ```
 
-2. **Location.** Work at home, with nobody else in range. Use the laptop's Wi-Fi only, with no Ethernet bridging.
-   The camera runs stock 1.7 or any of our builds. None of them touch this path.
-3. Power on with the card in. If no new network shows within about 1 min, power off, pull the battery for about 10 s
-   and try again.
-4. Join the camera's open network. Note the network name and the laptop's IP and gateway. The camera is probably the
-   gateway (`192.168.0.10` on OI.Share networks).[^inf1] Connect with `nc 192.168.0.10 23` or `telnet`.
-5. First commands, read-only only. Send `help`, then `echo hello`, then `help` for these groups only: `fcs`,
-   `iseq`, `take`, `dbg` and `wifi`. Save the session text (copy the terminal) for the readout.
-6. **Undo is unverified.**
-   Power off, delete `PARAMDT\CP000001.CSV` (or the whole folder) and power on. Check that the open
-   network does **not** appear and that OI.Share pairing behaves as before.
-7. Report the network name, the IP, whether a battery pull was needed, the `help` output and step 6's result.
+2. **Location.** Work at home, with nobody else in range. Unplug the laptop's network cable and turn off any
+   connection sharing, so that the camera's open network isn't joined to yours.
+3. **Power on** with the card in. If no new network shows within about 1 min, power off, pull the battery for about
+   10 s and try again. Note the network's name and how long it took to appear, for the check in step 6.
+4. **Connect.** Join the camera's open network and run `nc -c 192.168.0.10 23` on a Mac, or `nc -C 192.168.0.10 23` with the
+   OpenBSD `nc` that Debian and Ubuntu package. The shell needs a carriage return at the end of each line, and that is
+   what the option adds. On some other versions `-c` runs a program instead, so check yours first.[^ext1]
+   `telnet 192.168.0.10 23` also worked for us, on XF2 test firmware.[^cam5] The camera was at that address on ours. If
+   it doesn't answer, try the gateway address the laptop was given. Press Enter, and the prompt `USR>` appears. You get
+   one connection per power-on, so if you close it, switch the camera off and on before connecting again.[^cam1]
+5. **Type** `help`, then `echo hello`. The first lists the 58 commands and the second answers `hello`. We
+   also saw an extra "unknown Command" after some answers, and put it down to the line ending that `nc -c` sends.[^cam2] If
+   you see it with no answer, the camera didn't recognise your line. For anything more,
+   use only the lines under [Which commands are safe](#which-commands-are-safe).
+6. **Turn it off and check.** If you used the card file, switch off and delete `PARAMDT\CP000001.CSV`. If you used K.
+   Mods, set Wi-Fi Shell to Off and switch off. While you are still out of everyone's range, switch on again and watch
+   the laptop's Wi-Fi list for at least as long as the network took to appear when you turned it on. Check that OI.Share
+   still connects.
 
-Possible follow-ups, each its own item:
-
-- Add this line to the same file to tee console text into the 8 KB log, then save it with the stock `dbgterm`
-    writer. On the PEN-F, 1 = fill once and 2 = circular. The E-M5 III values aren't checked.
-
-    ```
-    dbg log,0xF981,1,1
-    ```
-
-- Read-only reads of our Live ND and HHHR state while the camera runs.
-- `sdk macro` record and replay for repeatable UI tests, with a read-only design first.
+If the network comes back in step 6, we have no tested way to stop it. If you used the card file, [Turning the network
+off](#turning-the-network-off) has one untested idea, importing the same file with a `0`. Keep the camera switched off
+when other people are in range. If it doesn't come back, that is a good sign for that one power-on, not proof for every
+later one.
 
 ## Commands for Live ND and HHHR
 
@@ -238,7 +331,7 @@ StlEnd1 → StlEnd2 → RdyTrig2Wait → RdyAbort → RdyEnd → Idle
 The body shutter works normally while the debug network and session are up.[^cam1]
 
 So a Live ND or HHHR test run can be traced on the laptop with no logging code in the build, and the trace survives a
-reset or battery pull.[^inf1] It has been used on every armed Live ND test run, and a fault at capture start was found
+reset or battery pull.[^inf1] It has been used on armed Live ND test runs, and a fault at capture start was found
 this way. So it works on armed builds.[^cam3]
 
 ## Dumping RAM to the card
@@ -251,12 +344,13 @@ binary-safe, checked against block0 code.
 
 The 31-character line limit matters here. Keep names short, as in `file memdump A a4423ec0 262144` (30
 characters).[^cam2] A longer line silently loses the end of LEN, so `262144` became `2`. `status = 0x0000` means
-success. The "unknown Command" after it is the extra line ending that `nc -c` sends.[^cam2]
+success. We put the "unknown Command" after it down to the extra line ending that `nc -c` sends.[^cam2]
 
 ## Simulated button presses
 
 Being able to press buttons from the laptop would allow a remote test rig that steps through menus without anyone
-touching the camera. Always send the release after a press, and never fake the power, cable, card or lens signals.
+touching the camera. **Don't run these commands on your camera.** This section is a reading of the firmware. A press
+sent without its release can leave a key held, and some codes fake the power, cable, card or lens signals.
 
 The user shell's `ui` command can press and release the camera's buttons through the same path the real buttons use.
 Its sub-commands are `key`, `jog`, `out`, `led`, `sound` and `help`.[^fw8] This was read in block0 and has not been
@@ -338,8 +432,8 @@ Key names have 4 letters in the firmware's name table.[^fw8]
 *Key codes from the firmware's name table. Which physical button each Cut code is needs `ui key debug` on the camera.*
 
 Never inject Powr `0xc`, LpSw `0x121c`, UsbC `0x400`, Hdmi `0x501`, MdaC `0x1506`, LnsC `0x2202` or the other cable,
-card or lens codes in the table.[^inf1] They fake power, cable, card or lens events. Always send the release (state 0)
-after a press. A press with no release stays held until a power cycle, or until a real key in the same group changes.
+card or lens codes in the table.[^inf1] They fake power, cable, card or lens events. Each press needs its release (state
+0). A press with no release stays held until a power cycle, or until a real key in the same group changes.
 
 ### Dials and touch
 
@@ -378,12 +472,12 @@ bodies carry the commands even where the way in differs.
 
 | camera | shell | notes |
 |---|---|---|
-| E-M5 III 1.7 | works | tested on our camera |
+| E-M5 III 1.7 | works | reported on 1.7 by another owner. We used it on our camera, but didn't record the firmware for the first run |
 | PEN-F | same shell | traced in earlier community work |
 | E-M5 II 4.1 | commands present | its Wi-Fi works differently, so the way in still has to be found |
 | E-M5 (Mark I) 2.3 | commands present | no Wi-Fi at all |
 
-*The debug shell on other Olympus bodies. The PEN-F row comes from earlier community work.[^cam1][^fw10]*
+*The debug shell on other Olympus bodies. The PEN-F row comes from earlier community work.[^cam1][^inf3][^inf6][^fw10]*
 
 - **E-M5 II 4.1.** The shell commands (`skey`, `memdump`, `sdk api`) and the card updater are present.[^fw10] Wi-Fi
     runs on the MN103 itself (a BCM43362 over SDIO, with no ARM). So the property-callback entry route must be found
@@ -394,8 +488,8 @@ See also: [Older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 
 ## Open questions
 
-- Whether removing the card file and power-cycling turns the network off on the E-M5 III. We have no result
-  from our own undo check. A stock user reports that the setting persisted.[^inf6]
+- Whether the network comes back after the card file is removed, and what clears an imported setting
+  ([Turning the network off](#turning-the-network-off)).
 - The form of per-command help in the shell.
 - Whether system shell output reaches the Wi-Fi session.
 - The E-M5 III values of the console log switch.
@@ -525,18 +619,36 @@ work, and amber for a correction.
 [^fw9]: Read in the block0 disassembly, 2026-11-19.
 [^fw10]: Read in the firmware, 2026-11-21.
 [^fw11]: Read in the decompile, 2026-12-11.
-[^cam1]: Seen on our E-M5 III, 2026-11-12.
-[^cam2]: Seen on our E-M5 III, 2026-11-19.
-[^cam3]: Seen on our E-M5 III on every armed Live ND test run since 2026-11-12, recorded 2026-11-19.
+[^fw12]: Read in the decompile and checked against the stock 1.7 block0 image, 2026-12-23. Static reading, not tried on
+    the camera.
+[^cam1]: Seen on our E-M5 III, 2026-11-12. The record of the first test doesn't name the firmware.
+[^cam2]: Seen on our E-M5 III with a modified 1.7 build, 2026-11-19.
+[^cam3]: Seen on our E-M5 III with modified 1.7 builds, on armed Live ND test runs since 2026-11-12, recorded 2026-11-19.
+[^cam4]: Seen on our E-M5 III with a modified 1.7 build and the mod loader, 2026-11-22.
+[^cam5]: Seen on our E-M5 III using XF2 test firmware, 2026-11-30. XF2 is based on the OM-5 II 1.1 software, so this is not
+    a 1.7 result.
+[^cam6]: Seen on our E-M5 III with stock 1.7 and our mod loader, 2026-12-06.
 [^inf1]: Inferred.
 [^inf2]: Inferred for the E-M5 III from the PEN-F analysis.
 [^inf3]: Reported by a forum user on the E-M5 III 1.7, 2026-11-01. Not checked by us.
 [^inf4]: Inferred, 2026-11-19.
 [^inf5]: Inferred, 2026-11-21.
 [^inf6]: Reported by a stock E-M5 III 1.7 user in caduceus-ep7 issue 45, 2026-12-10 and 2026-12-11. Not checked by us.
+[^ext1]: The options are in the [Debian manual page](https://manpages.debian.org/trixie/netcat-openbsd/nc.1.en.html) for OpenBSD's `nc`
+    and in a [copy of the macOS one](https://scrapbox.io/nwtgck/Mac%E6%A8%99%E6%BA%96%E3%81%AEnc%E3%81%AE%E3%83%98%E3%83%AB%E3%83%97%E3%81%A8man), read 2026-12-23. We used `-c`. `-C` with the shell is untried.
+[^inf8]: Inferred from the readouts of 2026-11-12.
+[^inf7]: Inferred from the import and start-up code, 2026-12-23. Not tried on a camera.
 
 ## History
 
+- 2026-12-24: `sdk dbgall` was on the safe list. It can switch external flash control on and off, and we haven't traced
+  all its requests, so it's off the list. The menu route also skipped the advice on where to do this.
+- 2026-12-23: the page listed fewer commands to avoid than [User shell commands](shell-commands.md) does. The missing
+  ones are now under [Never run](#never-run).
+- 2026-12-23: the page said never to run `sdk`, while other pages used `sdk dbgall` to read the shutter count. The rule
+  now names the safe lines. The page also said that the start-up callback runs without the card file. In the code it is
+  queued only after an import has found one. And we had said that the trace was used on every armed Live ND run. Some
+  runs were made without it.
 - 2026-11-12: the first connection used nc's default LF line ending, and `help` and `echo hello` printed nothing. CR
   or CRLF line endings (`nc -c`) fixed it.
 

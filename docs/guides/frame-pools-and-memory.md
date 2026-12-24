@@ -247,8 +247,8 @@ capture code releases its references. The preview also releases its borrowed slo
 The OM-5 has a dedicated preview ring that is constructed at boot and used while the preview runs.
 
 The E-M5 III's table and the OM-5's table accept different class ranges. So the E-M5 III port borrows the native main
-pool through that pool's own lookup methods. A camera census found the proposed handheld high res buffers free during a
-tripod High Res shot. Pool occupancy across a full handheld capture is still open.
+pool through that pool's own lookup methods. A camera census during a tripod High Res Shot found only that shot's own
+frames in the space proposed for handheld High Res. Pool occupancy across a full handheld capture is still open.
 
 Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.md#image-buffer-pool-map), [Handheld High Res](../features/hhhr.md#camera-results).
 

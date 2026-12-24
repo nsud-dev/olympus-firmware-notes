@@ -104,7 +104,8 @@ The `mec` shell command has a handler table of `{char *name, handler}` pairs and
   [lens communication](lens-communication.md).
 
 > [!WARNING]
-> These commands move the real shutter. Reading `mec info` is safe. The others are for service use and are not to be
+> These commands move the real shutter. Reading `mec info` doesn't move it, but it isn't on our
+> [list of safe commands](../features/wifi-debug-shell.md#which-commands-are-safe). The others are for service use and are not to be
 > run from mods.
 
 ## Driver internals
@@ -215,10 +216,12 @@ these to line the exposure up with the curtains.
 
 ## Shutter count and the other counters
 
-On an E-M5 III with stock 1.7, the shutter count can be read through the [Wi-Fi debug
-shell](../features/wifi-debug-shell.md). In the firmware, `sdk dbgall` prints the hidden maintenance page, `Maintenance
-(PAGE 2)`, and R on that page is the shutter count.[^fw1] The shell connection itself was [tested on our
-E-M5 III](../features/wifi-debug-shell.md#first-camera-test), but the R readout has not been checked on a camera yet.
+We don't have a safe way to read the shutter count yet. In the E-M5 III 1.7 firmware, the [Wi-Fi debug
+shell](../features/wifi-debug-shell.md) command `sdk dbgall` prints the hidden maintenance page, `Maintenance (PAGE 2)`,
+and R on that page is the shutter count.[^fw1] The shell connection itself was [tested on our E-M5
+III](../features/wifi-debug-shell.md#first-camera-test), but the R readout has not been checked on a camera yet. Leave
+`sdk dbgall` alone for now. It can switch external flash control on and off, and we haven't [traced all its
+requests](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 R is the mechanical shutter driver's release count. It is one of seven counters in the maintenance report, named R, S,
 C, U, V, B and L. At start-up the driver reads R into memory. Posting a request flagged for counting adds one to that

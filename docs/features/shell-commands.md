@@ -3,17 +3,18 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-23.*
 
 The E-M5 III has a hidden debug console, the user shell, with the prompt `USR>`. Most of its commands only print
-information, which makes it a safe window into a running camera. A few write to the camera's flash memory and must never
-be used, so knowing which is which matters before typing anything.
+information. Others write to the camera's flash memory, move parts or change its state, so use only the
+[short list](wifi-debug-shell.md#which-commands-are-safe) on the Wi-Fi debug shell page.
 
 The E-M5 III 1.7 user shell has 58 commands, and the OM-5 II 1.1 firmware adds five more. Each is listed below with
 what it does and whether it writes to the card or the flash. The shell is reached over the camera's own Wi-Fi network,
 on network port 23, and the [Wi-Fi debug shell](wifi-debug-shell.md) page says how to start it.
 
-This is desk research. Nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses (base
+This is desk research, read in the firmware.[^fw1] The few lines we have run on a camera are on the
+[Wi-Fi debug shell](wifi-debug-shell.md#where-we-have-used-it) page. Addresses are E-M5 III 1.7 block0 addresses (base
 `0x60021020`) unless the OM-5 II is named. OM-5 II addresses are in the expanded OM-5 II 1.1 block0.
 
 ## Summary
@@ -252,7 +253,7 @@ The loader has four words.
   OM-5 II.[^fw1]
 
 The BASIC engine can load a script from the card and store it in the camera's flash memory. Never run `bas load` or
-`bas del`, because they write flash. Reading `bas list` is the only safe word.
+`bas del`, because they write flash. `bas list` only reads, as far as we can tell. We haven't run it.
 
 ### Wi-Fi SD card (`spc`)
 
@@ -291,9 +292,9 @@ In the OM-5 II firmware, `sys mdump` and `sys od tsk` work straight from the Wi-
 
 Other OM-5 II changes come from comparing the two command tables.[^fw2]
 
-- `dbg` adds `reboot`, `nmiw`/`nmip`, `dmyp`, `backup`, `pset`/`pget`/`bset` and `first_startup_flag`. Treat all new
+- `dbg` adds `reboot`, `backup`, `pset`/`pget`/`bset` and `first_startup_flag`. Treat all new
   words as writes.
-- `flash` adds `erase`, `dump`, `rep` (replace test), `repinfo` and `running`. Still never run it.
+- `flash` adds `rep` (replace test) and `repinfo`. Still never run it.
 - `wifi` adds firmware update CGIs (`fwup_*`), `ictlog`, `seclog`, `isc` and `myset`.
 - `mcon` adds `backup`, `dump`, `dump2`, `errorchk`, `errorput`, `dbgput_*` and `usersetting backup`.
 - `pwr` is rewritten for the USB-C power IC (`cblk.usb_type`, `sup_dbg`, `sup_off`, `chg_dbgall`).
@@ -304,7 +305,9 @@ Other OM-5 II changes come from comparing the two command tables.[^fw2]
 ## Safety summary
 
 The commands fall into four groups, from those that must never be run to those that only print. Some flash data, such
-as the factory calibration, can't be restored, so the first group matters most.
+as the factory calibration, can't be restored, so the first group matters most. The groups come from reading the
+firmware. To type something into your own camera, use the short
+[list of safe lines](wifi-debug-shell.md#which-commands-are-safe).
 
 > [!WARNING]
 > `flash`, `bas load`, `bas del`, `res write`, `res erase` and the `prm` writes change the camera's flash memory. Some of
@@ -313,16 +316,25 @@ as the factory calibration, can't be restored, so the first group matters most.
 - **Never run.**[^fw1] [^inf1]
     - `flash` (any word), `bas load|del`, `res write|erase`, `prm setval|setstr|clear` and `mec dmgclear|dmgset`.
     - `file rm|rmdir|format|chmod` and `lens firmup`.
+    - `take exec|ps|pe` and `take func exec`, which drive the shooting sequence directly.
+    - `dbg test|dmyp|dmyw|nmip|nmiw`, which raise warnings and interrupts on purpose.
+    - A line that is only `:`, which opens the system shell and its memory-write commands.
+    - The settings store's `size` query. It can replace your settings with defaults, which are saved when you switch off
+      ([Gotchas](../reference/gotchas.md#menus-and-screens)).
+    - `sdk dbgall`. It prints reports, but it can switch external flash control on and off, and we haven't traced
+      all its requests ([more](wifi-debug-shell.md#which-commands-are-safe)).
     - On the OM-5 II, `sys mem_put*|flash|chgpri|Oly*` and the new `dbg` words.
-- **Changes the camera state but not flash.** Use these only with a reason and a plan.[^inf1]
+- **Changes the camera state but not flash.** The Wi-Fi debug shell page says not to run these on your own
+  camera.[^inf1]
     - `cam`, `mec motor|shutter|test`, `zoom exec`, `stbd con` and `pwr chg_*`.
     - `bc clk|rst|boot`, `usb tpc|pcreset` and `sdk shutdown*|sleep*|charge_sleep`.
     - `ui key|jog` (simulated presses) and `wifi`.
-- **Writes the card.** These are safe for the camera. Use a spare card.[^inf1]
+- **Writes the card, and nothing else as far as we can tell.** The Wi-Fi debug shell page says not to run these on your
+  own camera.[^inf1]
     - `sdk macro rec`, `olis set_*|remove|cancel*`, `albm add|dela|init` and `pos save`.
     - `spc write_*`, `fcs set 2` and `c3d test`.
-- **Read-only and useful.**[^inf1]
-    - `help`, `echo`, `sc heapshow|heaplist`, `sdk dbgall|dbgstate|power_info|media|showtimer` and `buff`.
+- **Read-only as far as we can tell.** Most of these haven't been run.[^inf1]
+    - `help`, `echo`, `sc heapshow|heaplist`, `sdk dbgstate|power_info|media|showtimer` and `buff`.
     - `sync`, `movp`, `move`, `mvr dbginfo`, `avm history`, `syscall`, `damage get` and `take dbginfo`.
     - `bas list`, `olis print|num` and `albm geta`.
     - On the OM-5 II, `sys ps|od|mdump*|oserr`.
@@ -427,4 +439,10 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-25. Desk research only, nothing was run on the camera.
 [^fw2]: Read in the firmware, 2026-11-25, by comparing the stock and OM-5 II 1.1 command tables with our lister.
 [^inf1]: Inferred from names and strings, not traced to the end, 2026-11-25.
+
+## History
+
+- 2026-12-23: we said the OM-5 II added the `dbg` words `nmiw`, `nmip` and `dmyp`. The E-M5 III 1.7 has them
+  too, and its `flash` command already has `erase`, `dump` and `running`. The
+  Never run list now includes them, the `take` words that post commands and the `:` line.
 

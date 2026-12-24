@@ -90,9 +90,9 @@ form.[^inf1]
 ## Sources and dates
 
 [^ext2]: open-em1m3 by Cribug2022 (MIT licence), github.com/Cribug2022/open-em1m3, `README.md` (feature `ring-native`) and `CONFLICT_REPORT.md` (sites, 1,592-byte cave at the section-1 tail), read 2026-12-09.
-[^fw1]: [code] 2026-12-09. Status parser `0x6020fd51`, Panasonic word store `0x6020e3a6` (`lens_info` `+0x1bd6e`), ask encoder case `0x54`/`0x5a` -> `81 e3`, reply dispatcher `0x602174cc`, polling start `0x6021e5ac` (period 100).
-[^fw2]: [code] 2026-12-09. Byte-run match of the open-em1m3 sites against stock E-M1 III 1.6, E-M5 III 1.7 and OM-5 II 1.1 block0. 14-byte unique runs for all but identity (10 bytes) and `selected_av` (weak).
-[^inf1]: [inferred] 2026-12-09, from the stock code at each site and the patch's own wording.
+[^fw1]: Read in the firmware, 2026-12-09. Status parser `0x6020fd51`, Panasonic word store `0x6020e3a6` (`lens_info` `+0x1bd6e`), ask encoder case `0x54`/`0x5a` -> `81 e3`, reply dispatcher `0x602174cc`, polling start `0x6021e5ac` (period 100).
+[^fw2]: Read in the firmware, 2026-12-09. Byte-run match of the open-em1m3 sites against stock E-M1 III 1.6, E-M5 III 1.7 and OM-5 II 1.1 block0. 14-byte unique runs for all but identity (10 bytes) and `selected_av` (weak).
+[^inf1]: Inferred, 2026-12-09, from the stock code at each site and the patch's own wording.
 
 ## Credits
 

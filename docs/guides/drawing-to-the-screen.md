@@ -269,7 +269,7 @@ Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 | `osddraw` drawing library | yes | name found | name found | name found | name found | name found | — |
 | c3d task | yes | name found | name found | name found | name found | name found | — |
 | OpenVG library | 95 names | name found (94) | name found (94) | name found (94) | name found (95) | **different**: 8 names, older | — |
-| profile wheel renderers | placeholders | **different**: none | yes (unused) | **different**: none | close relatives | older version | — |
+| profile wheel renderers | placeholders | **different**: none | yes, but no stock screen found that reaches them | **different**: none | close relatives | older version | — |
 | profile editor screens | none | none | none | not checked | not checked | **yes**, the only one found in this comparison | — |
 | wheel artwork (texture sheets) | none | not checked | placeholders | not checked | not checked | yes | — |
 

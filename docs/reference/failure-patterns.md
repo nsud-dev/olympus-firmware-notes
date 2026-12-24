@@ -41,7 +41,7 @@ described in [om-emu additions](../tools/om-emu-additions.md). Shorter one-line 
 |---|---|---|
 | Reset on the shutter press | A one-digit typing error in an absolute address. | Require evidence from the stock firmware for every absolute address in a build. |
 | Frozen live view | A lock was taken inside a completion callback. That callback runs in interrupt context, where blocking is not allowed. | A kernel check for blocking calls made from an interrupt. |
-| Hang until the battery is pulled | The image engine refused a job and the task that sent it waited forever. | Check the engine's answer and give every wait a time limit. |
+| Hang until the battery is pulled | Our own check refused an image-engine job, and our code then stopped the worker for good. | Test each record against the check's rules before flashing, and return an error instead of stopping the worker. |
 | Reboot when reading a buffer | Some memory blocks cannot be read by the main processor the usual way. | A memory-map rule for reads outside the known windows. |
 | A feature stops working after a while | Two pieces of new code used overlapping scratch memory. | A write-ownership watch over the fields each piece owns. |
 | Shutter delay | New code opened a file on every press before checking whether it was needed. | Count file operations per press. No file access on the shutter path. |

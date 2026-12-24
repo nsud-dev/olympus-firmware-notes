@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-23.*
 
 The E-M5 III has no built-in flash. It ships with a small clip-on flash, the FL-LM3, and takes larger flashes on the hot
 shoe. The camera and the flash talk over a two-way serial link. The camera meters with weak pre-flashes, then a small
@@ -19,6 +19,10 @@ same flash code and adds a little to it.[^fw4]
 - The timing block fires from the shutter's first-curtain signal or from a timer, and it can take its timing from four
   different signals.[^fw1][^fw2]
 - The camera powers a device on the shoe through one on-chip pin, pin id 103.[^fw4]
+- On our E-M5 III the FL-LM3 works with the stock firmware.[^cam2] It also fires with our XF2 test firmware, which is
+  the OM-5 II software running on the same camera, once the
+  [shoe pins are set up the E-M5 III way](#in-the-om-5-ii-program).[^cam1] For both, we have no record of checking the
+  flash exposure or the timing, or of trying another flash.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. Mostly the same on the E-P5. The E-P5 powers the shoe through other pin codes and a different routine instead of pin 103. [All cameras](../bodies/cameras.md).*
 
@@ -139,17 +143,19 @@ The flash contacts carry a two-way serial link. The camera wakes the device, pow
 flash it reads the maker code, firmware and hardware version and serial number. The link is fast enough to send a new
 flash firmware.
 
-The camera talks to a device on the hot shoe over serial channel 13 of the generic serial driver, `PER_SIO`. Which
-hardware serial unit channel 13 maps to is held in a RAM table, so it can't be read from the image.[^fw1] The OM-5 II
-uses channel 13 too.[^fw1]
+The camera talks to a device on the hot shoe over serial channel 13 of the generic serial driver, `PER_SIO`.[^fw1] The
+driver maps channel 13 to [serial port 7](small-devices.md#serial-channels) at `0x9a100000`. The OM-5 II does the
+same.[^fw6] With XF2 on our E-M5 III, a log showed that port sending to the FL-LM3 and, once the shoe had power,
+receiving its replies.[^cam3]
 
 ### Port set-up
 
 The port set-up fills a structure for channel 13.[^fw1]
 
 - The 16-bit field at +6 is `0x300`.
-- The 32-bit field at +8 is 20833. This is most likely the bit rate, 20.8 kbit/s.[^inf1] The exact electrical
-  details are not in the program. Watching the pins with a logic analyser would settle it.
+- The 32-bit field at +8 is 20833. This is the bit rate, 20.8 kbit/s. The port's clock divider in our camera log fits
+  that rate.[^fw6][^cam3] The exact electrical details are not in the program. Watching the pins with a logic
+  analyser would settle them.
 - A TX-done callback and an RX callback are registered. The RX callback is the `RX_DATA` dump.
 - Opening retries five times, 10 ms apart.
 
@@ -195,8 +201,9 @@ Each name carries a pin id in the list.[^fw4]
 The camera powers a device on the shoe through one on-chip GPIO pin.[^fw4]
 
 - Power on writes 1 to pin id 103 and logs `EXPW_ON`. It is a step of the shoe connect state machine.[^fw4]
-- That it comes before the device is woken and asked for its ID, and that the FL-LM3 takes its power from this line, is
-  inferred.[^inf2]
+- That it comes before the device is woken and asked for its ID is inferred.[^inf2] So is the FL-LM3 taking its power
+  from this line, but our [XF2 test](#in-the-om-5-ii-program) fits. The flash first answered when pins 103 and 104 were
+  driven.[^cam1]
 - Power off writes 0 to pin 103 and logs `EXPW_OFF`. Just before it, `EXCH_OFF` writes 0 to pin 104.[^fw4]
 - Pin id 103 has type nibble 0, so it goes to the on-chip pin driver, not to the IO expander.[^fw4]
 - The pin driver can move a pin id to another pin per board variant. The only move in the E-M5 III program swaps pins
@@ -225,8 +232,6 @@ The firmware knows three device classes on the shoe.[^fw1]
 ### External commands
 
 The `stb ext` command table lists the commands the camera can send to a shoe device.[^fw1]
-
-The table lists all 19 commands.
 
 | number | command |
 |---|---|
@@ -306,7 +311,7 @@ See also: [Exposure and white balance](../firmware/exposure.md#flash-metering-is
 ## Sync with the shutter
 
 The timing block fires the main flash when the first shutter curtain has opened. For second-curtain sync it probably
-fires just before the second curtain.[^inf1] This section shows which signals can start it.
+fires just before the second curtain. Both are inferred.[^inf1] This section shows which signals can start it.
 
 The debug command `stbd manual [select] [inttime] [extgv] [sync]` names four sync sources.[^fw1]
 
@@ -395,20 +400,26 @@ The OM-5 II uses the same flash code, timing block and hot shoe link as the E-M5
 pre-flash metering can ignore areas that are already too bright, and its shoe microphone support adds recording
 commands.[^fw4]
 
-We have seen the flash side of this on the camera. Our XF2 test firmware is the OM-5 II software running on the E-M5 III, and at first
-the FL-LM3 did not fire on our E-M5 III. The shoe power code is the same in both programs. The difference is the
-boot-time pin set-up. The OM-5 II sets the shoe's two power pins and one control pin the way it sets unused pads, so the
-shoe never gets power. With those three pins set up the E-M5 III way, the FL-LM3 fires. It now works first time.[^fw5][^cam1]
+Our XF2 test firmware is the OM-5 II software running on the E-M5 III. At first the FL-LM3 did not fire with it, though
+the same flash worked on the same camera with the stock firmware.[^cam2] The shoe power code is the same in both
+programs. The difference is the boot-time pin set-up. The OM-5 II sets three pins the way it sets unused pads, so the
+shoe never gets power. They are the shoe's power pin (103), its charge pin (104) and pin 23, whose job we don't
+know.[^fw5]
+
+On 4 December a card mod set the power and charge pins the E-M5 III way while the camera was running, and the FL-LM3
+fired. At first the link kept dropping, until the flash had been taken off and put back a few times. In a second test
+that set pin 23 as well, the link held and the flash fired in Fill In mode. We ran each test once, so pin 23 may not be
+the reason. A later build sets all three pins at start-up, and the flash works without the mod. That evening it still
+needed a wiggle first. On 6 December it worked straight away, so the contacts were probably dirty.[^cam1]
 
 
 ## Open questions
 
 Three things could not be settled from the firmware alone.
 
-- The pin-level shoe protocol (clock, levels, which pin carries data) and the meanings of the command bytes. It needs a
-  logic analyser on an FL-LM3, or the `stbd qlog real` and `TX_DATA` dumps over the Wi-Fi shell (read-only, with a
-  flash attached).
-- The hardware serial unit behind channel 13. Reading the serial channel table on the camera would settle it.
+- The pin-level shoe protocol (levels, which pin carries data). It needs a logic analyser on an FL-LM3.
+- The meanings of the command bytes. The `TX_DATA` and `RX_DATA` dumps over the Wi-Fi shell with a flash attached may be
+  enough.
 - Who writes `stb_sync` and `shutter_stb_limit` in the exposure mode record, and which shutter `SET_SYNC` step drives
   the STXIN input.
 
@@ -530,10 +541,16 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-28, comparing the E-M5 III 1.7 and OM-5 II 1.1 programs. No camera runs.
 [^inf2]: Inferred, 2026-11-28.
 [^fw5]: Read in the E-M5 III 1.7 and OM-5 II 1.1 programs, 2026-11-28 and 2026-12-04.
+[^fw6]: Read in the E-M5 III 1.7 and OM-5 II 1.1 programs, 2026-11-28.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04 to 2026-12-06.
+[^cam2]: Reported from use on our E-M5 III, 2026-11-28. It did not fire with XF2 test firmware that day. We have no log
+    from the stock firmware.
+[^cam3]: Logged on our E-M5 III using XF2 test firmware, 2026-11-28 and 2026-12-04.
 
 ## History
 
+- 2026-12-23: this page said the serial port behind channel 13 could not be read from the firmware. It is port 7, as
+  [Small devices](small-devices.md#serial-channels) already said.
 - 2026-11-25: interrupt line 132 was taken for the flash. It is the display (TFT) driver. Corrected in the follow-up
   pass.
 

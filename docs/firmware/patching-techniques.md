@@ -40,10 +40,10 @@ their reports, credited and linked. We have not repeated them.
 - Hooks into a section that is not ready yet go through a boot guard, and every feature acts only when armed. A build
   without a guard boot-looped on our E-M5 III using test firmware.[^cam3]
 
-- The card updater (hold OK at power-on) runs before the main program's sections, so it still works when a build
+- The card updater (hold OK at power-on) runs before the main program's sections, so it can still work when a build
   boot-loops.[^cam3]
 - A small flashed loader can load feature code from card files. OMKit, a separate project by necrostaz, does this on the OM-5 II, and our own loader
-  runs on our E-M5 III using test firmware.[^cam9][^cam7]
+  runs on our E-M5 III using test firmware.[^ext1][^cam7]
 - A method that works on one body is a lead on another, not a result. The addresses, tables and load order differ
   between bodies, so each body needs its own row in the tables.
 
@@ -122,7 +122,7 @@ checked here.
 
 - Slack in a later section only exists once that section is ready (technique 4).
 - Don't assume an unloaded region is clean. On the OM-3, unloaded gaps held leftover data, not the file's `0xff`
-  (camera-stuff).[^cam8]
+  (camera-stuff).[^ext2]
 - Never store patch state into the loaded program image through the cached address range. On other bodies this
   restarted the camera ([gotchas](../reference/gotchas.md)).
 
@@ -290,11 +290,11 @@ and the getter and setter that take a setting id.
 2. Fill the job's record (inputs, output, black level, clip).
 3. Submit the job through the camera's own worker.
 
-**Pitfalls.** The bridge checks the record before the engine runs. Ask the frame pools for addresses rather than
-computing them.
+**Pitfalls.** Our Live ND port's own check, the bridge, reads each job 11 record before the engine runs. Ask the frame
+pools for addresses rather than computing them.
 
 > [!WARNING]
-> A record the bridge refuses hangs the camera.
+> If our bridge refuses a record, the camera hangs the next time it needs the engine.
 
 **Extend it.** A second donor program (job 12) runs on live-view frames the same way, for the Live ND preview.
 
@@ -380,8 +380,9 @@ a small log to the card.
 **Method.**
 
 - The boot-area card updater (hold OK at power-on with the update file on the card) runs before the main program
-  starts. So it still works when a build boot-loops, and the stock file puts the camera back
-  ([recovery](recovery.md#the-boot-area-loader)).
+  starts, so it can still work when a build boot-loops. Twice a card update brought back our camera when it wouldn't
+  start, each time with another of our test builds on the card. We have no record of the stock file doing it
+  ([recovery](recovery.md#recovery-procedure)).
 - Check every build before it goes near the camera
   ([pre-flash checks](recovery.md#pre-flash-check-suite)). The checks cover these.
     - container and checksums
@@ -550,7 +551,8 @@ no update file on the card, leaves every card mod unloaded.
   to what the boot copies must stay in the flashed image.
 - Writing firmware code through the cached address resets the camera (memory protection, per OMKit). Use the uncached
   alias. Data tables the firmware reads through the cache need the same care.
-- Quick power off-on and light sleep keep the loaded code running. Auto power-off is a new boot.
+- A quick power off-on and a sleep shorter than 5 minutes keep the loaded code running. A longer sleep ends in a
+  power-off, so the next wake is a new boot ([sleep and power-off](sleep-and-power-off.md)).
 
 **Extend it.** A module interface (one function table that only grows) lets features ship separately.
 
@@ -563,7 +565,7 @@ is in the tail of store 50. Holding OK skips loading. It also runs in om-emu. Th
 
 | camera · firmware | status | by | notes |
 |---|---|---|---|
-| OM-5 II · 1.1 | camera | OMKit (necrostaz) | loader on the owner's camera[^cam9]. Wi-Fi and USB start paths not checked. |
+| OM-5 II · 1.1 | camera | OMKit (necrostaz) | loader on the project owner's camera, not ours[^ext1]. Wi-Fi and USB start paths not checked. |
 | E-M5 III · 1.7 | camera | this project | loader running on the camera, with a "K. Mods" menu[^cam7] |
 
 *Where loading feature code from the card has been shown.*
@@ -580,7 +582,7 @@ automatically.
 5. No file I/O, locks or waits in interrupt context.
 6. Native call frames are copied exactly. MDR is saved in trampolines.
 7. Frame addresses come from the pools, not from arithmetic.
-8. The image engine's record checks are read before any record change.
+8. Our port's record checks are read before any record change.
 9. C is compiled as plain MN10300.
 10. Each build has a name, a SHA-256, and a procedure with its base, the bytes changed, the test and the recovery. A
     readout of each camera run is written before the next build.
@@ -624,6 +626,6 @@ work, and amber for a correction.
 [^cam5]: Seen on our E-M5 III, 2026-11-06.
 [^cam6]: Seen on our E-M5 III, 2026-11-05.
 [^cam7]: Seen on our E-M5 III, running since 2026-11-22.
-[^cam8]: Seen on an OM-3 by the camera-stuff project.
-[^cam9]: Reported by OMKit, running on the owner's OM-5 II since 2026-10-30.
+[^ext2]: Reported by the camera-stuff project from an OM-3, not our camera.
+[^ext1]: Reported by the OMKit project, running on its owner's OM-5 II since 2026-10-30, not our camera.
 

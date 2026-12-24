@@ -5,7 +5,7 @@
 
 *Last reviewed 2026-12-13.*
 
-*Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md) and the hardware our three bodies share in [E-M5 III family hardware](om5-family-hardware.md).*
+*Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md) and the hardware the E-M5 III, OM-5 and OM-5 II share in [E-M5 III family hardware](om5-family-hardware.md).*
 
 The E-M5 Mark III, the OM-5 and the OM-5 Mark II look like three generations, but inside they are one platform. The same
 processor, image engine and sensor and nearly the same board run through all three. The software grew newer menus and
@@ -77,7 +77,8 @@ So the E-M5 III's expander needs its own driver. The first attempt copied the dr
 function, the one that builds each message. Calls to it reached a look-alike routine for the new chip, which filled a
 different buffer. Every message to the expander went out empty. Three symptoms that looked unrelated came from that
 one fault: no way into the updater with the OK button, no USB, and a reset when Wi-Fi started. With the missing
-function in place, all three worked, including the USB webcam mode.[^cam1][^fw1]
+function in place, all three worked, including the USB webcam mode. The USB build also skipped a check that ignored the
+cable, and we haven't tested whether that was needed.[^cam1][^fw1]
 
 The lesson is general. When you move a driver between programs, list every function it calls, not only the ones in
 its own address range. A look-alike in the host program can answer the call and fail silently.
