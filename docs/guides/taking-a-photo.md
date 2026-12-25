@@ -338,7 +338,7 @@ Each step checked against the firmware of other bodies. Nothing is assumed. "Not
 | route byte in the Standby message | byte 10 | **different**: byte 11 (`continue_mode`); Live ND flag in byte 15 | not checked | not checked | not checked | not checked |
 | chooser | 0x602b3441 | **different**: 0x602be893, also picks Live ND when its flag is set | not checked | not checked | not checked | not checked |
 | sensor modes (live view, half-press, still) | seen on camera | not checked | not checked | not checked | not checked | not checked |
-| raw geometry and format | seen on camera | **confirmed**: same sensor constants and calibration tables | not checked | not checked | not checked | not checked |
+| raw geometry and format | seen on camera | **confirmed**: same sensor constants, and 172 of 173 calibration entries have the same id and size | not checked | not checked | not checked | not checked |
 | main frame pool | 20 slots, two blocks | **different**: 18 slots (19 in Live ND) | not checked | not checked | not checked (2 GB memory map) | not checked |
 | image-engine jobs 0-10 | own | **confirmed**: same programs | **confirmed**: same | **confirmed**: same | **different**: new engine, no job matches | not checked |
 

@@ -165,8 +165,8 @@ Which of these the E-M5 III body wires is not settled by the code, because the l
 **Calibration properties.** The names come from the property table, and all three are stored in FLASH.[^fw1]
 
 - `PRM_AUD_SIGNAL_DIFF_INMIC` `0x3af9` (4 bytes) is the internal-mic left/right trim read by the trim function above.
-- `PRM_ADJ_AUDIO_CORRECT` `0x5bec` (21 bytes).
-- `PRM_AUDIO_RMS` `0x03fa` (6 bytes).
+- `PRM_ADJ_AUDIO_CORRECT` `0x5bec` (21 values of 4 bytes each).
+- `PRM_AUDIO_RMS` `0x03fa` (6 values of 2 bytes each).
 
 The ALC, DRC, wind and gain properties are not in that name table.
 

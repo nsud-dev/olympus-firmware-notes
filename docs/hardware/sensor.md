@@ -20,8 +20,8 @@ before the image engine turns it into a picture.
 - Raw frames are stored packed, at 12 bits per pixel. Every 16 bytes hold 10 pixels plus one pad byte, so a full frame
   takes about 32 MB with 8,384 bytes per row. Black is about 256 and saturation is 4095, and the frame is stored upside
   down.[^cam1]
-- The factory calibration table has the same layout as the OM-5's. The E-M5 III has 173 calibration entries, and 172 of
-  them are identical in offset and size in the OM-5.[^fw1]
+- The factory calibration table closely matches the OM-5's. The E-M5 III has 173 calibration entries, and 172 of them
+  have the same id and size in the OM-5.[^fw1]
 - The mode table has 15 entries. Some read every pixel and others bin pixels to read faster. 4K movie is a 1:1 centre
   crop, about 1.27 times narrower than the full sensor, and C4K uses the full width.[^fw2][^fw3][^inf2]
 - The E-M5 III's sensor code already handles the request the OM-5 sends for Live ND's long frames.[^cam1][^fw1]
@@ -79,10 +79,13 @@ raw frame needs the packing, the levels and the orientation below.
 The near-perfect match between the two bodies' calibration entries is strong evidence that the E-M5 III and the OM-5
 share their imaging hardware. Each camera stores calibration measured at the factory, under names starting `PRM_`.
 
-- The E-M5 III has 173 entries. 172 are identical in offset and size in the OM-5. They include the defect maps
+- The E-M5 III has 173 entries. 172 have the same id and size in the OM-5. Of the 173, 117 are records in
+  the main calibration store, 24 are in the two defect-map stores and 32 are marked for the stabiliser's flash. They
+  include the defect maps
   (`PRM_CCD_FIRST_PIXELDEFECT_*`, PD pixel defects), black levels, dark shading and saturation.[^fw1]
-- The OM-5 adds 5 entries, for the eye-sensor distance, a reference calibration gain and voltage, and adjust flags.
-  `PRM_ADJ_AUDIO_CORRECT` grows from 21 to 31 bytes.[^fw1]
+- The OM-5 adds 7 entries. Among them are the eye-sensor distance, a reference calibration gain and voltage, and two
+  adjust flags.
+  `PRM_ADJ_AUDIO_CORRECT` grows from 21 to 31 values of 4 bytes each.[^fw1]
 
 ## Sensor mode requests
 
@@ -242,6 +245,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-24: corrected. The calibration entries match the OM-5's in id and size, not in offset, and the OM-5 adds 7
+  entries, not 5.
 - 2026-11-30: the live-view frame was given as 1472 × 1456 for job 12, and elsewhere as 2912 × 544 with a 3328-byte
   row. Job 12 works only with the OM-5 numbers (1456 wide, 1088 rows), and the crop table names 1456 × 1088.
 - 2026-11-30: the mode table listed a row for modes 16 to 19. The table has no entries for them.

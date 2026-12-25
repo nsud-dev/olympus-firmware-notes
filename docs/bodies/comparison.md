@@ -356,8 +356,8 @@ Even if the file passed validation, the OM-5 software would expect different har
   [stabiliser](../hardware/stabiliser.md)).
 - The OM-5 carries USB-PD code for hardware the E-M5 III lacks.
 - The SD-pin GPIO setup is different.
-- Of the E-M5 III’s 173 [factory calibration entries](../hardware/sensor.md) named `PRM_*`, 172 match the OM-5
-  in offset and size. The OM-5 adds 5 entries.
+- Of the E-M5 III’s 173 [factory calibration entries](../hardware/sensor.md) named `PRM_*`, 172 have the same id
+  and size in the OM-5. The OM-5 adds 7 entries.
 - The settings store and flash layout differ.
 
 Porting one feature at a time lets us deal with these differences individually.[^inf4]

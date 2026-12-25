@@ -66,7 +66,7 @@ All maintenance stores are property stores with a get and a set function.[^fw1] 
 | **fd1** (first defects) | 2 | 384 KB (`0x60000`) | packed | pixel-defect list 1, phase-detect pixel defects, saturation levels, on-sensor AF tables |
 | **fd2** (defects 2-13) | 1 | 1.375 MB (`0x160000`) | packed | pixel-defect lists 2-13, vertical-defect compensation |
 | user settings | 50 (`0x32`) | 256 KB | packed | every menu setting, and the **damage history** (below) |
-| counters | 63 (`0x3f`) | 64 KB | packed | shutter count R and counters S, U, B |
+| counters | 63 (`0x3f`) | 64 KB | packed | shutter count R, counters S, U, B, and the pixel mapping lists |
 
 *The maintenance stores. Flash banks, set-up functions and RAM copies are in the address reference.[^fw1]*
 
@@ -126,7 +126,8 @@ Checked request by request, only these set type 1 with +4.[^fw1]
 - The adjust-command dispatcher. It builds the store mask from bits 1/2/8/16. Replies use PTP-style codes `0x2001` /
   `0x201d`.
 
-So the dispatcher is the service-tool command path. Self-adjust and Pixel Mapping likely share it.[^inf1]
+So the dispatcher is the service-tool command path. Self-adjust likely uses it.[^inf1]
+Pixel mapping doesn't. It has its own save, described [below](#pixel-mapping).
 
 Power-down, the record path and the settings saves do **not** set +4.[^fw1] Type 0 reloads stores. A separate
 function resets all stores and restarts.[^fw1] So nothing in ordinary shooting or power-off writes the defect
@@ -245,8 +246,8 @@ group).[^inf1] It is not to be run.
 
 ## Pixel mapping
 
-Pixel mapping finds pixels that are stuck bright and adds them to the defect maps. The camera then hides those pixels
-in every photo. The menu item most likely uses the same code as the self-adjust defect steps.
+Pixel mapping finds pixels that are stuck bright and lists them, so the camera can hide them in photos. It keeps its
+own lists, separate from the factory defect maps.[^fw5]
 
 - The API is `OlyApiPixelMapping.cpp`, with `PixelMapping::execute` and `canPixelMapping`.[^fw1]
 - Wi-Fi has the event `EV_WIFI_REQ_PIXELMAPPING`, and `PIXELMAPPING_REQ 14` / `PIXELMAPPING_COMPLETE 15`.[^fw1]
@@ -254,7 +255,9 @@ in every photo. The menu item most likely uses the same code as the self-adjust 
 - The AF defect build is `fcs_ip_defect_pixel` (`[FCS_IP_DEFECT_PIXEL]build done. cnt =`).[^fw1]
 - Error prints are `**ERR_NEAR_DEFECT**` and `**ERR_DEFECT_COUNT**`.[^fw1]
 
-Results go to fd1 and fd2 through the adjust-group save.[^inf4]
+The new lists go in the counter store (63), next to the shutter count. When mapping finishes without an error, the
+camera asks for that store alone to be saved. The factory maps, fd1 and fd2, aren't part of that save.[^fw5] We
+haven't traced the link from the menu item to the code that writes the lists, so that step is inferred.
 
 ## Life tests
 
@@ -381,9 +384,9 @@ These are safe ways to read the camera's health. None of them write flash or set
 - What each damage code means, and which device each group belongs to.
 - Which device the code after the `0x823f` / `0x8241` / `0x8262` error opens.
 - The bit layout of a defect entry, the meaning of size-table entry 23, and what fills each of the 13 lists.
-- Which of the 20 adjust-group save callers are Pixel Mapping and self-adjust.
+- Which of the save request's 20 callers is self-adjust.
 - Which route a service centre uses to change the destination code.
-- Whether the body runs pixel mapping by itself. No automatic caller of the defect-map save was found.[^fw1]
+- Whether the body runs pixel mapping by itself.
 
 ## Further reading
 
@@ -522,8 +525,8 @@ work, and amber for a correction.
 [^inf1]: Inferred, not traced to the end, 2026-11-25.
 [^inf2]: Inferred from the names and the 2 × 49152 size, 2026-11-25.
 [^inf3]: Inferred, 2026-11-25. The API was not traced to the property.
-[^inf4]: Inferred, 2026-11-25. It matches the DEFECT1 and DEFECT2 items and the save counters.
 [^fw4]: Read in the firmware (E-M5 III 1.7 and OM-5 II 1.1), 2026-12-14.
+[^fw5]: Read in the E-M5 III 1.7 firmware, 2026-12-24. Not tested on a camera. The steps from the menu item to the scan are inferred from matching OM-5 II code.
 
 [^inf5]: Inferred, 2026-12-14. Owner reports on a forum, and parts not traced to the end.
 [^srv1]: Asked of the update server, 2026-12-14. A Japanese and an English request returned the same filename and size.
@@ -531,6 +534,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-24: corrected. Pixel mapping keeps its own lists in the counter store. We had inferred that it wrote to fd1
+  and fd2.
 - 2026-12-14: added the destination code section to explain the language restriction on Japanese OM-5 II bodies.
 
 - 2026-11-25: corrected. The fd1 and fd2 saves do not compare before writing. They rewrite the whole bank on every

@@ -39,7 +39,7 @@ different ones, additions are welcome.
 | flash shoe | E-M5 III start-up | changed start-up | an FL-LM3 is not seen until the shoe is started the E-M5 III way[^cam1] |
 | dial set-up | three dial counters | two | one counter fewer to read[^fw2] |
 | picture block | fits | 1 MB larger | does not fit the E-M5 III's flash slot as it stands[^fw1] |
-| factory calibration | 112 entries | one entry more | later entries sit 8 bytes further on[^fw1] |
+| factory calibration | 117 records | 125 records | from the code, not a camera test: records are matched by id and count, so none are misread. The audio trims and eight extra records would start from defaults[^fw3] |
 | settings layout | its own | its own | settings start from defaults when switching[^fw1] |
 
 *The differences that matter, and what each one meant in practice.*
@@ -132,10 +132,12 @@ work, and amber for a correction.
 
 [^fw1]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-23 to 2026-11-30.
 [^fw2]: From our board comparison of the three firmware versions, 2026-11-29.
+[^fw3]: Read in the E-M5 III 1.7 and OM-5 II 1.1 firmware, 2026-12-24.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-23 to 2026-12-06.
 [^inf1]: Inferred from the camera's logs, 2026-11-30.
 
 ## History
 
 - At first we thought the expander's debug console code was driver code. It only prints. Corrected on 2026-11-23.
+- 2026-12-24: corrected. The calibration records are matched by id and count, so their position causes no misreading.
 
