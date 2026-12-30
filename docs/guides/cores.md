@@ -120,7 +120,7 @@ the set bits, acknowledges them, and takes the action associated with each bit:
 *What the receiving core does with each MN103 doorbell bit.*
 
 The kernels also have a separate kick on interrupt 170. It appears to ask the receiving kernel to reconsider
-which task is ready to run. The ARM uses different doorbell bits and arrives on interrupt 171 on the MN103 side.
+which task is ready to run. The ARM uses different doorbell bits and arrives on interrupt 168 on the MN103 side.
 
 <details><summary>Where in the firmware</summary>
 
@@ -133,6 +133,7 @@ which task is ready to run. The ARM uses different doorbell bits and arrives on 
 | bit-2 message slot scan | 0x60054218 | [code] 2026-11-25 |
 | kernel kick to another core | write 1 to +0x10; routines 0x600300a1, 0x600300c3, 0x600300e5, named in the three kernel configs (0x60041528, 0x600416b4, 0x60041840) | [code]; purpose [inferred] |
 | fault request | +0x00 (0x60058333) | [code] |
+| ARM bells, interrupt 168 | installer 0x60058634, handlers 0x600584ee / 0x6005859a / 0x600585e7 | [code] 2026-12-29 |
 | unexpected inter-core interrupt message | 0x60054fa8 | [code] |
 
 *The doorbell register blocks, their offsets and the handlers.*
@@ -265,4 +266,8 @@ shell's `syscall` command displays the call rings.
 - [CPU1 and CPU2](../hardware/cpu1-cpu2.md), what the other two cores run.
 - [ARM co-processor](../hardware/arm-coprocessor.md), the ARM side and its programs.
 - [Operating system](operating-system.md), the guide to the kernel each core runs.
+
+## History
+
+- 2026-12-29: the ARM's doorbells were given as interrupt 171. They arrive on 168, and 171 is the ARM watchdog.
 

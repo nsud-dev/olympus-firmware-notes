@@ -3,13 +3,15 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 Face and eye detection is the oldest kind of subject detection in these cameras. The camera finds faces with a
-dedicated detector built into its main chip, not with the image engine, the ARM chip or a neural network, and
-autofocus picks up the results. Knowing how it works shows what any newer subject detector has to plug into.
+dedicated detector built into its main chip, not with the image engine or the ARM chip, and autofocus picks up the
+results. The detector's small pattern tables look like those of an older kind of face finder, not a neural
+network.[^inf1] Knowing how it works shows what any newer subject detector has to plug into.
 
-We traced it in the stock OM-5 II 1.1 program and checked it against the stock E-M5 III 1.7, which works the same way.
+We traced it in the stock OM-5 II 1.1 program and checked it against the stock E-M5 III 1.7, which has the same detector
+and the same kinds of autofocus slots, the records that hold candidate focus points.
 Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named, and they are collected in
 the [address reference](#address-reference).
 
@@ -61,7 +63,7 @@ beauty processing for playback and selfies, not AF.
 
 *The face tasks. Entry points and the code that starts them are in the address reference.*
 
-The tasks are records 14 to 16 of the task table.[^fw1] See also:
+The first two are records 14 and 15 of the CPU0 task table. The beauty task is record 16 of the CPU1 table.[^fix1] See also:
 [OS and framework](../firmware/os-and-framework.md) for the task ids.
 
 - **FD task loop.** The task waits on the queue `FaceQRFd` and copies each message to a buffer. It takes the job mode
@@ -245,7 +247,7 @@ then draws them is not traced yet.
 
 The two bodies share the detector hardware, its driver and the pattern tables. The E-M5 III firmware still contains
 debug commands named after OKAO Vision, a face recognition library from Omron. That suggests Olympus licensed
-it.[^inf1] The differences are in the AF side, where only the OM-5 II has separate face, touch-face and eye slots.
+it.[^inf1] Many functions in the face module changed between the two.
 
 | item | E-M5 III 1.7 | OM-5 II 1.1 |
 |---|---|---|
@@ -253,7 +255,7 @@ it.[^inf1] The differences are in the AF side, where only the OM-5 II has separa
 | FD and MAIN tasks, ids 14/15 | yes | yes |
 | OKAO debug commands | yes (`face okao commands`) | removed |
 | `DtimgParam` print | yes | yes |
-| face, touch-face and eye candidate slots, `fcs_coordinate_set_af_point_face/_eye` | no, only `fcs_coordinate_set_af_point` | yes |
+| face, touch-face and eye candidate slots, `fcs_coordinate_set_af_point_face/_eye` | yes[^fix2] | yes |
 | face module code | many functions changed (no exact match for the FD task, FD pass, display getter) | |
 
 *What the two bodies share. Found by matching functions between the two firmware files.[^fw2]*
@@ -287,9 +289,9 @@ OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III is named.
 |---|---|---|
 | `TSK_FACE_FD` entry | `0x603f9017` | `0x603e144a` |
 | `TSK_FACE_MAIN` entry | `0x603f1d2c` | `0x603da587` |
-| `TSK_FACE_BEAUTY` entry | `0x606a5005` | |
+| `TSK_FACE_BEAUTY` entry[^fix1] | `0x603f3c89` | `0x603dc007` |
 | code that starts the tasks | `0x601b1ca4` (ids read from `0x60041360`, `0x60041362`, `0x60041a04`) | `0x6019cdfe` |
-| task table (records 14–16) | `0x60038b68` | |
+| start of the CPU0 task table (records 14 and 15)[^fix1] | `0x60038b5c` | same |
 | `FaceQRFd` wait | `0x6040308f`, message copied to `0xa26f0f6c` | |
 | FD job mode `job[FD_MODE]` / packet | `0x620fd250` / `0x620fd254` | |
 | detection pass (mode 0) / mode 1 routine | `0x603fd71a` / `0x603fe057` | |
@@ -420,4 +422,16 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware of the OM-5 II 1.1 and the E-M5 III 1.7, 2026-11-24.
 [^fw2]: Function matching between the E-M5 III 1.7 and OM-5 II 1.1 firmware, 2026-11-24.
 [^inf1]: Inferred, not traced to the end or not tested, 2026-11-24.
+[^fix1]: Corrected 2026-12-29 from the task tables of both bodies. `0x60038b68` is the entry field of CPU0's record 0, 12
+    bytes in. See [CPU1 and CPU2](../hardware/cpu1-cpu2.md#task-tables).
+[^fix2]: Corrected 2026-12-29 from the stock E-M5 III 1.7 code. The setters are `0x60662160` (face), `0x606622c5` (touch
+    face) and `0x6066242a` (eye), and each checks its own slot. We haven't compared the order in which the two bodies
+    try their targets.
+
+## History
+
+- 2026-12-29: we wrote that only the OM-5 II has separate face, touch-face and eye slots. The E-M5 III 1.7 has them
+  too.[^fix2]
+- 2026-12-29: the address reference gave the first record's entry field as the start of the task table. It also gave the
+  beauty task the entry of another task, because we looked up its record on CPU0 instead of CPU1.[^fix1]
 

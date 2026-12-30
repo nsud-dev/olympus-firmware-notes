@@ -23,8 +23,8 @@ the OM-5 1.2 or OM-5 II 1.1 is named.
   across two chips.[^fw1][^inf1]
 - Core 0 takes commands and reads the gyro every 250 µs (4 kHz). Core 1 runs the servo loop about 24,000 times a
   second.[^fw1]
-- The controller's handler table has 248 slots, one per command code, and only 49 codes have a handler. The controller
-  ignores the rest and sends no reply.[^fw1]
+- The controller's handler table has 248 slots, one per command code, and only 49 codes have a handler. The status
+  read (`0xa0`) gets a reply without a table handler. The task that receives the command answers it directly.[^fw1]
 - The controller ignores the "drive to a target position" command, so star tracking would have to use its constant-speed
   or rotation drive.[^fw1][^inf1]
 - The servo code, filter coefficients, tuning defaults and calibration layout are the same in the E-M5 III, OM-5 and
@@ -517,6 +517,8 @@ work, and amber for a correction.
 [^fix2]: Corrects a note of 2026-11-06. See [History](#history).
 
 ## History
+
+- 2026-12-29: corrected. We said commands without a table handler got no reply. The link task answers the status read.
 
 - An earlier note disassembled LUKE with `-m am33-2`. That shows AM33 ops LUKE never uses. Corrected 2026-11-23.
 - `0x9c000000` was labelled "accelerometer and gyro". It is the accelerometer port only. Corrected 2026-11-23.

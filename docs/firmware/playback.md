@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Playback is everything the camera does after you press the play button. It shows pictures and movies, zooms in, shows
 the histogram and lets you edit, with JPEG edits, RAW development, rotate, protect, share orders and ratings. By
@@ -19,9 +19,9 @@ OM-5 1.2, E-M1 III 1.6 and OM-1 1.9.[^fw1] Printing (DPOF and PictBridge) has it
   bottom.[^fw1][^fw2]
 - The engine is six CPU0 tasks, one of which routes every request to the others. They load, decode, draw and edit
   pictures. Their log strings name 213 engine functions.[^fw1]
-- One table lists 22 kinds of edit, and each kind calls one function in the engine.[^fw1]
-- In-camera RAW development unpacks the raw with the CIC codec and sends it through the normal record pipeline, so an
-  edited raw is developed like a new photo.[^fw1]
+- One table lists 25 kinds of edit and the engine function for each. Some kinds share a function.[^fw1]
+- In-camera RAW development unpacks the raw with the CIC codec and sends it to the same record task as a new photo. What
+  that side does with each kind of RAW edit is only partly traced.[^fw1][^fw11]
 - The OM-5 II keeps the same engine and edit table, and adds RAW development from a computer over USB and star
   ratings.[^fw1]
 
@@ -40,7 +40,7 @@ and talks to the hardware.
 | Capability classes | the image player, play state, movie player, slide show, histogram |
 | C interface | builds the requests for the engine and waits for the answer |
 | Play engine | six tasks that load, decode, draw and edit |
-| Hardware | the image-processing engine, the CIC raw codec, the GPU and the display |
+| Hardware | the image pipe and JPEG codec, the CIC raw codec, the GPU and the display |
 
 *Playback layers from top to bottom. Names come from the firmware's own log strings and source-file names.*
 
@@ -52,7 +52,7 @@ The layers carry these names in the firmware.
 4. Capability classes (`CapImg_ImagePlayer`, `CapPls_PlayState`, `CapPMov_PlayMovie`, ...).
 5. The C API `api_play.c`, with API ids `0x3000c` to `0x300af` and `0x38002` to `0x3800b`.
 6. The play engine (`play_*.c`), six CPU0 tasks.
-7. Hardware. That is the image-processing request engine, the CIC raw codec, the c3d graphics processor (GPU) and the
+7. Hardware. That is the image pipe and JPEG codec, the CIC raw codec, the c3d graphics processor (GPU) and the
    display.
 
 Playback is large. These are the counts of functions with a playback or edit source-file name.[^fw2]
@@ -68,7 +68,7 @@ Playback is large. These are the counts of functions with a playback or edit sou
 | GUI viewers | `CPlaySingleFrame` (26 method strings), `CPlayIndex`, `CPlayZoom::setDbZoomInfo`, `CPlayLightBox` | draw the playback screens, info overlays, scroll bars[^fw3] |
 | API objects | `OlyApiPlaySingleFrame::startFastZoom` / `zoomImageFast` / `endFastZoom`, `OlyApiPlayMovie`, `OlyApiPlaySelect` | GUI-facing calls[^fw3] |
 | operations | `OlyHfwOpePlyCom`, `OpePlySfr` (single frame), `OpePlyIxp` (index), `OpePlyMov`, `OpePlySel`, `OpePlySsh` (slide show), `OpePlyCal`, `OpePlyEvw`, `OpePlyLightBox`, `OpeEdtRaw`, `OpeEdtTrm`, `OpeEdtBty`, `OpeEdtCol`, `OpeEdtSdw`, `OpeEdtRey`, `OpeEdtImgOve`, `OpeEdtMov` | one class per playback screen or edit[^fw1] |
-| components | 60 names `PLAY_MODE` ... `PLAY_EDIT_RAW` (in a string table), classes `CmpPls_PlaySingleComponent` (565 functions), `CmpPli_PlayIndexComponent` (550), `Cmp_PlayComponentBase` (514), `CmpPMov` (357), `CmpPSel` (336), `CmpERaw` (332), `CmpETri` (329), `CmpPSld` (313), `CmpECol` (309), `CmpERed` (306), `CmpESha` (302), `CmpPLgh` (291), `CmpEImg` (258), `CmpERot` (238), `CmpPCal` (231), `CmpEAsp` (199), `CmpEPro` (182), `CmpERes` (137), `CmpEMov` (72) | state machines per screen and per edit[^fw1] |
+| components | 60 names `PLAY_MODE` ... `PLAY_EDIT_RAW` (in a string table), one class per screen or edit, such as `CmpPls_PlaySingleComponent` and `CmpERaw`. [Sizes by class](#component-classes) | state machines per screen and per edit[^fw1] |
 | capability | `CapImg_ImagePlayer` (161 method strings: play buffers, multi-raw preview, raw-edit preview, trimming, HDMI sub display), `CapPls_PlayState` (260 functions), `CapPMov_PlayMovie`, `CapPSld_PlaySlideShow`, `CapGSld_GpuSlideShow`, `CapPlh_PlayHistogram`, `CapPlt_PlayTrimming`, `CapPPnr_PlayPanorama`, `CapPCM_PlayContinuousManager`, `CapBea_BeautyEdit`, `CapFrp_FramePlayer` | wrap the C API[^fw1] |
 | C API | `api_play.c` (147 functions), `api_picfile.c`, `api_movie.c`, `api_sound.c` | build requests and send them through a send-and-wait call[^fw1] |
 | engine | `play_*.c` (about 295 functions), `playbuff.c` | the tasks in [Play engine tasks](#play-engine-tasks)[^fw1] |
@@ -155,12 +155,12 @@ them.[^fw1]
 
 ## Decoding
 
-Each kind of file is decoded by the hardware that also records it. JPEG goes through the image-processing engine, raw
+Each kind of file is decoded by the hardware that also records it. JPEG goes through the JPEG codec, raw
 through the CIC raw codec, and movies through the video hardware.
 
 - **JPEG.** `play_img_decode_jpeg` takes a work buffer from an allocator and calls a request builder. That builder is
   in the same family as the record side's `rec_ImgPro_Ycc2Jpeg` builder. So decode, resize and re-encode use the
-  image-processing request engine.[^fw4] See also: [Still image back end](still-backend.md).
+  [request engine](still-develop.md#two-engines), the CPU0 software that drives the image pipe and the JPEG codec.[^fw4] See also: [Still image back end](still-backend.md).
 - **Strips.** Large pictures go to `PLAY_DECODE` in strips ("division"). Small ones decode in place.[^fw3]
 - **Raw.** `play_load_raw_load_prim_raw` reads the Olympus raw file (ORF) and checks the header tags. These are the
   packing method, valid bits, WB data and strip offsets. It checks for tripod high-res files
@@ -186,7 +186,7 @@ See also: [Movie encoder stack](movie-stack.md).
 ## Edits
 
 `play_edit_main` looks up the u16 edit kind in a 32-slot table of `{u32 kind, u32 label}` entries. Unknown kinds
-return `0x3901`.[^fw1] The table holds 22 edit kinds, and the JPEG edits run in the engine.[^fw1]
+return `0x3901`.[^fw1] The table holds 25 edit kinds, and the JPEG edits run in the engine.[^fw1]
 
 | kind | engine function | user feature |
 |---|---|---|
@@ -211,19 +211,22 @@ return `0x3901`.[^fw1] The table holds 22 edit kinds, and the JPEG edits run in 
 
 ### RAW development
 
-RAW development (Edit RAW, ART bracketing from RAW) unpacks the raw with CIC. It then sends a develop request to the
-record task's queue. So it runs through the same record pipeline as a new photo.[^fw1]
+When you edit a RAW file in the camera, the play engine unpacks it with the CIC and asks the record tasks to develop it.
+The request goes to the same record task as a new photo.[^fw1] Showing the result and saving it are two separate
+requests.
 
-`play_edit_raw_edit` calls `play_rec_raw_edit`, which builds a 212-byte request.[^fw5]
+1. **Ask.** `play_edit_raw_edit` calls `play_rec_raw_edit`. That builds a 212-byte request with the develop type at +72
+   and a progress callback, puts it on the record queue and waits for the answer.[^fw5]
+2. **Develop.** `REC_MAIN` takes the request, and the record side develops the raw into a picture in memory.[^fw5]
+3. **Show.** For type `0x1003` the record side answers here, without passing the picture on to the file task.
+   `play_edit_raw_edit` then resizes the picture for the display.[^fw11]
+4. **Save.** Saving goes through `play_save_raw`, which reserves space for a new file and sends a second request, type
+   `0x1004`. This time the picture is passed on to `REC_FILE`, the task that also makes the file for a new photo.[^fw11]
 
-- The develop type is at +72. It is `0x1001`, `0x1004`, `0x100a` or `0x1003`.
-- The request carries a progress callback.
-- The picture settings are read from properties `0xe2d1`, `0x44c1` and `0x9481`.
+Other edits saved by `play_save` are different. The play engine makes the file itself, with `play_file_create_file`.[^fw11]
 
-The request goes to the record task's queue. The record side (`rec.c`, `REC_MAIN`) develops it like a new photo. The
-engine then writes the result as a new file (`play_file_create_file`).[^fw5]
-
-The third argument of `play_rec_raw_edit` picks the develop type.[^fw1]
+The last argument of `play_rec_raw_edit` picks the develop type.[^fw11] ART bracketing also reads several properties, including
+`0xe2d1`, `0x44c1` and `0x9481`, for its list of filters.[^fw11]
 
 | caller | argument | develop type |
 |---|---:|---|
@@ -241,7 +244,7 @@ temporary queue.[^fw8] `REC_MAIN`'s handler reads it. It copies the request's +7
 - The first compares with `0x1001`, `0x1007`, `0x100c`, `0x1011` and `0x2001` to `0x2008`.
 - The second compares with `0x1002`, `0x1005`, `0x1010` and `0x1011`.
 
-So the raw-edit types share the record mode numbers of normal shooting.[^fw8]
+So RAW edits and normal shooting use the same type field. What each edit type does in detail isn't traced.[^fw8]
 
 ### Other edits
 
@@ -277,8 +280,8 @@ development driven from a PC over USB. The E-M5 III lacks this, and the E-M1 III
 | tasks (id, entry) | MAIN `0x1c` `0x612abd55`, LOAD `0x1b` `0x612bada1`, IMAGE `0x1a` `0x612b589d`, SOUND `0x1d` `0x612c1236`, DECODE `0x83` `0x612af6bb`, LOADDRAW `0x84` `0x612baccc` | MAIN `0x1d` `0x614c9153`, LOAD `0x1c` `0x614da8b3`, IMAGE `0x1b` `0x614d4fba`, SOUND `0x1e` `0x614e155b`, DECODE `0x81` `0x614ccbf3`, LOADDRAW `0x82` `0x614da7bd` |
 | router | `0x613ae8b0` | `0x615dc920`, same keys |
 | load kinds | 0–20 | 0–22: 21 = full raw, 22 = `play_load_raw_load_prim_raw_send_pc` `0x614dc47f` |
-| edit kinds | 22 kinds, max 152 | same 22 plus **154** = `play_edit_raw_edit_send_pc` `0x614ce6fe`, unknown kind returns `0x3902` |
-| engine log names | 280 | 351 (adds 71 `*_send_pc` and `play_tpc_rawedit_*` names) |
+| edit kinds | 25 kinds, max 152 | same 25 plus **154** = `play_edit_raw_edit_send_pc` `0x614ce6fe`, unknown kind returns `0x3902` |
+| engine log names | 213 | 223 |
 | component names | 60 | the same 60 |
 
 *The play engine in the E-M5 III 1.7 and the OM-5 II 1.1.[^fw1]*
@@ -325,7 +328,7 @@ The Rating EXIF tag is described on the still image back end page.[^fw1] See als
 
 Four questions are open. Most need a trace into the record side or the hardware jobs.
 
-- What each record mode (`0x1001`, `0x1003`, `0x1004`, `0x100a`) does inside `REC_IMAGE`, and how the result returns.
+- What each record mode (`0x1001`, `0x1003`, `0x1004`, `0x100a`) does in detail inside `REC_IMAGE`.
 - What device the CUBE media is. A phone transfer target over Bluetooth is the likely reading.[^inf1]
 - The JPEG decode job inside the request engine (registers).
 - The GPU job details behind `play_gpu_draw`.
@@ -469,6 +472,23 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 
 *Playback regions the lineage study lists as shared only by the OM-5 II and the OM-1 line.[^fw10]*
 
+### Component classes
+
+| class | functions | class | functions |
+|---|---:|---|---:|
+| `CmpPls_PlaySingleComponent` | 565 | `CmpERed` | 306 |
+| `CmpPli_PlayIndexComponent` | 550 | `CmpESha` | 302 |
+| `Cmp_PlayComponentBase` | 514 | `CmpPLgh` | 291 |
+| `CmpPMov` | 357 | `CmpEImg` | 258 |
+| `CmpPSel` | 336 | `CmpERot` | 238 |
+| `CmpERaw` | 332 | `CmpPCal` | 231 |
+| `CmpETri` | 329 | `CmpEAsp` | 199 |
+| `CmpPSld` | 313 | `CmpEPro` | 182 |
+| `CmpECol` | 309 | `CmpERes` | 137 |
+| | | `CmpEMov` | 72 |
+
+*Functions per component class, E-M5 III 1.7.[^fw1]*
+
 ## Sources and dates
 
 Each note says how a fact is known and when. On the notes site the number's colour shows the kind of evidence:
@@ -485,7 +505,16 @@ work, and amber for a correction.
 [^fw8]: Copy and compares read in the firmware, 2026-11-25. What each mode does inside `REC_IMAGE` is not traced.
 [^fw9]: Strings read in block0, 2026-11-25. E-M1 III and OM-5 strings come from the expanded RAM images.
 [^fw10]: Read in the firmware for the firmware lineage study.
+[^fw11]: Read in the E-M5 III 1.7 firmware, 2026-12-29.
 [^inf1]: Inferred, not traced to the end, 2026-11-25.
 [^inf2]: Inferred from the `step_x` / `step_y` log string, 2026-11-25.
 [^inf3]: Inferred from function names, 2026-11-25.
+
+## History
+
+- 2026-12-29: the edit table was counted as 22 kinds. It has 25. The engine log names were given as 280 and 351. The
+  counts are 213 for the E-M5 III and 223 for the OM-5 II.
+- 2026-12-29: this page said the play engine writes the new file for a RAW edit, and that the third argument picks the
+  develop type. The record side makes the file, and it is the fourth argument. The three properties listed for every RAW
+  edit are read only for ART bracketing.
 

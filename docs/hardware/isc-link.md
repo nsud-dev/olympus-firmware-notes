@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The camera's main program runs on three MN103 cores. Wi-Fi, Bluetooth and the phone app run on a separate ARM core under
 Linux. The two sides talk through a Panasonic driver called ISC ("Inter System Communication"). To send a message, one
@@ -19,7 +19,7 @@ its unbounded stop wait are the traps to know before writing code on either side
   bytes.[^fw1]
 - Larger data goes through a 128 KB shared area in 4 KB pages, and the message only carries a 16-byte handle to
   it.[^fw1]
-- A Wi-Fi command takes three round trips on the E-M5 III. The phone app's web requests take several, and the camera
+- A Wi-Fi command takes two round trips on the E-M5 III. The phone app's web requests take several, and the camera
   serves one request at a time.[^fw1]
 - When it stops the ARM, the main program waits for the ARM to confirm with no time-out, so an ARM that has crashed
   hangs the camera at power-off.[^fw1][^inf1]
@@ -98,7 +98,7 @@ Each MN103 core has a register block. The doorbells sit in those blocks.[^fw1]
 
 *ISC doorbells. The block addresses are in the [address reference](#address-reference).*
 
-On the MN103 side every core takes ARM-sourced bits on **interrupt 171** and clears them at +0x404. MN103-to-MN103
+On the MN103 side every core takes ARM-sourced bits on **interrupt 168** and clears them at +0x404.[^fix1] MN103-to-MN103
 bells use interrupt 169. On the ARM side the three blocks are three interrupt lines in the device tree, and the ISC
 module claims bit 14.[^fw1] CPU0's handler also watches other ARM bits.[^fw1]
 
@@ -109,7 +109,7 @@ module claims bit 14.[^fw1] CPU0's handler also watches other ARM bits.[^fw1]
 | 15 | the ARM has stopped |
 | 4 | the ARM asks for a message to be printed |
 
-*ARM-to-CPU0 bits. CPU1 and CPU2 handle bit 14 and the print bit only.*
+*ARM-to-CPU0 bits. CPU1 and CPU2 handle bit 14, the print bit and bit 5, whose meaning is [open](#open-questions).*
 
 ### Receiving
 
@@ -149,14 +149,14 @@ reading.[^fw1]
 
 The phone app's web interface takes 16 KB per HTTP request and Wi-Fi control takes 4 KB per command or event.[^fw1]
 
-The ARM sees the same DRAM 2 GB lower, so its address is the MN103 address with the top two bits cleared. That rule is
+The ARM sees the same DRAM at a lower address, which is the MN103 address with the top two bits cleared. That rule is
 for DRAM only. The control block and the register blocks have the same address in both views.[^fw1]
 
 ## Start and stop
 
-The main program powers the ARM up when Wi-Fi or Bluetooth needs it, and waits for the ARM's first message as a sign
-that Linux is running. A CPU1 task owns the ARM's power. It has two users, a general one and wireless. It starts the ARM in six
-steps.[^fw1]
+The main program powers the ARM up when wireless or the shooting system asks for it, and waits for the ARM's first
+message as a sign that Linux is running. A CPU1 task owns the ARM's power and keeps track of those two users. It starts
+the ARM in six steps.[^fw1]
 
 1. Build the control block and the shared memory header.
 2. Start ISC on all three MN103 cores and wait until each reports ready.
@@ -173,7 +173,8 @@ Stopping runs the other way.[^fw1]
 3. Wait for the ARM to answer with its own bit 15. **This wait has no time-out.**
 4. Stop ISC on the three cores, hold the ARM in reset and switch its domain off.
 
-Turning Wi-Fi off powers the ARM down completely. `sccore` also knows a "Wi-Fi stop" command on channel 26, but the
+When wireless no longer needs the ARM, the task always stops it. If the shooting system has also asked for it, the task
+then loads and starts it again. When the shooting system lets go first, the ARM stays on for wireless.[^fw2] `sccore` also knows a "Wi-Fi stop" command on channel 26, but the
 E-M5 III main program never sends it.[^fw1] The OM-5 II main program has the same unbounded wait. An ARM that has
 crashed never answers bit 15, so the camera hangs at power-off until the battery comes out.[^inf1]
 
@@ -208,7 +209,7 @@ one of them uses the file channels at a time.[^fw1]
 `isc_olnet` drives the Wi-Fi chip for the main program. Every exchange carries a shared memory handle, never the data
 itself.[^fw1]
 
-A command from the main program takes three round trips on the E-M5 III.
+A command from the main program takes two round trips on the E-M5 III.
 
 1. Take a 4 KB page and send its handle on channel 17. The ARM cleans its cache over the page and answers on 19.
 2. Write the command into the page. It holds a command number, a length and up to 288 bytes of data. Then send the
@@ -295,7 +296,7 @@ The link is mapped end to end, and its pitfalls are known. These are the ones th
 ## Open questions
 
 - The kernel tick rate on the E-M5 III's ARM.
-- What ARM bits 0, 5 and 12 carry on CPU0.
+- What ARM bits 0, 5 and 12 carry on CPU0, and what bit 5 carries on CPU1 and CPU2.
 - How the ARM's kernel answers the stop doorbell.
 - The OM-5 family's use of channels 14 and 15 in detail.
 
@@ -321,7 +322,7 @@ addresses as the E-M5 III's.
 | lock and send | `0x6120597e`, `0x61205d27` |
 | start, stop, allocator | `0x61206394`, `0x612065e5`, `0x61207151` |
 | control block set-up | `0x61207df3` |
-| interrupt 171 installer, CPU0 and CPU1 handlers | `0x600584cd`, `0x600584ee`, `0x6005859a` |
+| interrupt 168 installer, CPU0, CPU1 and CPU2 handlers | `0x60058634`, `0x600584ee`, `0x6005859a`, `0x600585e7` |
 | ARM power task, start worker, stop worker, start alarm | `0x6005978d`, `0x60058e21`, `0x60058f93`, `0x60058e07` |
 | ARM started and running flags | `0xa2624f08`, `0xa2624f09` |
 | ARM reset and power registers | `0x98800140`, `0x9880014c`, `0x98800160` (release), `0x988001c8`, `0x988001dc`, `0x988001e4` (hold) |
@@ -345,10 +346,19 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-30. E-M5 III 1.7, checked against OM-5 1.2, OM-5 II 1.1 and OM-1 1.9.
+[^fw2]: Read in the firmware, 2026-12-29. E-M5 III 1.7, the task that owns the ARM's power.
 [^inf1]: Inferred, 2026-11-30. Not traced or tested on the camera.
+[^fix1]: Correction, 2026-12-29. This was given earlier as interrupt 171, which is the ARM watchdog.
 
 ## History
 
+- 2026-12-29: we said turning Wi-Fi off powers the ARM down completely. It starts again if the shooting system has asked
+  for it.
+- 2026-12-29: we counted three round trips for a Wi-Fi command. It takes two. We also put the ARM's view of DRAM 2 GB
+  lower, but the two addresses we list for the shared memory are 1 GB apart.
+- 2026-12-29: we left out bit 5, which CPU1 and CPU2 also handle.
+- 2026-12-29: the ARM's doorbells were given as interrupt 171. They arrive on 168, and the installer is `0x60058634`.
+  Interrupt 171 is the ARM watchdog.
 - 2026-11-30: the High Res helper's time-out was given as 100 ms. It is 100 kernel ticks, and the tick rate is not
   known.
 

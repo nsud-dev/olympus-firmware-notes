@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 After the shutter closes, the camera still has work to do. It turns the raw sensor data into a picture, encodes a JPEG
 or packs a raw file, and writes the photo information (EXIF) into it. Then it finds a folder and a file name and writes
@@ -14,7 +14,8 @@ In firmware terms this is development, JPEG and raw encoding, the Exchangeable i
 Olympus's MakerNote, the Design rule for Camera File system (DCF) and FAT file layers, and the SD host. Raw files are
 Olympus raw format (ORF). The EXIF header is a set of image file directories (IFDs).
 
-Everything here was read in the E-M5 III 1.7 firmware and compared with the OM-5 II 1.1. Nothing was run on the
+Apart from the pass count, which comes from the emulator,[^emu1] everything here was read in the E-M5 III 1.7 firmware and
+compared with the OM-5 II 1.1. Nothing was run on the
 camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named. They are listed in the
 [address reference](#address-reference).
 
@@ -26,9 +27,10 @@ camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1
   from the trace names.[^inf1] The record layer logs through a trace table of 209 names (`rec_jpeg_make_header`,
   `rec_raw_cic_start`, `rec_media_write_start`, ...). Each log call passes its id, so every name maps to a
   function.[^fw1]
-- Two hardware blocks do the encoding. JPEG comes out of the image-processing request engine as one destination of a
+- Two hardware blocks do the encoding. The JPEG comes from the JPEG codec block, driven by the request engine, which is
+  [software on CPU0](still-develop.md#two-engines). The main JPEG is one destination of a
   develop request. The thumbnail, the screen-size preview and the rec-view image are other destinations of the same
-  request. The encoder is the JPEG codec block (interrupt line 146). It uses the standard JPEG tables, scaled by a
+  request. The JPEG codec block is on interrupt line 146. It uses the standard JPEG tables, scaled by a
   quality factor.[^fw1] Raw (ORF) is compressed by a separate hardware block, CIC, from a 5240 × 3912 12-bit
   frame.[^fw1]
 - One header writer builds the TIFF header and every IFD for JPEG, TIFF and ORF from static tag tables. The layout is
@@ -89,8 +91,9 @@ nearest call target before its first log site.[^fw1] Where a function is only ju
 
 ## One photo through the back end
 
-One photo passes through six steps, from the develop request to the card write. The image-processing hardware makes
-the main JPEG, a small thumbnail and a screen-size preview in one pass, and a raw file adds a separate compression
+One photo passes through six steps, from the develop request to the card write. One develop request makes
+the main JPEG, a small thumbnail and a screen-size preview, in several hardware passes. In the emulator a normal still
+took [eight](still-develop.md#passes-in-a-normal-still).[^emu1] A raw file adds a separate compression
 block.
 
 1. **Develop.** REC_IMAGE builds the develop parameters (`rec_ImgPro_CreateParam`, `rec_ImgPro_ImageParam`). It
@@ -285,7 +288,7 @@ playback edits and the movie EXIF code (`move_if_exif.c`).[^fw1]
   1.[^fw1] So +24946 is the Adobe RGB colour-space flag.[^inf1]
 - **Parser.** A parser, reached through a check of `II`, `RO` and the MakerNote tag `0x927c`, has 28 callers in
   playback, DCF copy and Wi-Fi (`get_exif.cgi`).[^fw1]
-- **EXIF parameter block** ("EXIFPARAM"). It is about 25.6 KB. In the JPEG branch the MakerNote IFDs read from +3180
+- **EXIF parameter block** ("EXIFPARAM"). It is at least 25.6 KB, going by the last field we know. In the JPEG branch the MakerNote IFDs read from +3180
   onwards. The writer stores the finished sizes at +25652, +25656 and +25660. `exif_param_tag_test` in the file test
   shell reads tags from a file.[^fw1]
 
@@ -545,12 +548,16 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with OM-5 II 1.1 block0. No camera runs.
+
+[^emu1]: Emulator runs of the still develop in om-emu, 2026-12-13 ([Still develop](still-develop.md#passes-in-a-normal-still)).
 [^inf1]: Inferred, not traced to the end, 2026-11-25.
 [^fw2d]: Read in the firmware, 2026-11-30 (`0x60402376`, `0x60373a68`).
 [^fix1]: Corrected on 2026-11-25. The earlier count of 13 parameters missed the leading 0. See [History](#history).
 
 ## History
 
+- 2026-12-29: this page said the JPEG, thumbnail and preview are made in one pass. They come from one request that takes
+  several hardware passes. The EXIF parameter block was given as about 25.6 KB, which is only its last known field.
 - 2026-11-25: the CPU1 and CPU2 page said CPU2 runs the still record pipeline. The task tables narrow that. The
   pipeline runs on CPU0, and CPU2 has three helpers.
 - 2026-11-25: the CIC parameter list was first counted as 13 values. It has 14, because the leading 0 was missed.

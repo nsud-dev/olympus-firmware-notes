@@ -32,9 +32,9 @@ firmware 1.7, in the order the camera runs it, and explains what happens and why
 | [Frame pools and memory](frame-pools-and-memory.md) | the address space, the heap and the frame pools that hold images in memory |
 | [Settings and menus](settings-and-menus.md) | how a setting gets from a menu row to the saved settings, and how new rows are added |
 | [Feature ports](port-anatomy.md) | what a feature port from a newer body involved, with Live ND as the worked example |
-| [Drawing to the screen](drawing-to-the-screen.md) | the GUI layers, the 2D draw engine and the vector GPU that draws the colour wheels |
+| [Drawing to the screen](drawing-to-the-screen.md) | the GUI layers, the 2D draw engine and the vector GPU that draws Color Creator and a few other screens |
 | [Drawing your own graphics](drawing-your-own.md) | boxes, curves, pictures, text, animation and touch with the firmware's own drawing calls, tried in an emulator |
-| [Using the vector GPU](vector-gpu.md) | three ways to draw with the GPU that draws the colour wheels: the Olympus driver, your own OpenVG code, raw command lists |
+| [Using the vector GPU](vector-gpu.md) | two ways to draw with the GPU that draws Color Creator and a few other screens, the Olympus driver and your own OpenVG code, and what we know about raw command lists |
 | [Writing a card mod](writing-a-card-mod.md) | how our test loader checks and loads a mod file from the card |
 
 

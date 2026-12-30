@@ -3,24 +3,24 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
-Newer OM System bodies can write your position into each photo as it is taken, using the phone's GPS over Bluetooth.
-The E-M5 III can't do that out of the box. It can geotag after shooting, from a GPS track the phone records and sends
-over Wi-Fi, and it already has the half of the OM-5's Bluetooth location code that writes the position into each
+The OM-5, OM-5 II, OM-1 and OM-1 II have code to write your position into each photo as it is taken, using the phone's
+GPS over Bluetooth.[^fw1] The OM-3's manual describes the same feature. The E-M5 III can't do that out of the box. Its
+manual describes geotagging after shooting, from a GPS track the phone records and sends over Wi-Fi.[^ext1] It also
+already has the half of the OM-5's Bluetooth location code that writes the position into each
 photo. Its hot shoe has a data link, but it is the serial bus Olympus flashes use, not a general accessory port, so a
-GPS on the shoe would be the hardest route. This is read-only research from the firmware, and nothing was built or
-flashed.
+GPS on the shoe would be the hardest route. The hardware description below comes from the firmware.
 
 Addresses here are file offsets in the E-M5 III 1.7 block0 unless stated. For code, add `0x60021020`. They are
 collected in the [address reference](#address-reference).
 
 ## Summary
 
-- The stock E-M5 III already geotags the slow way. The OI.Share phone app records a GPS track on the phone and sends it to the camera
-  over Wi-Fi, and the camera writes the location into the matching photos itself. It needs no work, so try it
-  first.[^fw1]
-- Real-time geotagging over Bluetooth is an OM-5 feature (`BleLocation`).[^fw1] The OM-5 has the same MN103 main
+- The stock E-M5 III already has a slower way to geotag. The OI.Track phone app, used with OI.Share, records a GPS track
+  and sends it to the camera over Wi-Fi. The camera writes the location into the matching photos itself, but not into
+  movies.[^ext1][^fw1] It needs no firmware work, so it is the one to try first. We haven't tried it on our camera.
+- Real-time geotagging over Bluetooth is a feature of the newer bodies, called `BleLocation` in the code.[^fw1] The OM-5 has the same MN103 main
   processor and the same ARM co-processor, which runs Bluetooth, and porting it rides on the same work as the Bluetooth remote (RM-WR1)
   port. It is feasible but big.[^inf1] It is the route we would take if the Wi-Fi method is not good
   enough.[^pol1]
@@ -38,7 +38,7 @@ collected in the [address reference](#address-reference).
 ## Hot shoe
 
 The first question is whether the shoe can carry data at all. It can, but only over the flash's own serial link. This
-section covers what that link does, what it knows about, and which debug commands are safe to look at it with.
+section covers what that link does, what it knows about, and why we leave its debug commands alone.
 
 ### No accessory port
 
@@ -77,11 +77,12 @@ See also: [flash and hot shoe](../hardware/flash.md#hot-shoe-link), which has th
 
 ### Debug commands
 
-These user-shell commands are read-only: `stbd state`, `stbd qlog show`, `stbd fls_inf`, `stbd gior <port>` and
-`stb ext 0` (INFO).[^fw1] See also: [Wi-Fi debug shell](wifi-debug-shell.md).
-
 > [!WARNING]
-> Do not use `giow`, `ext 20-34`, `manual`, `full` or `flscont` (they fire the flash), or anything firmup.
+> Leave the flash unit's debug commands alone, including those for updating the unit's own firmware.
+> Some can charge or fire the flash or write to it. See the [flash warning](../hardware/flash.md#debug-shell).
+
+Some commands look read-only in the code.[^fw1] We have no record of testing them. The
+[Wi-Fi debug shell](wifi-debug-shell.md#never-run) page explains why we avoid the whole group.
 
 ## GPS handling in the E-M5 III firmware
 
@@ -90,7 +91,8 @@ have a GPS module built in. Neither gives real-time location.
 
 ### OI.Share and OI.Track over Wi-Fi
 
-This is a live feature.[^fw1]
+The manual describes this feature, and the stock firmware has the code for it.[^ext1][^fw1] We haven't tried it on our
+camera, or checked whether today's phone apps still support it.
 
 - The OI.Share capability XML advertises `<oitrackversion>3.10` and `<support func="gps"/>`.
 - **CGIs.**
@@ -120,8 +122,8 @@ The E-M5 III has no `BleLocation`, no `GPS_BLE.LOG`, no `GPS_RMC` and no `gps ex
 
 ## Bluetooth location in newer bodies
 
-From the OM-5 on, the phone app sends its position over Bluetooth while the camera shoots, and the camera writes it
-into each photo when the photo is taken. The table shows which bodies carry this feature.
+On the bodies marked "yes" below, the phone app is meant to send its position over Bluetooth while the camera shoots, and
+the camera writes it into each photo as it is taken. We read this in the firmware and haven't tested it with a phone.
 
 | body | `BleLocation` | `GPS_BLE.LOG` | `GPS_RMC` | `startGPSPositioning` |
 |---|---|---|---|---|
@@ -137,8 +139,8 @@ into each photo when the photo is taken. The table shows which bodies carry this
 
 - The OM-5 has a BLE handler `[BLE_HDLR] _chk_gps_pram`, the debug command `set gps exif 0/1`, `gps_info`, the
   fields `.gps_exif` and `GPS_RMC`, the log file `GPS_BLE.LOG` and `GPS_PROXY`.[^fw1]
-- The phone (OM Image Share) sends its position over BLE while the camera shoots, and the camera writes it at
-  capture.[^fw1]
+- The camera's code takes a position sent over BLE while it shoots and writes it at capture.[^fw1] The sender should be
+  the phone app, OM Image Share.[^inf1]
 - The OM-3 manual describes the user side, under "Adding position information" (learning.omsystem.com). Bluetooth
   is set to `OnC`, and a lit P icon means a position is available.
 
@@ -154,18 +156,16 @@ command `0x6b` to code 19.
 ## Routes
 
 There are four ways to get geotagged photos from the E-M5 III, from no work at all to new hardware. The built-in Wi-Fi
-method has not been tried on our E-M5 III yet, and the Bluetooth port is planned.
+method has not been tried on our E-M5 III yet. For real-time tagging we would use Bluetooth.[^pol1]
 
 | route | what it needs | effort | risk |
 |---|---|---|---|
-| A. Stock OI.Share track + Wi-Fi attach | nothing | none | none (stock) |
+| A. Stock OI.Track log + Wi-Fi attach | nothing | none | none (stock) |
 | B. Port OM-5 BLE location | OM-5 BLE userland on the ARM (or a ch-28 shim), OM-5 BLE handler modes (~12.8 KB vs 3.6 KB), position store, GPS IFD at capture (capture-time EXIF hook, the playback writer already exists), settings bit. Shares steps with the RM-WR1 remote port. | big | medium: block2 ARM rootfs change. BLE stays phone-dependent. |
 | C. Shoe GPS | custom hardware on the flash contacts, reverse the flash serial protocol (logic analyser on an FL-LM3), new device class in `stb_external`, feed `GpsCtrl` or a capture hook | biggest | hardware: wrong levels on shoe pins can damage the body. The shoe is no longer free for a flash. |
 | D. Card/GPX after shooting | desktop tool matching a GPX to EXIF times | none in firmware | none (not a firmware feature) |
 
 *The four routes to geotagged photos on the E-M5 III, with effort and risk.*
-
-Route B is the route we would take.[^pol1]
 
 ## Bluetooth geotag trace
 
@@ -212,16 +212,14 @@ See also: [older bodies](../bodies/comparison.md#older-bodies-e-m5-ii-and-e-m5-m
 - Does OM Image Share send its position to an E-M5 III, or does the app gate it by model?
 - Does BLE stay connected while shooting? The OM-5 has a REMOCON mode. The E-M5 III has connect and transfer modes
   only.
-- Route A on the camera is still to do. OI.Share "Add location" or a track log, then send to the camera. That confirms
-  the track-attach path end to end, with no flash.
-- A read-only Wi-Fi shell check is still to do, with and without an FL-LM3 on the shoe: `stbd state`,
-  `stbd qlog show`, `stb ext 0` and `stbd fls_inf`. It would show the detected ID and the message log on the shoe bus.
+- Does route A work from the phone to the tagged photo? We haven't tried it on the camera.
+- What ID and messages does the camera see on the shoe bus, with and without an FL-LM3 attached?
 
 ## Further reading
 
 - [Flash and hot shoe](../hardware/flash.md) describes the shoe's serial link.
 - [ARM co-processor](../hardware/arm-coprocessor.md) covers the Bluetooth chip.
-- [Wi-Fi debug shell](wifi-debug-shell.md) lists the read-only shoe commands.
+- [Wi-Fi debug shell](wifi-debug-shell.md) says which commands to leave alone, including the shoe ones.
 - [Camera comparison](../bodies/comparison.md) covers the older bodies.
 
 ## Address reference
@@ -282,4 +280,13 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-28.
 [^inf1]: Inferred, 2026-11-17.
 [^pol1]: Decision, 2026-11-17.
+[^ext1]: [E-M5 Mark III manual](https://download.omsystem.com/pages/inst/em5m3/manual_em5m3_ENU.pdf#page=205), p. 205.
+    Checked 2026-12-29.
+
+## History
+
+- 2026-12-29: we called Bluetooth geotagging an OM-5 feature and said the phone app sends the position. The OM-1 and
+  OM-1 II have the code too, and we haven't tested the feature with a phone.
+- 2026-12-29: we suggested checking the shoe with `stbd` commands. They aren't on our safe list, so that suggestion is
+  gone.
 

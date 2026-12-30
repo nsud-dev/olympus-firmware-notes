@@ -3,13 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III turns live sensor frames into a movie file using three processor cores and one H.264 codec block. Pressing
 record sends one 36-byte request, and the encoder side expands it into the encoder and container settings. The OM-5 II
 1.1 uses the same code and codec block, with longer recording limits and a few other changes.
 
-Everything here was read in the firmware, and nothing was run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0
+What the encoder does was read in the firmware, and nothing was run on the camera.[^fw1] The recording choices come from
+the manual.[^ext1] Addresses are E-M5 III 1.7 block0
 addresses unless the OM-5 II is named, listed in the [address reference](#address-reference). Earlier movie facts, such
 as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [Movie recording](../features/movie.md).
 
@@ -19,8 +20,9 @@ as the 29:59 limit, the Level 5.1 cap, the sensor modes and OM-Log400, are on [M
   record request. The second core (CPU1) encodes and writes the file.[^fw1]
 - A 36-byte record request picks the size, frame rate and compression. Two filler functions turn it into every encoder
   and container setting.[^fw1]
-- Bitrates come from one table. Full HD runs at 200, 50, 28 or 16 Mbit/s for All-Intra, Super Fine, Fine and Normal. 4K
-  is fixed at 100 Mbit/s.[^fw1]
+- Target bitrates come from one table. Full HD is set to 200, 50, 28 or 16 Mbit/s for All-Intra, Super Fine, Fine and
+  Normal, 4K to 100 and Cinema 4K to 235. The encoder also gets a separate maximum, 105 Mbit/s for 4K and 250 for
+  Cinema 4K.[^fw1]
 - The same codec block encodes movies and decodes them for playback, and only one small library touches its
   registers.[^fw1]
 - The OM-5 II runs the same movie code on the same hardware. It differs in a 2-hour limit for every size, new 640-wide
@@ -160,8 +162,7 @@ Fine.[^fw1]
 ## Container and stream settings (`SAvScaEncAVParam`)
 
 The camera writes QuickTime MOV files, with a maker block that carries "OLYMPUS DIGITAL CAMERA" and private data of up
-to 100 KB. Each file stops at 4 GB, which fits the limit the encoder is given. The format is read in the firmware, and
-the 4 GB limit is inferred.
+to 100 KB.[^fw1] Each file can be up to 4 GB, and a longer movie continues in a new file.[^ext1]
 
 - **Container.** QuickTime MOV, with major brand `qt  `, minor version `0x20110700` and compatible brand `qt  `. There
   are three bytes "jpn" at +60. The track header flags are 15 and the track language is "und".[^fw1]
@@ -170,7 +171,7 @@ the 4 GB limit is inferred.
 - **Maker atom.** "OLYM" with "OLYMPUS DIGITAL CAMERA". Private maker data is limited to `0x19000` bytes.[^fw1]
 - **Write settings.** Write unit 4 MB, stream buffer 72 MB, thread priority 10, header mode 5.[^fw1]
 - **File-size limit.** `ulUpper`/`ulLower` = 0 / `0xffffffff`. Read as a 64-bit file-size limit that is 4 GiB - 1. That
-  fits the E-M5 III's 4 GB file split. It was not traced into the muxer.[^inf1]
+  fits the E-M5 III's 4 GB files, but we haven't traced how the field causes the split.[^inf1]
 - **Time limit.** `ulMaxRecTime` (+68) is 1800000 ms, or 7200000 for sizes 3 and 4 (see the record request).[^fw1]
 - **Timecode.** Frames per second (half for 50p/60p), with the drop-frame flag from request +27.[^fw1]
 
@@ -185,8 +186,8 @@ full-range levels.
 
 | field | value |
 |---|---|
-| bitrate | bitrate table, row × 80 + rate × 16 + column × 4 (table below) |
-| max bitrate | 250 Mbit/s for C4K, 200 Mbit/s for FHD All-Intra, 105 Mbit/s otherwise |
+| target bitrate | bitrate table, row × 80 + rate × 16 + column × 4 (table below) |
+| maximum bitrate | 250 Mbit/s for C4K, 200 Mbit/s for FHD All-Intra, 105 Mbit/s otherwise |
 | entropy coding | CAVLC for C4K and FHD All-Intra, CABAC for everything else |
 | picture structure | All-Intra (I only) or IPB |
 | GOP (`ulIvopInterval`) | 12 at 24p/25p, 15 at 30p, 24 at 50p, 30 at 60p. Half a second |
@@ -195,17 +196,18 @@ full-range levels.
 | max frame size | width × height × 3/8 |
 | colour | BT.709 primaries, transfer and matrix (BT.601 for the 640-wide sizes). Full-range flag set |
 | quantiser matrices | adaptive, copied from flash into RAM |
-| initial complexity | 256. 384 for 4K. 160 or 80 for 50p/60p IPB |
+| initial complexity | 256. 384 for 4K. 160 or 80 for 50p/60p IPB. 128 for HD and 640-wide Super Fine at 30p and below |
 | sizes | see [movie recording](../features/movie.md#movie-pipeline) |
 
 *H.264 encoder settings set by the video filler.[^fw1]*
 
 ## Bitrate table (Mbit/s)
 
-A fixed table gives the bitrate for each size, frame rate and compression level. It holds more rows than the E-M5 III
-offers, because the code is shared with other bodies.
+A fixed table gives the target bitrate for each size, frame rate and compression level. The
+[percent field](#record-request-0x6033e00a) in the record request can lower it. The table also holds rates that the
+E-M5 III's manual doesn't offer, probably because the code is shared with other bodies.[^inf1]
 
-The columns are All-Intra / Super Fine / Fine / Normal. A blank cell is 0, a combination that is not offered.
+Each cell lists All-Intra / Super Fine / Fine / Normal. A blank cell is 0, so the table has no rate for it.
 
 | row | 60p | 50p | 30p | 25p | 24p |
 |---|---|---|---|---|---|
@@ -218,23 +220,24 @@ The columns are All-Intra / Super Fine / Fine / Normal. A blank cell is 0, a com
 | high speed FHD | F 48 | F 48 | F 24 | F 24 | F 24 |
 | high speed HD | F 24 | F 24 | F 12 | F 12 | F 12 |
 
-*Video bitrates in the firmware's bitrate table, in Mbit/s. F marks a single fixed rate.[^fw1]*
+*Target video bitrates in the firmware's table, in Mbit/s. F marks a size with a single rate.[^fw1]*
 
-These are video rates only. Which rows the E-M5 III menus actually offer (C4K, All-Intra, the 640-wide sizes) was not
-checked here. The table carries them because the code is shared with other bodies.[^inf1]
+A filled cell isn't always a menu choice. The manual has no 640-wide size, and offers Full HD All-Intra only at 30p, 25p
+and 24p. [Movie recording](../features/movie.md#what-the-stock-camera-records) lists what it does offer. These are
+settings, not measured rates. The manual says the actual rate varies with the frame rate and the scene.[^ext1]
 
 ## Audio (filler 0x603ed33a)
 
-The audio is linear PCM in stereo. The sampling rate comes from the request (48 kHz, inferred[^inf1]). The bitrate is
-bits × rate × 2. There are 45 buffers, and a 24-bit packing flag is set when 32-bit samples are asked for.[^fw1]
+The audio is linear PCM in stereo. The request sets 48 kHz with 16 bits or 96 kHz with 24, and the manual offers
+the same two choices.[^fw1][^ext1] The bitrate is bits × rate × 2. There are 45 buffers, and a 24-bit packing flag is set when 32-bit samples are asked for.[^fw1]
 
 See also: [Audio](../hardware/audio.md#sample-rates-and-formats), for where the samples come
 from (codec, serial audio port, 48 kHz / 96 kHz switch).
 
 ## Debug commands
 
-A shell command, `avm debug`, prints every encoder setting while recording. That would confirm this page on the
-camera without any firmware change.
+The shell has a command, `avm debug`, that prints every encoder setting while recording.[^fw1] We haven't run it. Leave the commands below alone.
+They aren't on our [list of safe commands](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 The shell has these movie debug commands.[^fw1]
 
@@ -243,8 +246,7 @@ The shell has these movie debug commands.[^fw1]
 - `avm history`, the per-CPU command history.
 - `mvr dbgall`, `move dbgall` and `movp dbgall`.
 
-A live check over the [Wi-Fi shell](../features/wifi-debug-shell.md) needs no build. `mcon` is not a movie
-module.[^fix1] It is the mode-conflict and user-setting tool (`mcon show modeinfo`, `mcon usersetting ...`).[^fw1]
+`mcon` is not a movie module.[^fix1] It is the mode-conflict and user-setting tool (`mcon show modeinfo`, `mcon usersetting ...`).[^fw1]
 
 ## OM-5 II 1.1 compared
 
@@ -274,7 +276,7 @@ The codec choice, profile limits, GOP, CABAC rules and bitrates for 4K, C4K, FHD
 - Which mode uses the second request path.
 - What the movie settings record +8, the source of the percent field, is in the menus.
 - The codec block's register meanings beyond the channel select, and which interrupt line signals what.
-- A live parameter dump with `avm debug 1 5` while recording, to confirm the tables on the camera.
+- Whether the camera uses these settings as we read them. We have no record of them from a real recording.
 
 ## Further reading
 
@@ -360,9 +362,15 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with OM-5 II 1.1. No camera runs.
 [^inf1]: Inferred, not traced to the end, 2026-11-25.
 [^fix1]: Corrected on 2026-11-25. The older reading is in [History](#history).
+[^ext1]: [E-M5 Mark III manual](https://download.omsystem.com/pages/inst/em5m3/manual_em5m3_ENU.pdf#page=242), pp. 90,
+    149, 150 and 242. Checked 2026-12-29.
 
 ## History
 
+- 2026-12-29: we called the table's bitrates fixed. They are targets, with a separate maximum. The page also left open
+  which rows the camera offers, whether files stop at 4 GB and whether it records 96 kHz sound. The manual answers all
+  three.
+- 2026-12-29: we suggested `avm debug` as a check on the camera without saying that it isn't on our safe list.
 - 2026-11-07: notes called request +22 the recording "kind" and said which kind gets two hours was open. It is the
   size code, and only the two 640-wide sizes get two hours. Corrected 2026-11-25.
 - Earlier pages put the bitrate rows at `0x6053a584`. The table is at `0x6053da84`. Corrected 2026-11-25.

@@ -19,7 +19,7 @@ A webcam mode was the first feature this project tried to bring over from anothe
 
 ## Summary
 
-- The stock E-M5 III can't act as a USB webcam. Its USB code covers file transfer and remote control only.[^fw1]
+- The stock E-M5 III can't act as a USB webcam.[^fw1]
 - The OM-5 II's webcam mode worked on our E-M5 III using XF2 test firmware.[^cam4]
 - Our port to stock-based firmware made the E-M5 III appear to a computer as a webcam and stream a fixed 160 × 120
   test picture, paced at 21.6 frames per second.[^cam3]

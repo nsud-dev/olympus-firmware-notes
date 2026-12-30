@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-12.*
+*Last reviewed 2026-12-29.*
 
 Olympus and OM cameras have a card updater that takes more than one kind of update file. On the E-M5 III it looks
 for eleven kinds. The everyday update, which replaces the main program, is only one of them. The others are for the
@@ -19,8 +19,8 @@ E-M5 III 1.7, and the same scheme shows up across the range.
 
 ## Summary
 
-- Holding OK at power-on starts the card updater, which looks in the card's `DCOLYMP` folder for eleven kinds of file.
-  The normal update is one of them.[^fw1]
+- Holding OK at power-on can start the card updater, if the [conditions in Recovery](recovery.md#summary) are met. It
+  looks in the card's `DCOLYMP` folder for eleven kinds of file. The normal update is one of them.[^fw1]
 - When several files match one kind, the updater uses the one whose four-character number is highest, read as
   hexadecimal.[^fw1]
 - Inside an update file, the second letter of each block's magic says what the block holds, such as the body's own
@@ -106,7 +106,7 @@ written. Then it writes the blocks in a fixed order.[^fw1]
 | 11 | GPS | GPS |
 | 12 | PSES | PSES data |
 | 13 | GPSMOD | GPS module |
-| 14 | LUKE | LUKE data |
+| 14 | LUKE | very likely the [stabiliser controller's](../hardware/is-controller.md) program |
 
 *Kind numbers. Names are the firmware's own. Meanings for FRAME, BEAUTY, PSES and LUKE are our reading.*
 
@@ -118,9 +118,14 @@ area block.[^fw4]
 ## Notes for mods
 
 - The normal update file is the only kind a mod needs. Every build we have run was an `E137` file.
-- Leave `S` and `DATE` files alone. The boot area holds the card updater, which is the way back from a bad update.
-- The updater reads the flash back after each write but does not compare it, and only the last write's status sets the
-  result lamp. That is why we check every test build on the desk before it goes on a camera.[^fw1]
+- Leave `S` and `DATE` files alone. The boot area holds the updater that can run without the main program.
+  It isn't a sure way back ([Recovery](recovery.md)).
+- The boot-area updater, the one an OK-held start runs, reads the flash back after each write but does not compare it,
+  and only the last write's status sets the result lamp.[^fw1] The separate updater inside the main program does
+  compare, but we haven't traced what it does when the comparison fails
+  ([Recovery](recovery.md#the-main-program-updater)).[^fw6] Neither updater's lamp signal proves that every block was
+  written correctly. We check every test build on the desk before it goes on a camera, but that covers the file, not the
+  write.
 
 ## Address reference
 
@@ -143,6 +148,7 @@ work, and amber for a correction.
 [^fw3]: Read in the firmware, 2026-12-08. File names on the OM update server.
 [^fw4]: Read in the firmware, 2026-12-07. Block headers of all 64 OLY update files and the older files we found.
 [^fw5]: Read in the firmware, 2026-12-08. Boot-area stage 2 of the E-M5 III 1.7.
+[^fw6]: Read in the E-M5 III 1.7 main program, 2026-11-25.
 [^inf1]: Our reading, 2026-12-08.
 [^inf2]: Our reading, 2026-12-06. The letter's meaning is read in the E-M5 III, not in the older bodies.
 
@@ -150,6 +156,8 @@ The boot-area `S` file path was first described publicly for the PEN-F in fishcu
 
 ## History
 
+- 2026-12-29: kind 14 was only called "LUKE data". It is very likely the stabiliser controller's program.
+- 2026-12-29: the note about the read-back now says that it is the boot-area updater that doesn't compare.
 - 2026-12-23: the warning said a `DATE` file can leave a camera that no card can recover. It now says that of `S` files only.
 - 2026-12-08: new page, from the boot-area and lens-firmware notes.
 

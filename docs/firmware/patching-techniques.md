@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 The smallest useful change to the firmware is a byte patch, a few bytes changed in place, such as a branch turned into
 a no-op. The largest is a small loader that runs feature code from card files. In between are twenty-one techniques we
@@ -24,8 +24,8 @@ Terms used here:
 - A **hook** redirects a native jump or call into our code, which then returns to the original path. A
   **trampoline** is the small piece of code that saves registers, calls our code and restores them.
 - A **boot guard** is a check that the section a hook jumps into is ready.
-- **Armed** means the user has asked for a feature. Our features act only when armed. Otherwise every hook falls
-  straight through to stock behaviour.
+- **Armed** means the user has asked for a feature. Our features are meant to act only when armed. Otherwise every hook
+  should fall straight through to the stock code.
 - The **donor** is the newer body we port code from (the OM-5).
 
 In the checked-on tables, the status column says how far a technique has been shown. "Camera" means seen on a real
@@ -37,8 +37,9 @@ their reports, credited and linked. We have not repeated them.
 - Our code goes in the slack after a section. The loader copies each section up to an end address kept as a constant,
   so raising that constant makes the slack load with the section. A hook
   redirects a native jump or call into our code, which then returns to the original path.
-- Hooks into a section that is not ready yet go through a boot guard, and every feature acts only when armed. A build
-  without a guard boot-looped on our E-M5 III using test firmware.[^cam3]
+- Hooks into a section that is not ready yet go through a boot guard, and every feature is meant to act only when armed.
+  That hasn't always been enough ([technique 5](#5-act-only-when-armed)). A build without a guard boot-looped on our
+  E-M5 III using test firmware.[^cam3]
 
 - The card updater (hold OK at power-on) runs before the main program's sections, so it can still work when a build
   boot-loops.[^cam3]
@@ -206,13 +207,15 @@ are in [boot and sections](boot-and-sections.md).
 
 ## 5. Act only when armed
 
-**What it gets you.** A modified camera that behaves exactly like stock until you ask for the feature.
+**What it gets you.** A modified camera that is meant to behave like stock until you ask for the feature.
 
-**Method.** Every hook starts by checking one condition, such as a setting, a menu row or a mode. If it isn't met, the
+**Method.** Each hook should start by checking one condition, such as a setting, a menu row or a mode. If it isn't met, the
 hook falls straight through to the stock path with nothing changed.
 
 **Pitfalls.** "Nothing changed" includes registers, the stack and timing-sensitive paths. A hook that does work before
-the check can still break stock behaviour.
+the check can still break stock behaviour. So can a change that isn't a hook. Several Live ND builds restarted the camera
+once at [every power-on](../features/live-nd.md#power-on-restart) without being armed, most likely because of a raised
+section end.
 
 **Extend it.** Once a feature has a menu row (technique 7), the row becomes the arming condition.
 
@@ -220,7 +223,7 @@ the check can still break stock behaviour.
 
 | camera · firmware | status | by | notes |
 |---|---|---|---|
-| E-M5 III · 1.7 | camera | this project | all our builds keep stock behaviour when not armed |
+| E-M5 III · 1.7 | camera | this project | our hooks check first, but the later Live ND builds restarted once at every power-on even when not armed |
 
 *Where arming has been shown.*
 
@@ -235,8 +238,8 @@ the check can still break stock behaviour.
 - Keep your values in that unused tail behind a marker. On first use, if the marker is missing, write defaults.
   Range-check every value when reading.
 
-**Pitfalls.** A settings reset or the stock restore file doesn't clear the tail, so provide your own reset. A battery
-pull loses changes since the last save.
+**Pitfalls.** We expect a settings reset or the stock restore file to leave the tail alone, but haven't tested either.
+Old values may come back after a reset, so provide your own. A battery pull loses changes since the last save.
 
 **Extend it.** The same block can hold tuning values for development.
 
@@ -411,12 +414,14 @@ the ready order, and boot-looped.
 
 **What it gets you.** Menu and screen changes tried in minutes, without flashing.
 
-**Method.** [om-emu](https://github.com/flatpanda/om-emu) (by flatpanda) boots the E-M5 III 1.7 firmware to its menus
+**Method.** [om-emu](https://github.com/flatpanda/om-emu) (by flatpanda) runs the E-M5 III 1.7 firmware to its menus
 and shooting screen and takes byte patches. Apply the build, script key presses, and compare screens and states with
 stock.
 
-**Pitfalls.** It does not model the sensor, the image engine, the other cores or the boot access monitor. So a build
-that runs there can still boot-loop on the camera (technique 4). Shooting-path hooks are never reached.
+**Pitfalls.** An om-emu run skips the reset sequence. A build can pass there and still boot-loop on the camera (technique 4).
+There is no sensor model. On the E-M5 III a stand-in takes the shot, so a hook in the camera's own
+shooting code may never be reached, and no ordinary session runs an image-engine program. CPU 1 is optional and CPU 2 is
+missing. [What om-emu can do](../tools/om-emu.md) has the current limits.
 
 **Extend it.** Running the camera's own update validator inside the emulator checks a file before flashing.
 
@@ -426,7 +431,7 @@ that runs there can still boot-loop on the camera (technique 4). Shooting-path h
 
 *Where emulator prototyping has been shown.*
 
-**Other bodies.** om-emu also boots the OM-5 1.2 and OM-5 II.[^fw1] See its own documentation.
+**Other bodies.** om-emu also runs the OM-5 1.2 and OM-5 II.[^fw1] See its own documentation.
 
 ## 15. Borrow a stock menu row for a settings page
 
@@ -529,10 +534,12 @@ afterwards ([ARM co-processor](../hardware/arm-coprocessor.md), [Handheld High R
 ## 21. Load feature code from the card
 
 **What it gets you.** Flash the camera once with a small loader. After that, feature code and its updates are files on
-the card. A bad module costs a card edit, not a reflash. Starting without the mod card, or holding OK at power-on with
-no update file on the card, leaves every card mod unloaded.
+the card. A bad module usually costs a card edit, not a reflash. Starting without the mod card leaves every card mod
+unloaded. Some loaders also skip them when a key is held at power-on. The key differs between loaders, and OK is the
+camera's update key too ([safe start](../features/card-mods.md#safe-start)).
 
-**Method.** This is how OMKit does it on the OM-5 II.
+**Method.** This is how OMKit did it on the OM-5 II when we read it in November 2026. Later versions can differ,
+including in the keys they use.
 
 1. One 5-byte hook in a late start-up callback (live view already up) only creates a low-priority task.
 2. The task waits for every section's ready bit.
@@ -551,17 +558,18 @@ no update file on the card, leaves every card mod unloaded.
   to what the boot copies must stay in the flashed image.
 - Writing firmware code through the cached address resets the camera (memory protection, per OMKit). Use the uncached
   alias. Data tables the firmware reads through the cache need the same care.
-- A quick power off-on and a sleep shorter than 5 minutes keep the loaded code running. A longer sleep ends in a
+- By the code, a quick power off-on keeps the loaded code running. We haven't tried it. A sleep shorter than 5 minutes
+  keeps it too. A longer sleep ends in a
   power-off, so the next wake is a new boot ([sleep and power-off](sleep-and-power-off.md)).
 
 **Extend it.** A module interface (one function table that only grows) lets features ship separately.
 
 **On the E-M5 III.** Our loader has the focus-stacking and display mods loaded from the card.[^cam7] It adds a native
 Custom Menu letter K, "K. Mods", with an Off/On row per mod and a Wi-Fi Shell row
-([saved settings and menu rows](../features/saved-settings-and-menu-rows.md)). Its hook is on the `FastEndCb`
-callback. Its base sits in section-1 slack, with the section-1 end raised. The mods live in RAM, and the on/off table
-is in the tail of store 50. Holding OK skips loading. It also runs in om-emu. The addresses are in the
-[address reference](#address-reference).
+([saved settings and menu rows](../features/saved-settings-and-menu-rows.md)). Its hook is on the `FastEndCb` callback.
+Its base sits in section-1 slack, with the section-1 end raised. The mods live in RAM, and the on/off table is in the
+tail of store 50. In version L5, holding OK with no update file on the card skips loading. It also runs in om-emu. The
+addresses are in the [address reference](#address-reference).
 
 | camera · firmware | status | by | notes |
 |---|---|---|---|
@@ -575,7 +583,7 @@ is in the tail of store 50. Holding OK skips loading. It also runs in om-emu. Th
 The pre-flash checks in [recovery](recovery.md#pre-flash-check-suite) test most of these
 automatically.
 
-1. Every absolute address has native evidence.
+1. Every absolute address needs native evidence or a documented exception.
 2. Every hook outside its target's section is guarded (technique 4).
 3. Nothing changes unless armed (technique 5).
 4. Context checks come before touching native objects. Locks are taken with a time-out.
@@ -628,4 +636,11 @@ work, and amber for a correction.
 [^cam7]: Seen on our E-M5 III, running since 2026-11-22.
 [^ext2]: Reported by the camera-stuff project from an OM-3, not our camera.
 [^ext1]: Reported by the OMKit project, running on its owner's OM-5 II since 2026-10-30, not our camera.
+
+## History
+
+- 2026-12-29: the emulator limits were out of date, and OMKit's method was given as current. It is from our November
+  reading.
+- 2026-12-29: we said all our builds keep stock behaviour when not armed. Several Live ND builds restarted once at every
+  power-on, armed or not. We also said a settings reset doesn't clear the tail, which is untested.
 

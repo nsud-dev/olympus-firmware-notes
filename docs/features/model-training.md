@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 We train our own subject-detection networks (the code that finds a bird, its head and its eye in the frame) for the
 [NN player](nn-engine-program.md), our program that runs neural networks on the E-M5 III's image engine. Training uses
@@ -152,8 +152,7 @@ larger database, this took false birds on bird-free pictures from 41% to 7%.
 **Loss spikes.** Some batches spiked to millions and recovered. Almost all of a spike batch's loss is the head range
 penalty, from one picture whose head outputs sit 50 to 555 times past the limit. A linear penalty did not stop it, so
 the penalty is a symptom, not the cause. The same pictures are ordinary with the finished weights, and each spike names
-a different picture. So the blow-up is a passing training instability. Tests of bf16 autocast against float32 and of
-skipping spike steps are running.
+a different picture. So the blow-up is a passing training instability.
 
 **Crops as a second view.** The live mod runs a 320 × 320 crop pass around a found subject. Trained on full frames
 only, the model lost head and eye detail on crops. Cropping half the training batches lifted the crop pass from 0.71 to
@@ -165,8 +164,12 @@ per group. So birds, animals and people each get their own net, swapped in when 
 ## Benchmark
 
 Every model is scored on pictures it never saw in training, and the E-M1X network is scored on the same pictures. Our
-model replaces the E-M1X job only when it is better on every class and faster. It is faster now. A pass takes 14.4 ms for our
-first model and about 14 ms for the current one, against 59 ms for the E-M1X job. The body score is still 0.03 behind. Measuring on varied pictures matters. A model that scored 0.90
+model replaces the E-M1X job only when it is better on every class and faster. It is faster now. At 480 × 480,
+OWN-1 v1 (CUB only) took 14.4 ms a pass on the camera, against 59 ms for the E-M1X job.[^cam1][^cam2] OWN-1 v2 (database) runs on the same
+engine program, so we expect about the same. The later combined model, trained with crops and for cheaper arithmetic,
+took 12.8 ms in one timing run.[^cam3] Our times leave out converting the live-view picture, about 1 ms more. The v2 body score is still 0.03 behind.
+
+Measuring on varied pictures matters. A model that scored 0.90
 on close bird photos scored 0.36 on everyday ones. Both networks are scored with integer arithmetic, the same decode and the same suppression (best class, IoU about
 0.45). Head and eye boxes on CUB follow rules fitted to the E-M1X network's own boxes, so body is the fairest
 row.[^fw1]
@@ -198,9 +201,9 @@ row.[^fw1]
 
 | item | state |
 |---|---|
-| loss spikes | one picture per spike batch drives head outputs far past range (50× to 555×). Checking bf16 autocast and update size. |
+| loss spikes | one picture per spike batch drives head outputs far past range (50× to 555×). What triggers the spike? |
 | body AP above the E-M1X network | 0.03 behind |
-| per-group nets | animals trained (body only, no cat or dog head or eye labels yet). People planned. |
+| per-group nets | animals trained (body only, no cat or dog head or eye labels yet). |
 | medium and small animals | almost never found |
 
 *Work still open.*
@@ -219,5 +222,14 @@ work, and amber for a correction.
 [^fw1]: Read in our own code and training runs, 2026-11-24 to 2026-11-27.
 [^cam1]: Measured on our E-M5 III using XF2 test firmware, 2026-11-25.
 [^cam2]: Measured on our E-M5 III using XF2 test firmware, 2026-11-24, and checked against our decode model.
+[^cam3]: Measured on our E-M5 III using XF2 test firmware, 2026-11-28. The [engine program
+    page](nn-engine-program.md#speed-line) says what the time covers.
 [^inf1]: Planned, not yet built.
+
+## History
+
+- 2026-12-29: the open questions still listed the people model as planned, although the table already gave its scores.
+
+- 2026-12-29: we gave about 14 ms as the pass time of the current model. The timed runs were OWN-1 v1 (14.4 ms) and the
+  later combined model (12.8 ms). OWN-1 v2 is expected to match v1, not measured.[^cam1][^cam3]
 

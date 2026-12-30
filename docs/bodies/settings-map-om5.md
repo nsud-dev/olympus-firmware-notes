@@ -3,20 +3,20 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
-The OM-5 is the E-M5 III's successor and runs almost the same firmware. This page maps the menu settings and saved
-properties of the E-M5 III 1.7 and the OM-5 1.2 id by id, and gives the rules for converting a saved user-settings
-image between them in both directions. It is meant for anyone who owns both cameras or moves between them.
+A saved user-settings image can be converted in both directions between the E-M5 III 1.7 and the OM-5 1.2. The conversion
+has run on a PC only, and no converted image has gone into a camera.[^fw2] The OM-5 is the E-M5 III's successor and runs
+much of the same firmware, so most menu settings and saved properties pair up id by id.
 
 Background on setting ids, properties and store 50 is in [settings and menus](../firmware/settings-and-menus.md).
 
 ## Summary
 
 - The E-M5 III and the OM-5 share about 2,000 settings. 1,843 of them are unchanged apart from, at most, their id
-  number. The ids agree up to 760 and shift from 761.[^fw1]
+  number. The ids agree up to 759 and shift after that.[^fw1]
 - 190 shared settings keep the same property, but the default, the choices or the element count differs.[^fw1]
-- Saved settings images don't cross over. Each camera marks its settings image with its own layout id, `0x32` on the
+- The other body can't use a saved image without conversion. Each camera marks its settings image with its own layout id, `0x32` on the
   E-M5 III and `0x0a` on the OM-5. Each resets an image with the other's layout to its defaults, rather than misread
   it.[^fw1]
 - A converter of our own translates an image between the two layouts on a PC, in both directions. A value the target
@@ -83,7 +83,9 @@ Property `0x85d4` holds 9 slots of u32 per setting id.[^fw1]
 - The working copy `0x8b64` (3,320 / 3,800 values) uses bank × 1650 / 1893 + id.
 - `0x8b54` (1,660 / 1,900) is one value per id.[^inf1]
 
-Which 9 slots these are beyond C1-C4 is not traced.
+On the E-M5 III and OM-5 II, slots 1 to 8 are the saved custom sets. On the OM-5 II, slot 0 is loaded first, under
+whichever set is chosen. We haven't read those routines in the OM-5. See also:
+[custom modes on the OM-5 II map](settings-map-om5ii.md#custom-modes).
 
 ## Store image
 
@@ -118,17 +120,18 @@ compared id is the registry's first word on the OM-5 too is inferred from the id
 Most settings differ only in their number. Some work the same but offer other choices or start from another factory
 value. For example, the OM-5's Super Control Panel offers one more layout, the OM-5 has more custom buttons, and its
 picture review time has another factory value. The 18 E-M5 III-only settings are a High Res option for RAW editing,
-which the OM-5 keeps elsewhere, and 17 settings at the end of the E-M5 III's list that we could not name yet.
+which the OM-5 keeps elsewhere, a Wi-Fi private setup status and 16 settings at the end of the E-M5 III's main list. We
+could name only one of those 16 with confidence.
 
 Pairing is by `{property, sub}`, since that is what the camera stores. Ids are only labels.
 
 | result | count | meaning |
 |---|---:|---|
 | same | 1,005 | same id, property, default and choices |
-| moved | 838 | renumbered, otherwise identical. The ids agree up to 760 and shift from 761 (E-M5 III 761 = OM-5 760) |
+| moved | 838 | renumbered, otherwise identical. The ids agree up to 759. 760 has no OM-5 partner, and E-M5 III 761 is OM-5 760 |
 | changed | 190 | same property, but the default (62), the choices (108) or the element count (90) differs |
 | prop | 2 | same key name, other property: `MODE_AF_AREA_TYPE_CHANGE` `0x87a1` → `0x99a1`, `MODE_AF_FRAME_POS_CHANGE` `0x5971` → `0x5961` |
-| E-M5 III only | 18 | 760 `MODE_RAW_EDIT_PIXSHIFT_SR` (OM-5 keeps `0xf0f1` under 15250), 1631-1649 (unnamed, mostly default 255), 10005 |
+| E-M5 III only | 18 | 760 `MODE_RAW_EDIT_PIXSHIFT_SR` (OM-5 keeps `0xf0f1` under 15250), 1631-1637 and 1641-1649 (mostly unnamed, mostly default 255), 10005 `MODE_WIFI_PRIVATE_SETUP_STATUS` |
 | OM-5 only | 327 | 313 of them saved. 79 read a property the E-M5 III also has, at a sub-index it has no menu id for |
 | unused | 2 | id 4502 has no property on either body |
 
@@ -163,7 +166,8 @@ image, the only copy that holds every saved value including the custom modes.
 
 1. Decode with the source registry, checking layout id and check word.
 2. Start from the target's factory settings. These are the registry defaults overlaid with the per-id defaults. The
-   order in which the camera applies them after a reset is not traced.[^inf5]
+   E-M5 III and OM-5 II reset loops [apply them in that order](settings-map-om5ii.md#factory-values). We haven't read the
+   OM-5's.[^inf5]
 3. Copy every shared property. Check each element a menu setting reads. A value outside the target's choices falls
    back to the target default. An id-valued setting is translated (id map, then the `_STILL` name rule).
 4. For resized properties, copy the common elements. A new element that is a split of element 0 (OM-5
@@ -190,11 +194,12 @@ by hand from the checklist always works.
 
 ## Open questions
 
-Four points are open. None of them blocks the converter.
+These points are open. None of them blocks the converter.
 
-- The camera's own reset order (registry defaults, then per-id defaults) and the meaning of the 9 custom-mode slots.
-- The 19 E-M5 III ids 1631-1649 have no key name. Their properties are mostly the default 255.
-- The `?` names at run boundaries (155) are guesses. Use the property columns, not the names, for those.
+- The OM-5's own reset order, and whether its slot 0 works as it does on the OM-5 II.
+- Most of the 16 E-M5 III-only ids between 1631 and 1649 have no key name. 1646 is `MODE_AF_MF_STATE_ORIGINALLY`. The
+  default is mostly 255.
+- The `?` names at run boundaries (154) are guesses. Use the property columns, not the names, for those.
 - Not tried on a camera.
 
 ## Credits
@@ -260,10 +265,14 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: the comparison lists 154 guessed names at run boundaries. We had counted 155.
+
 - 2026-11-23: corrected the reading of the leading u16 of an E-M5 III `MODE_*` record. It is an id from another
   numbering.
 - 2026-11-30: the OM-5 names past id 1892 are the 3000-range names, not unplaced extras.
 - 2026-11-30: the map counts were 993 same, 831 renumbered and 209 changed. Those came from an earlier pass of the
   compare script that marked 35 more settings as holding setting ids, for example a setting whose choices are 0, 60,
-  180 and 300. The current script gives 1,005, 838 and 190, and the published data was regenerated.
+  180 and 300. The current script gives 1,005, 838 and 190, and we regenerated our data.
+- 2026-12-29: corrected. The 18 E-M5 III-only ids were given as 760, 1631 to 1649 and 10005, which is 21 ids. 1638 to
+  1640 have OM-5 partners. 10005 and 1646 do have names. The ids agree up to 759, not 760.
 

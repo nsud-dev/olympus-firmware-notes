@@ -2,7 +2,7 @@
 
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 A lens or flash can't read a card or talk to a computer, so the camera body updates their firmware for them. The body
 takes the update file, checks it, and sends it to the accessory in small pieces, over the lens mount serial link for a
@@ -25,8 +25,9 @@ program on 2026-12-09.
   with a byte checksum, and the flash echoes each chunk back.
 - Every lens step is retried up to three more times while the lens stays attached. Every flash step is tried three
   times. A failure sends ABORT to a flash. For a lens, the body keeps a failure record.
-- A lens or flash update writes nothing to the camera's own program. It ends with an update result screen, most
-  likely OK or NG, and a wait for the power switch.
+- A file with only a lens or flash block writes nothing to the camera's own program, though the camera saves a
+  [record of each lens update](#failure-record).[^fw1] A combined file can update the body too. The update ends with a result
+  screen, most likely OK or NG, and a wait for the power switch.
 
 | | lens | flash (strobe) |
 |---|---|---|
@@ -179,7 +180,9 @@ The update keeps its history in property `0xfa64`.[^fw1] The slot meanings are o
 The error class comes from `0x605663d8`: 1 for `0x6c26`, 2 for `0x6c21`/`0x6c22`, 3 for `0x6c24`, 4 for NAK
 `0x6cf3`, 5 for a read-back mismatch `0x6609`, 6 for a cancel `0x6cf0`, and 0 for the rest. The shell command
 `lens firmup` (`0x60565f0f`) only prints the RAM state of the last transfer: header, counters, the 128 read-back bytes
-and the last error. It starts nothing.
+and the last error. We found nothing in it that starts a transfer. This is a reading of the E-M5 III 1.7 code, not a
+test. We have no record of anyone running the command, so it stays on the
+[list of commands not to run](../features/shell-commands.md#safety-summary).[^fw1]
 
 ## Flash transfer
 
@@ -198,8 +201,8 @@ three times, and any failure ends with an abort command so the flash can leave i
 
 ## Errors and recovery
 
-- **Nothing in the body is written.** The lens and flash paths only send data to the accessory. The body flash stays
-  as it was.
+- **The body's program isn't written by these two paths.** They send data to the accessory. The body still saves
+  the lens update record in property `0xfa64`, and the body parts of a combined file are a separate step.[^fw1]
 - **A combined file stops early.** In a container, a lens or flash error ends the write phase before the stabiliser
   and body parts.[^fw1]
 - **The update screen tells the result.** OK or NG picture, lamp mode 2 or 3, then the camera waits for the power
@@ -255,4 +258,7 @@ three times, and any failure ends with an abort command so the flash can leave i
 
 ## History
 
+- 2026-12-29: we said nothing in the body is written. That holds for its program, but the body keeps a
+  lens update record.[^fw1] We also gave the reading of `lens firmup` as if it settled that the command is safe to run. It
+  doesn't, because we have no record of anyone trying it.
 - 2026-12-09: new page. An earlier note said `lens firmup` should never be run. It only prints state.

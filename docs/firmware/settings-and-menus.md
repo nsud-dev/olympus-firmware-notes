@@ -3,11 +3,11 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
-Every camera setting, from ISO to the hidden debug switches, lives in a numbered store, and the menus are built from
+Most camera settings, from ISO to the hidden debug switches, live in a numbered store, and the menus are built from
 tables that point into it. Saved settings are packed into flash in a fixed order without their ids, so a firmware change
-that inserts a setting in the middle shifts every later value, and changing the store's id wipes them all.
+that inserts a setting in the middle shifts every later value, and changing the store's id resets that store.
 
 A gentler walk-through is in the [settings and menus guide](../guides/settings-and-menus.md).
 
@@ -19,8 +19,8 @@ Two kinds of number matter, and they are easy to mix up.
 
 ## Summary
 
-- A menu row refers to a setting id, and the stored value is a property. Setting ids differ between bodies. The E-M5 III
-  has 902 properties and the OM-5 956, with 890 shared.[^fw1]
+- A menu row refers to a setting id, and the stored value is a property. Setting ids differ between bodies. The main
+  id range reaches 902 properties on the E-M5 III and 956 on the OM-5, with 890 shared.[^fw1]
 - There are no free setting ids. The id tables are packed back to back and every entry has a property, so no range can
   grow in place. Our plan is a new range 16000 to 16031.[^fw2]
 - The E-M5 III packs 1,028 properties into a 256 KB user-settings image in RAM. The flash driver alternates
@@ -39,8 +39,8 @@ A table maps menu setting ids to properties. On the E-M5 III it covers ids 0 to 
 checks. On the OM-5 it covers ids 0 to 1892.[^fw1] To compare bodies, follow the property.
 Property `0xf1a1` maps to setting 772 on the E-M5 III and 771 on the OM-5.[^fw1][^fw3]
 
-- The E-M5 III has 902 properties and the OM-5 956, with 890 shared. The first 760 ids are identical. After that they
-    are shifted.[^fw1]
+- The main id range reaches 902 properties on the E-M5 III and 956 on the OM-5, with 890 shared. The first 760 ids, 0
+    to 759, are identical. After that they are shifted.[^fw1]
 - Settings also have text key names, `MODE_*`. On the E-M5 III they are in a block 2 sub-block, in 0x48-byte records
     with id = 0x10000 + index. The E-M1 III uses 0x34-byte records.[^fw1]
 - The OM-5 1.2 has 4,869 `MODE_*` keys and the E-M5 III 3,634. Of these, 1,307 are OM-5-only, mostly `_STILL` and
@@ -117,20 +117,20 @@ the live image. If neither is valid, the whole store resets to defaults.[^fw1][^
 
 - Values are packed in registry order **without ids**.[^fw1]
 - **Appending at the end and keeping the id is safe.** Range-check the new value, because the backup's tail isn't
-    cleared.[^fw1]
+    cleared.[^fw1] That reading doesn't tell us what a menu reset or the restore file does to the tail.
 - Custom modes are saved by setting id (property 34260, slot × 3300 + bank × 1650 + id). Ids above 1649 are ignored,
     and there are no free ids at or below 1649.[^fw1]
-- Saved settings must not be lost.[^pol1]
 
 > [!WARNING]
 > Inserting a setting in the middle of the registry shifts every later value, and changing the store id resets every
 > saved setting.
 
-A lead comes from the caduceus project (its `docs/INTERNAL_STORAGE.md`). On the E-P7 the settings image
-has about 109 KB unused after its records. A block there is saved by the camera's own settings save, and it survives a
-menu reset and the restore file. It was not camera-tested there. Here the backup tail isn't cleared (above), so the
-same could keep dev-page and TUNING values across power-off. That needs the record end and a forget action.[^inf2]
-See also: Settings kept in the camera.
+A lead comes from the caduceus project (its `docs/INTERNAL_STORAGE.md`). On the E-P7 the settings image has about 109 KB
+unused after its records. The project expects the camera to save a block there with its settings and to leave it alone
+on a menu reset or restore. The project hasn't confirmed this on a camera. We haven't tested a reset or a restore
+on the E-M5 III either. The same place might keep a mod's own values across power-off.[^inf2] We use it that way in
+[saved settings and menu rows](../features/saved-settings-and-menu-rows.md).
+
 
 ### When saved settings are written
 
@@ -166,8 +166,10 @@ Store 50 also holds the camera’s damage history. The shutter count belongs to 
     maps are stores fd1 (id 2) and fd2 (id 1).[^fw9] See also: [Maintenance](maintenance.md).
 - Properties are read with a getter `(prop, index, 0)` and set with a setter `(prop, index, 0, value)`. The setter
     writes both the cached and the uncached alias.[^fw4]
-- One global hash has a slot for each prop >> 4 (8 B), filled from every registry at boot. 1318 slots are used on stock
-    1.7, none shared. Property ranges `0x1e31` to `0x1e71` and `0xfe00` to `0xfe30` are free.[^fw4] On the OM-5 and
+- One global hash has a slot for each prop >> 4 (8 B), filled from every registry at boot. We counted 1,318 slots in
+    use across seven registries on the E-M5 III 1.7, none shared. The OM-5 II settings map counts 1,286 for that
+    same E-M5 III across six registries. We haven't
+    traced the difference. Property ranges `0x1e31` to `0x1e71` and `0xfe00` to `0xfe30` are free.[^fw4] On the OM-5 and
     the OM-5 II, `0x1e31` to `0x1e71` hold High Res handheld, Live ND and subject detection. Only `0xfe00` to `0xfe30` is
     free on all three bodies, and a property on a taken slot logs an error and overwrites the slot
     ([OM-5 II settings map](../bodies/settings-map-om5ii.md#property-hash)).[^fw13]
@@ -190,7 +192,7 @@ The property hash has 4096 slots of 8 B, `{u16 prop, u16 count, u32 data}`, with
   stock-camera user reports that the last override stays after a power cycle with no file on the card.[^ext1]
 - On 1.7 in om-emu, 2,257 slots are used (91,086 values). The largest is `0x85d4` with 29,880.[^emu3]
 - The getter takes d0 = prop, d1 = index and a0 = 0. The value size is prop & 7, and bit 3 means signed.[^fw8]
-- Our DOCS card mod dumps all of them (`PROPS_x.TXT`).[^emu3]
+- A card mod of ours can dump all of them.[^emu3]
 
 ### Per-setting data behind a setting id
 
@@ -367,7 +369,7 @@ is one list per EV step (setting 64).[^fw12]
 - The getter returns the frame count. om-emu's `setting:` token shows the entry code.[^emu4]
 - A 9 in an entry is taken as is. But the shooting-screen bracket info then overruns its 7-entry buffers, and om-emu
     shows a GUI stop on leaving the menu. A clamp fixes it.[^emu4]
-- Our nine-frame AE bracketing mod puts that clamp in the base firmware and the rest in card mod MOD13.[^fw12]
+- Our nine-frame AE bracketing mod puts that clamp in the base firmware and the rest in a card mod.[^fw12]
 
 ## Keeping feature settings in a card file
 
@@ -478,7 +480,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | option descriptors (36 B each) | from `0x610d02b8` |
 | option-value records (static table) | `0x604d4ee4` |
 | special shooting modes that exclude each other | `0x60e7162c` |
-| USB Mode options, AF mode list | `0x61074fd2`, `0x6107e27c` |
+| USB Mode options (first record), AF mode list | `0x61074fe4`, `0x6107e27c` |
 | submenu table (146 records) | `0x61069f60`, counts at `0x60d61d08`, `0x60d62555` |
 | Bracketing and Focus BKT row lists | `0x6106a110`, `0x6106a458` |
 | Focus BKT page record and copy | `0x610d5e58`, `0x610e35e0` |
@@ -570,13 +572,16 @@ work, and amber for a correction.
 [^inf6]: Reported by the caduceus project on the E-P7, 2026-11-11.
 [^inf7]: Inferred from the fenykl project by atx, 2026-11-17.
 [^ext1]: Reported by a stock E-M5 III 1.7 user in caduceus-ep7 issue 45, 2026-12-11. Not checked by us.
-[^pol1]: Project decision, 2026-10-30.
 [^pol2]: Project decision, 2026-11-19.
 [^fix1]: Corrected 2026-11-19. The older reading is in [History](#history).
 [^fix2]: Corrected 2026-11-22. The older reading is in [History](#history).
 
 ## History
 
+- 2026-12-29: the USB Mode options were given at `0x61074fd2`, which is inside the list before them. Their first record
+  is at `0x61074fe4`.
+- 2026-12-29: corrected. We had written that every camera setting lives in a numbered store. Some don't, such as setting
+  6000, which is a value in RAM. The counts of 902 and 956 properties cover the main id range only.
 - 2026-12-16: our notes on the 2026-11-18 save trace called the cached copy at `0xa294e000` a bank. The 2026-11-25
   driver map identifies that address as RAM and shows two flash banks for store 50.[^fw4][^fw9]
 - 2026-11-19: earlier notes read the page records one field off. They start with the key.

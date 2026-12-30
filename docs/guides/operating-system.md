@@ -125,7 +125,8 @@ is why 144 tasks are practical.
 The CPU0 watchdog task (PER_WDT) blocks on a queue and kicks the watchdog every 3 seconds. The shooting sequencer
 blocks on an event flag without a timeout. Once the kernel schedules it again, the sequencer checks the returned
 bits. If the pending-event bit is set, the task takes the event and looks up the handler for its current shooting
-state. If the state has no handler for the event, the sequencer logs it and prints its recent event history.
+state. A second bit means there's a message in the sequencer's queue, and the task reads that and looks it up in the
+same way. If the state has no handler for the event, the sequencer logs it and prints its recent event history.
 
 <details><summary>Where in the firmware</summary>
 
@@ -180,19 +181,21 @@ eXecution Framework (OXF), uses a μITRON adapter for threads, queues and timers
 
 In the OXF framework design, an active object pairs a queue with a task. That task takes events off the queue and
 dispatches them to the reactive objects it owns. Each reactive object holds its current state and handles one event at a
-time. For example, the live-view component `CapThr_ThroughImage` has a state word and handler tables for triggers such
+time. For example, the live-view component `CapThr_ThroughImage` has a generated statechart and separate handler tables for triggers such
 as Start and Pause. The compiled active object's layout and its connection to a specific queue and task remain open.
 
 The hand-written shooting sequencer also dispatches by state. When the generated capture component
-`CapTak_Take` requests a shot, the C recording interface posts to the sequencer's queue. The sequencer handles the
-request later on its own task.
+`CapTak_Take` requests a shot, the C recording interface posts to the sequencer's queue. The queue is tied to the
+event flag the sequencer is waiting on, so [the message wakes
+it](../firmware/cpp-shooting-layer.md#how-a-take-picture-reaches-the-c-sequencer). It handles the request later on its
+own task.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | OXF OS adapter | string `base_framework/include/rhapsody/oxf/itronos.h` | [code] |
-| reactive-object pool limit | pool overflow diagnostic | [code] |
+| counter in each reactive object | overflow and underflow messages | [code] |
 | live-view state machine | `CapThr_ThroughImage`, state word 0x61e9cd1c, handler tables 0x60b30808-0x60b30f38 | [code] |
 
 *The OXF adapter and the live-view state machine.*
@@ -264,7 +267,7 @@ priority-25 sequencer handler can delay ready tasks at priority 55 on CPU0.
 |---|---|---|---|---|---|---|
 | μITRON 4.0 error legend and `od` object list (3 CPUs) | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
 | `Oly*Cpu` API names | yes | **confirmed** | **confirmed** | **confirmed** | **confirmed** | **confirmed** |
-| 28-byte task records | table base 0x60038b5c | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at block0 offset 0x180b0 | pattern at 0x600396d0 |
+| 28-byte task records, first entry field | 0x60038b68 | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at 0x60038b68 | pattern at block0 offset 0x180b0 | pattern at 0x600396d0 |
 | S_SHELL and Tsk_USHL shells | yes (Wi-Fi shell used on camera) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) | **confirmed** (strings) |
 | OXF runtime names (`omreactive.cpp`) | found in strings | not found | not found | not found | found in strings | found in strings |
 | sequencer task waits on an event flag | yes | not checked | not checked | not checked | not checked | not checked |
@@ -274,6 +277,11 @@ priority-25 sequencer handler can delay ready tasks at priority 55 on CPU0.
 
 "Not found" means the string search found nothing. The framework may still be there under other strings.
 [OS and framework](../firmware/os-and-framework.md#kernel-objects-and-the-static-task-table).
+
+## History
+
+- 2026-12-30: The table of other cameras compared the E-M5 III's table base with the first entry field on the others.
+- 2026-12-30: We took the counter messages for a limit on a pool of objects. The code checks a count inside each object.
 
 ## Further reading
 

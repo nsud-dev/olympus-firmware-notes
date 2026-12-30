@@ -6,8 +6,11 @@
 ## Key points
 
 - The moved driver never sent a valid message to its chip, because every message went out as zeros.
-- That one fault caused three symptoms in different parts of the camera.
-- It took about three hours and six camera tests to find, and copying the missing function fixed all of them.
+- Finding the fault took about three hours and six camera tests. It could explain why the OK button didn't start
+  the updater, USB didn't work and starting Wi-Fi reset the camera.
+- With the missing function in place, OK and USB worked and the resets stopped. The same build changed the OK button
+  and USB cable checks, so we didn't test that fix alone. Wi-Fi still needed its module
+  software before it could connect.
 - The fault was in our change, and the stock firmware of every body involved is correct.
 
 This page reports one bug of our own making. In an experiment, a driver was moved from one firmware version into

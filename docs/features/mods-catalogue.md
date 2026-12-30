@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 A card mod is a small program the camera loads from the memory card at start-up. Each one adds or changes one thing,
 and each has its own On/Off row on a Mods page in the camera menu. Removing the file from the card removes the mod.
@@ -17,7 +17,7 @@ probes that log what the camera does, so that a later feature can be built on fa
 
 ## Summary
 
-- The mods add about a dozen features: focus stacking extras, three viewing aids, a release helper, a status lamp, a
+- The mods in the table cover focus stacking extras, four viewing aids, a release helper, a status lamp, a camera report, a
   movie limit change, a lightning trap, two menu changes and Doom.[^code1]
 - Most mods follow their Mods row at once, with no restart. Turning a row Off puts back every byte the mod
   changed.[^cam1][^code1]
@@ -36,7 +36,7 @@ probes that log what the camera does, so that a later feature can be built on fa
 | Zebras | marks highlights and shadows on live view | works as solid colour, test firmware[^cam1] |
 | Live RGB histogram | red, green and blue curves in the live histogram | draws, not yet steady[^cam2] |
 | Steadiest moment | waits up to 0.3 s for a still moment before the shutter | on the everyday card[^cam1] |
-| Status lamp | blinks the front lamp to report mod status | on the everyday card[^cam1] |
+| Status lamp | is meant to blink the front lamp to report mod status | on the everyday card[^cam1] |
 | Camera report | writes the camera's settings and health to text files | on the everyday card[^cam1] |
 | Movie limit | raises the movie clip limit to 2 hours | om-emu only[^emu1] |
 | Lightning trap | fires Pro Capture when the sky flashes or something moves | om-emu only[^emu1] |
@@ -93,8 +93,9 @@ each shot.[^code1][^emu1]
 
 ## Status lamp
 
-A mod has no screen of its own while the camera is busy. This mod blinks the front lamp in short codes, so a mod can
-report a state without drawing anything. A card file sets which codes it uses.[^code1]
+A mod has no screen of its own while the camera is busy. This mod is meant to blink the front lamp in short codes, so a
+mod can report a state without drawing anything. We have no record of what the lamp did on the camera, so which output controls the lamp
+is [still unconfirmed](../guides/writing-a-card-mod.md#the-lamp-example). A file on the card can select another output.[^code1]
 
 ## Camera report
 
@@ -139,10 +140,10 @@ Each one feeds a research page.
 |---|---|---|
 | heat and battery log | sensor and body temperatures and battery state every 10 s | ran, test firmware and stock 1.7[^cam1][^cam3] |
 | stabiliser state | the stabiliser's mode and replies, for star tracking | ran, test firmware[^cam3] |
-| motion unit | the motion sensor's readings | om-emu only[^emu1] |
+| motion unit | the [motion search unit's](../hardware/motion-unit.md) results | runs in om-emu[^emu1] |
 | hot shoe | the flash shoe's messages | ran, test firmware[^cam1] |
-| raw frame | one live-view raw frame, for a raw-based histogram | om-emu only[^emu1] |
-| autofocus log | the camera's own per-frame focus log | om-emu only[^emu1] |
+| raw frame | one live-view raw frame, for a raw-based histogram | runs in om-emu[^emu1] |
+| autofocus log | the camera's own per-frame focus log | runs in om-emu[^emu1] |
 | hello | a test mod that writes a file and checks memory | ran, stock 1.7[^cam3] |
 
 *Probes. The findings are on the [heat limits](../hardware/thermal.md) and other hardware pages.*
@@ -171,6 +172,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said the motion probe logs the motion sensor. It logs the motion search unit, which measures how the
+  picture moves between frames. We also said the status lamp mod blinks the front lamp, which we haven't confirmed.
 - The first zebra mod, on 1.7-based test firmware, was withdrawn on 2026-11-22. The camera kept rewriting the display
   settings it used.
 

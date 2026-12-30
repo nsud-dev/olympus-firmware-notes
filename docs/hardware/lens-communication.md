@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 A Micro Four Thirds lens has its own small processor. The camera body talks to it through the contacts on the lens
 mount. The body asks the lens what it is and how it behaves, then tells it where to focus, how far to close the
@@ -52,7 +52,7 @@ adapter, such as a Four Thirds adapter, and the body switches between the two. T
 opens it, selects a device and sends one command.
 
 **A dedicated controller.** Only the 70 functions of the low-level driver touch `0x9bb00000` to `0x9bb001b8`. No other
-block0 code does. It is not the generic `per_sio` driver.[^fw1] The KB had no entry for this block before.
+block0 code does. It is not the generic `per_sio` driver.[^fw1]
 
 **Open and close.**[^fw1]
 
@@ -204,8 +204,8 @@ commands on it. Power zoom needs â‰¥ `0x110a` and the private live-view packet â
 
 ## Focus, aperture, zoom and IS drive
 
-Focus has more than one style. In live view the body moves focus a little on every frame, in step with the sensor.
-Outside that rhythm it sends single moves. Some lenses have two focus groups, and these get their own commands. This
+Focus has more than one style. In live view the body can send a focus move with each frame, in step with the sensor. That
+rhythm is our reading of the code, not something we have timed.[^inf1] Outside that rhythm it sends single moves. Some lenses have two focus groups, and these get their own commands. This
 section names the drive calls for focus, aperture, power zoom and lens IS.
 
 **Focus drive API.** The `lens lddrv` shell handler calls these functions. The help text gives the names.[^fw1]
@@ -223,7 +223,7 @@ section names the drive calls for focus, aperture, power zoom and lens IS.
 
 *The focus drive API. Function addresses are in the [address reference](#address-reference).*
 
-**Sync and async drives.** In live view the body sends one packet per sensor frame (class `0x60`, `SET_ACT_LV`) that
+**Sync and async drives.** In live view the body can send one packet per sensor frame (class `0x60`, `SET_ACT_LV`) that
 carries the focus move. The sync drives fill it.[^fw1] The first sync drive reads `TD_LDmin` at `+0x202e` and the
 private-packet bit, bit 27 of `+0x440`.[^fw1] Async drives are single commands for moves outside that rhythm.[^inf1]
 `lens sync` controls the frame link (`LENS_SYNC_COM_START/END/PAUSE/RESTART/UPDATE/FIXED/FORCED_ASYNC`, 240 fps
@@ -234,8 +234,9 @@ Type-D has a main and a sub focus group.[^fw1] That LAF is the linear-motor fami
 
 **AF callers.** The AF task builds requests directly, with these type/code pairs: 3/`0x2002`, 3/`0x1003`, 3/1,
 3/`0x20`, 3/`0x2000`, 3/`0x1000`, 3/2 (absolute), 6/`0x21` (status), 3/10, 3/`0x1002` and 3/`0x10`. It also uses the
-`fcs_lens_*` functions.[^fw1] The star autofocus "lens commands 6/7" are probably lddrv 6 and 7, async absolute and
-relative.[^inf1]
+`fcs_lens_*` functions.[^fw1] Types 6 and 7, which [star autofocus](../features/starry-sky-af.md#star-mode) uses
+on the OM-5, belong to a separate focus-drive handler. They aren't entries in this table or in the request types
+above.[^fix1]
 
 **Aperture.**[^fw1]
 
@@ -327,8 +328,7 @@ wrappers test entry 0 with masks 1, 2 and 4.[^fw4]
 `A_NAME[]`, `A_MAG`, `A_APmin`, `A_FLmin/max`, `A_ENCdiv`, `A_SERIAL[]`, `A_VERSION`, `A_FT_VERSION` and `A_DIS_TD[]`.
 It covers Four Thirds lenses on an adapter and teleconverters.[^fw1]
 
-**Ghidra structure.** A `lens_info_t` structure with 138 fields is applied in our Ghidra project, so every reader of
-the lens record shows named fields. Some inner table offsets are still unnamed.[^fw3]
+**Named fields.** We have named 138 fields of the record in our own unpublished working copy of the code. Some inner table offsets are still unnamed.[^fw3]
 
 ## Users of the lens record
 
@@ -377,8 +377,8 @@ The OM-5 II 1.1 lens code matches the E-M5 III's.[^fw2]
 - The exact role of request type 4.
 - The units of the timing tables.
 - Some inner table offsets of `lens_info_t` are still unnamed.
-- A read-only check on the camera would confirm `L_ID` and the ENABLE flags. Run `lens data lens 1` and
-  `lens data lens 30` over the Wi-Fi shell for one Olympus and one Panasonic lens. No writes, no drive commands.
+- Whether the `L_ID` and ENABLE flags read from the firmware match what Olympus and Panasonic lenses report
+  on the camera. The debug shell's lens commands aren't on our [list of safe shell lines](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 
 ## Further reading
@@ -522,9 +522,14 @@ work, and amber for a correction.
 [^inf1]: Inferred, 2026-11-25.
 [^fw4]: Read in stock E-M5 III 1.7 block0, 2026-12-06. The request encoder, reply parser, lens object
     getters and registered function-41 callback were checked in the stock instructions.
+[^fix1]: Corrected 2026-12-29. The E-M5 III's handler for these requests, `0x600ef5b2`, reads a type from the first word
+    and accepts 1 to 4. The request blocks above keep theirs at `+0x10`. That the OM-5 extends the same numbering is read
+    in its matching handler, 2026-11-05.
 
 ## History
 
+- 2026-12-29: we had guessed that star autofocus's lens commands 6 and 7 were entries 6 and 7 of the focus drive API. They
+  are tagged copies of types 2 and 3 in a separate focus-drive handler.[^fix1]
 - 2026-12-06: the wire read supplies the lens flags. Stock private function 41 copies the result of the
   page 2 bit 3 check locally. The two console flag arrays now have separate names and offsets.
 - 2026-11-25: the Sync IS "command 41" was read as a wire command at first. It is private function number 41.

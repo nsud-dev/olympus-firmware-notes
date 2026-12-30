@@ -3,12 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 With Olympus lenses, Olympus bodies can combine their in-body stabiliser with the lens's own, which is called Sync IS.
 Panasonic lenses use Panasonic's own way of combining the two, Dual IS, which Olympus bodies don't speak, so on an
-E-M5 III you get one stabiliser or the other. A simple patch can't switch Sync IS on for Panasonic lenses, because the
-lens, not the body, reports whether it can share the work. Having the lens correct some directions of shake and the
+E-M5 III you get one stabiliser or the other. The E-M5 III checks for Sync IS only on compatible Olympus lenses.
+Even if the body treated a Panasonic lens as compatible, the lens would still use a different protocol.[^fix3] Having the lens correct some directions of shake and the
 body the rest might work.[^inf1] The study is done, and nothing has been built.[^pol1]
 
 ## Summary
@@ -16,7 +16,8 @@ body the rest might work.[^inf1] The study is done, and nothing has been built.[
 - With an Olympus stabilised lens, the E-M5 III can run the lens's stabiliser and its own in-body stabiliser together.
   Olympus calls this Sync IS.[^fw1]
 - With a stabilised Panasonic lens the camera uses one stabiliser or the other, never both.[^fw1]
-- The lens reports whether it can share the work, so there is no switch in the body to flip.[^fw1]
+- The body checks the lens family and protocol before it asks whether the lens can share the work. It skips
+  this check for Panasonic lenses.[^fix3]
 - The best bet is to split the work. The lens's optical stabiliser would correct the camera turning left and right and
   tilting up and down, and the body would correct rotation around the lens axis. The body can already give the lens the
   whole of both of those corrections.[^inf1][^fw4][^fix2]
@@ -25,9 +26,9 @@ body the rest might work.[^inf1] The study is done, and nothing has been built.[
 
 ## Patch limits
 
-It is the lens that tells the body whether it can do Sync IS. At start-up the body asks the lens, and stores the
-answer. An Olympus lens answers yes. A Panasonic lens does not understand the question in that form, because it speaks
-Dual IS.
+It is the lens that tells the body whether it can do Sync IS. The body puts the question only to a lens whose ID selects
+the Olympus private commands and whose protocol is new enough, and it stores the answer. A Panasonic lens has a
+different ID, so this code never asks it.[^fix3]
 
 Sync IS is called "copt" internally, short for cooperative. It is reported by the lens, so a body-only flag patch
 won't work.[^fw1]
@@ -39,8 +40,7 @@ won't work.[^fw1]
 The [lens communication trace](../hardware/lens-communication.md#focus-aperture-zoom-and-is-drive)
 shows the reply layout and the local callback.
 
-Panasonic lenses speak Panasonic Dual IS, not copt. So there's nothing in the body to flip.[^fw1] Forcing the answer to
-"yes" would make the body try to cooperate with a lens that does not know how.
+Panasonic lenses speak Panasonic Dual IS, not copt. So there's nothing in the body to flip.[^fw1] Forcing the flag on would make the body try to cooperate with a lens that does not know how.
 
 ## Panasonic lens detection
 
@@ -49,7 +49,8 @@ The body spots a Panasonic lens by its lens ID.[^fw1]
 - The test reads the lens ID, `L_ID[6]`, at offset `0x444` in `lens_info`.[^fw2]
 - It checks that byte 0 is 2 or 3 and byte 1 is 0.[^fw1]
 - An ID of {0,0} selects the Olympus private function set. An ID of {2 or 3,0} selects the Panasonic one.[^fw2]
-- The Panasonic status is `L_STAT_PANA`, bit 0 at offset `0x24d8` in `lens_info`.[^fw1]
+- The Panasonic lens-stabiliser check reads bit 0 at offset `0x24d8` in `lens_info`. The status word the lens sends,
+  `L_STAT_PANA`, is stored separately at `0x1bd6e`.[^fix3]
 - Non-Panasonic lenses branch off to a separate path.[^fw1]
 
 See also: [what the body knows about the lens](../hardware/lens-communication.md#what-the-body-knows-about-the-lens-lens_info).
@@ -86,12 +87,13 @@ Three routes are open. They differ a lot in effort and in their odds.
 
 ## Help wanted
 
-We have no Sync IS lens to test with. If you own an E-M5 Mark III or OM-5 II and an Olympus or OM System Sync IS lens, or a Panasonic or Leica lens with optical stabilisation, you are welcome to get in touch. A few read-only readings from such a camera would settle how the body shares the work. Use the corrections link at the bottom of this page.
+We have no Sync IS lens to test with. If you own an E-M5 Mark III or OM-5 II and an Olympus or OM System Sync IS lens, or a Panasonic or Leica lens with optical stabilisation, you are welcome to get in touch. A few read-only readings from such a camera would settle how the body shares the work. On the notes site, use the corrections link at the bottom of the page.
 
 ## Related work
 
-A separate aperture-ring hack exists in azqeurio/om-c-firmware (dbv0.3.0). We read it to learn only and never copy it. Our own study of it is [Panasonic aperture rings](panasonic-aperture-ring.md).
-We credit it and point users there.[^pol2] It is worth reading for ideas.
+azqeurio/om-c-firmware (dbv0.3.0) has an aperture-ring patch. We read it to learn only and never copy it. We credit it
+and point users there.[^pol2] It is worth reading for ideas. open-em1m3 by Cribug2022 lists one for the E-M1 III, and
+our own study, [Panasonic aperture rings](panasonic-aperture-ring.md), starts from the hook sites it publishes.
 
 ## Older bodies
 
@@ -116,7 +118,8 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 | copt flag | `0x620a688e` |
 | copt flag get / set | `0x602075ce` / `0x602075d7` |
 | Panasonic lens test | `0x6020d782` |
-| Panasonic status `L_STAT_PANA` | `0x6020d094` |
+| Panasonic lens-stabiliser check (bit 0 at `0x24d8`) | `0x6020d094` |
+| Olympus capability request, with its lens ID and protocol checks | `0x600fcb00` |
 | non-Panasonic branch | `0x6021012d` |
 | copt into the stabiliser host, setter | `0x601064ec` |
 | share helper (lens share 0-128) | `0x6010658b` |
@@ -130,9 +133,9 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`).
 | field | offset in `lens_info` |
 |---|---|
 | lens ID `L_ID[6]` | `0x444` |
-| `L_STAT_PANA` (bit 0) | `0x24d8` |
+| lens-stabiliser flags (bit 0 is what the Panasonic check reads) | `0x24d8` |
 | Panasonic function flags `L_FUNC_FLAG_PANA` | `0x1bce8` |
-| Panasonic status in the Panasonic private block | `0x1bd6e` |
+| Panasonic status word `L_STAT_PANA` | `0x1bd6e` |
 
 *Lens fields the Panasonic test reads.*
 
@@ -153,9 +156,15 @@ work, and amber for a correction.
 [^pol2]: Project decision, 2026-11-01.
 [^fw6]: Read in stock E-M5 III 1.7 block0, 2026-12-06.
 [^fix2]: Corrected 2026-12-06 from the stock E-M5 III 1.7 share helper, lens request and local IS start paths.
+[^fix3]: Corrected 2026-12-29 from the stock E-M5 III 1.7 capability request, Panasonic check and status store.
 
 ## History
 
+- 2026-12-29: we wrote that the body asks a Panasonic lens about Sync IS and the lens doesn't understand. The request is
+  sent only to lenses with the Olympus ID. The flag at `0x24d8` was also labelled `L_STAT_PANA`, which is the word at
+  `0x1bd6e`.[^fix3]
+- 2026-12-29: the note on aperture rings credited only azqeurio/om-c-firmware. Our own study starts from the hook sites in
+  open-em1m3 by Cribug2022, which is now credited too.
 - 2026-12-06: the lens share and local command 13 ratios were first treated as the same pair. The traced calculation sends complementary pairs.
 - 2026-12-06. The stock body reads the function flags over the lens link and derives copt in a local callback.
 - 2026-11-25. Function 41 was identified as a private function number.

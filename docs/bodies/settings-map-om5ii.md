@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The OM-5 II runs a newer version of the OM-5 firmware with a new menu system. This page maps every setting id and saved
 value of the OM-5 II 1.1 against the OM-5 1.2 and the E-M5 III 1.7, for anyone who changes or studies settings on the
@@ -68,7 +68,7 @@ The OM-5 II settles three ids the [C++ shooting layer](../firmware/cpp-shooting-
 
 | id | name | property | what it does |
 |---:|---|---|---|
-| 1184 | `MODE_ZERO_TIME_LAG` | `0x53f1` | Pro Capture (E-M5 III id 1150, OM-5 1148) |
+| 1184 | `MODE_ZERO_TIME_LAG` | `0x53f1` | Pro Capture (E-M5 III id 1150, OM-5 1149) |
 | 1708 | `MODE_PIXSHIFT_SR_HANDHELD` | `0x1e31` | handheld choice of High Res (OM-5 1680) |
 | 1709 | `MODE_DIGITAL_ND` | `0x1e41` | Live ND on (OM-5 1681) |
 
@@ -101,7 +101,7 @@ The OM-5 II settles three ids the [C++ shooting layer](../firmware/cpp-shooting-
 
 | setting | E-M5 III | OM-5 | OM-5 II | property |
 |---|---:|---:|---:|---|
-| Pro Capture (`MODE_ZERO_TIME_LAG`) | 1150 | 1148 | 1184 | `0x53f1` |
+| Pro Capture (`MODE_ZERO_TIME_LAG`) | 1150 | 1149 | 1184 | `0x53f1` |
 | focus stacking shot count | 1448 | 1459 | 1495 | `0x9842` |
 | High Res handheld choice | | 1680 | 1708 | `0x1e31` |
 | Live ND on, ND number, live view | | 1681–1683 | 1709–1711 | `0x1e41`–`0x1e61` |
@@ -155,15 +155,15 @@ home and travel time zones with summer time, location, the time difference and t
 The store set-up builds the same six stores as the OM-5, in the same order.[^fw1]
 
 1. A store object keeps one RAM bank, the registry and a cached live image.
-2. A flash table pairs each RAM bank with its flash banks. The user store has two 256 KB flash banks in window A, and
+2. A flash table pairs each RAM bank with its flash banks. The user store has two 256 KB flash banks in the service data area, and
    the second store has two 64 KB banks. The pairs are the same on all three bodies.[^fw1]
-4. As on the OM-5, the window-A pair is slot 27 of a ring of 27 more 512 KB slots higher in flash, with a slot
+4. As on the OM-5, the user-store pair there is slot 27 of a ring of 27 more 512 KB slots higher in flash, with a slot
    header. The ring functions are exact twins of the OM-5's. The E-M5 III has no ring.[^fw1]
 
 ## Custom modes
 
-The camera keeps the custom modes as nine sets of values, indexed by setting number. Set 0 is loaded under every custom
-mode, and sets 1 to 8 are the saved custom sets.
+The camera keeps the custom modes as nine sets of values, indexed by setting number. Sets 1 to 8 are the saved custom
+sets. On the OM-5 II, set 0 is loaded first, then the chosen set.
 
 Property `0x85d4` holds the custom modes as setting values indexed by id.[^fw1]
 
@@ -177,7 +177,7 @@ Property `0x85d4` holds the custom modes as setting values indexed by id.[^fw1]
 
 - **Each slot is allocated with room to spare.** The code steps by 2 × (main range size), but each slot holds a
   rounded-up 2 × 1,660, 1,900 or 2,300 values. The top of each slot is never indexed.[^fw2]
-- **Slot 0 is loaded first.** When the selected slot changes, the camera reads the exposure mode (id 43) and scene
+- **Slot 0 is loaded first.** When the selected slot changes, the OM-5 II reads the exposure mode (id 43) and scene
   setting (id 109) stored in the new slot, loads slot 0 into the working copy, applies those two, and then loads the
   new slot.[^fw1] So slot 0 acts as the base set under every custom slot.[^inf4]
 - **Slots 1 to 8 are the "my state" sets.** The slot reset maps slot n to setting `3000 + n − 1`
@@ -206,7 +206,8 @@ Every property gets one hash slot, slot = property >> 4, with no probing. A seco
 error and overwrites it.[^fw1]
 
 - The six registries of each body fill the hash without a collision. That is 1,286 slots on the E-M5 III, 1,423 on the
-  OM-5 and 1,551 on the OM-5 II.[^fw2]
+  OM-5 and 1,551 on the OM-5 II.[^fw2] An earlier count on the E-M5 III took in seven registries and gave
+  [1,318](../firmware/settings-and-menus.md#how-saved-settings-are-stored). We haven't traced the difference.
 - **Free property ranges shrink.** On the E-M5 III, `0x1e30` to `0x1e7f` and `0xfe00` to `0xfe3f` are free. The OM-5
   and OM-5 II use `0x1e31` to `0x1e71` for High Res handheld, Live ND and subject detection. Only `0xfe00` to `0xfe3f`
   is free on all three bodies.[^fw2]
@@ -295,6 +296,7 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: corrected the OM-5 id of Pro Capture, from 1148 to 1149.
 - 2026-11-30: first version. It also corrects three earlier readings. The OM-5 names past id 1892 are the 3000-range
   names, not unplaced extras. The OM-5 II Connection Security setting is the one named `MODE_WIFI_AP_SECURITY`. The
   2026-11-23 OM-5 map counts came from an earlier pass of the compare script.

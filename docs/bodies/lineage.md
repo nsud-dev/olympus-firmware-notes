@@ -3,13 +3,18 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 *Other camera pages: which features each body has in [Camera comparison](comparison.md), whether these notes hold on your camera in [Cameras](cameras.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware the E-M5 III, OM-5 and OM-5 II share in [E-M5 III family hardware](om5-family-hardware.md) and the E-M5 III and OM-5 II side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 
-This page traces where the code in each camera's main program comes from. We compared the main programs of 25 bodies
-function by function, from the E-M5 (Mark I) and E-P5 to the OM-3 and OM-5 II, and listed the functions that some
-bodies build as empty stubs. All of it is a desk comparison of the firmware files, and no program was run for it.[^fw1]
+We compared the main programs of 25 cameras function by function, from the E-M5 (Mark I) and E-P5 to the OM-3 and
+OM-5 II.[^fw3] Two functions count as identical here when their instructions match once the addresses are masked out.
+Our E-M5 III and the OM-5, for example, have 70% in common, counted as a share of the smaller program's functions. Very
+short functions, under four instructions, are left out of these shares.[^fw3]
+
+That measures shared code. It doesn't show that two cameras have the same parts or offer the same features, and a
+function outside the 70% may differ by a single instruction. We also listed the functions that some bodies build as empty
+stubs. All of it is a desk comparison of the firmware files, and no program was run for it.[^fw1]
 
 It matters because code that two bodies share can be studied once and carried across, and the stubs show which features
 a body's firmware has switched off.
@@ -31,13 +36,16 @@ E-M10 IV and E-P7. Its code generations and closest relatives are summarised in
   OM-1 line. 25% of its functions are identical only to the OM-5 and 9.6% only to the OM-1 line.[^fw1] Most E-M5 III
   functions are the same code in the OM-5 and OM-5 II, at other addresses.[^fw2]
 - A new chip starts a new line. The OM-1 line kept the application framework and rewrote the layers that touch new
-  hardware. The E-M1 II keeps only 46% of its functions identical to the E-M5 II and PEN-F.[^fw1][^inf1]
+  hardware. Only 42% of the E-M1 II's functions are identical to one in the E-M5 II or PEN-F, the generation
+  before.[^fw1][^inf1]
 - 555 function families are full in some bodies and empty in others. Most are debug tools, and a few show features that
   a body leaves out, such as the Live ND shutter-speed limit on the E-M5 III.[^fw1]
 - The smaller bodies follow the larger ones. After the E-M1 line and the OM-5, the E-M5 III's closest relatives are the
   E-M10 IV (69%) and the E-P7 (67%).[^fw3]
 
 *Other cameras: Also on the OM-5 and OM-5 II. Mostly the same on the E-M1 III and E-M1X. [All cameras](cameras.md).*
+
+That line sums up the page check in Cameras. For how much code two bodies share, use the tables here.
 
 ## Method
 
@@ -67,7 +75,7 @@ the OM-1 II and the OM-3. It is not a separate codebase. The OM-5 II is a merge 
 
 ![Timeline of the code lines: one lane per image processor from TruePic VII to X, with each body at its release year and arrows where code split off and joined back](../images/lineage-timeline.svg)
 
-*Code lines over time, one lane per image processor. TruePic IX has two lanes, because the OM-5 uses the E-M5 III's 1 GB chip and the E-M1 III a 2 GB version. Dots sit at each body's release year. Arrows show where code split off to a new processor and where it joined back. Shares are in the table below. Our E-M5 III is the larger dot.*
+*Code lines over time, one lane per image processor. TruePic IX has two lanes, because the OM-5 and E-M5 III are in the 1 GB memory class and the E-M1 III in the 2 GB class. Dots sit at each body's release year. Arrows show where code split off to a new processor and where it joined back. Shares are in the table below. Our E-M5 III is the larger dot.*
 
 The table gives the share of the smaller body's functions that are byte-identical after masking addresses.[^fw1]
 
@@ -131,8 +139,8 @@ map.
     - It rewrote the layers that touch new hardware: sensor and capture drivers, AF, video codecs and the GUI.[^fw1]
     - That was likely driven by the new TruePic X platform, with 4 MN103 cores, DML, 2 GB and a stacked sensor (see
       [Camera comparison](comparison.md)).[^inf1]
-- **The earlier split.** The same pattern appears there. The E-M1 II (TruePic VIII) keeps 46% of its functions
-  identical to the E-M5 II and PEN-F (TruePic VII).[^fw1] So a new chip generation starts a new line from the previous
+- **The earlier split.** The same pattern appears there. 42% of the E-M1 II's functions (TruePic VIII) are identical to
+  one in the E-M5 II or PEN-F (TruePic VII).[^fw1] So a new chip generation starts a new line from the previous
   line's code.[^inf1]
 - **The E-M5 III is a sibling.** The E-M1 III is closer to the E-M1X (81%) than to the E-M5 III (72%). The E-M5 III is
   a sibling branch off the E-M1X, not the E-M1 III's parent.[^fw1]
@@ -170,20 +178,23 @@ block0 base. The bodies fall into three code generations.[^fw3]
 
 | generation | bodies |
 |---|---|
-| Early programs | E-M5 (Mark I), E-P5, E-M10, E-PL7, E-PL8, TG-4 |
-| E-M5 II line | E-M1, E-M5 II, E-M10 II, PEN-F |
+| Early programs | E-M5 (Mark I), E-P5 |
+| E-M1 and E-M5 II line | E-M1, E-M10, E-PL7, E-PL8, TG-4, E-M5 II, E-M10 II, PEN-F |
 | E-M1 II line | E-M1 II, E-M1X, E-M5 III, E-M1 III, OM-5, E-M10 III, E-PL9, E-M10 IV, E-P7, TG-5, TG-7, and the OM-1 line built from it |
 
 *Code generations of the 25 bodies compared. Desk check.[^fw3]*
 
-The early programs share little code with the E-M5 III. The E-M1 already belongs with the E-M5 II, and shares about
-three quarters of its functions unchanged with it. The E-M10 II is a near copy of the E-M5 II.
+The two early programs share little code with the E-M5 III. The E-M1 already belongs with the E-M5 II, and about three
+quarters of the functions in the smaller of the two programs are identical. The E-PL7 shares 69% with the E-M1 and 27%
+with the E-M5 (Mark I), and the E-M10 60% and 32%. The TG-4 is the loosest fit in its line. The E-M10 II is a near copy
+of the E-M5 II.
 
-The smaller bodies of the E-M1 II line come in pairs. The E-M10 III and E-PL9 share most of their code, and both sit
-closest to the E-M1 II. The E-M10 IV and E-P7 are near twins. The TG-5 and TG-7 form their own pair, with extra code for
-the GPS and other sensors of a rugged camera.
+The smaller bodies of the E-M1 II line come in pairs. The E-M10 III and E-PL9 share most of their code. After each other,
+they share the most identical functions with the TG-5 (72% and 70%), ahead of the E-M1 II (64% and 62%). The E-M10 IV and
+E-P7 are near twins. The TG-5 and TG-7 form their own pair, with extra code for the GPS and other sensors of a rugged
+camera.
 
-| body | share identical with the E-M5 III |
+| selected body | share identical with the E-M5 III |
 |---|---:|
 | E-M1X | 74% |
 | E-M1 II | 72% |
@@ -355,4 +366,9 @@ work, and amber for a correction.
   in the OM-1 II and OM-3.
 - 2026-11-27: The OM-1 was first read as starting from E-M1 III and OM-5 code. Release order makes a side-by-side start
   from the E-M1 III more likely.
+- 2026-12-29: corrected. We had written that the E-M1 II keeps 46% of its functions from the E-M5 II and PEN-F. The 46% is
+  the share of the smaller E-M5 II program. Of the E-M1 II's own functions, 42% are identical to one in those two.
+- 2026-12-29: corrected. The E-M10, E-PL7, E-PL8 and TG-4 were grouped with the E-M5 (Mark I). They share more code with the
+  E-M1. We had also called the E-M1 II the closest relative of the E-M10 III and E-PL9. By identical functions the TG-5 is
+  closer.
 

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The main chip controls the image sensor over a slow serial link and receives the picture over a fast one. Every change
 of readout mode, exposure time or frame length goes over the slow link as a command.
@@ -174,7 +174,7 @@ it lands in vertical blanking is inferred from the name.[^inf1]
 
 ### Shell
 
-`cam tg` has its own shell handler. The `MSB` and `LSB` it prints are the two words of the entry it sent, copied into
+**Don't use `cam tg` writes.** This command writes to the sensor side. The `MSB` and `LSB` it prints are the two words of the entry it sent, copied into
 the request at +24 and +28. They are not a read-back. No sensor read path was found.[^fw1] `cam tg` works only through
 the Wi-Fi debug shell, and only when the cam module is powered (`Please poweron`).
 
@@ -212,7 +212,7 @@ The camera has about 15 readout modes, and the [sensor page](sensor.md) lists th
 the readout mode. The rest sets the area to read, the binning and the timing. One function fills two mode tables in RAM. The first holds the full switch, the mode packet plus timing and exposure.
 The second holds the same mode with timing and exposure only. Another function indexes them with the mode index.[^fw1]
 
-| index | KB name | 02:02 | notes |
+| index | mode name | 02:02 | notes |
 |---:|---|---|---|
 | 0 | HSSC | 0c | |
 | 1 | MSSC | 0e | |
@@ -229,18 +229,19 @@ The second holds the same mode with timing and exposure only. Another function i
 | 13 | FULL_LQ | 02 | |
 | still | | 00/01 | six packets, sent by the three still steps |
 
-*Mode packets by mode index, with the readout-mode value each writes to 02:02.[^fw1]*
+*Mode packets by mode index, with the readout-mode value each writes to 02:02.[^fw1] The mode names are the ones the [sensor page](sensor.md) uses.*
 
 Packet addresses are in the [address reference](#address-reference).
 
-- **The fit.** Three things support index = KB enum. 4K and C4K share one packet, and they have the same binning and
-  line count in the KB table. MSHR's own line count matches. The only packets with a readout window are those of the
+- **The fit.** Three things suggest that the index follows the mode order on the sensor page. 4K and C4K share one
+  packet, and they have the same binning and
+  line count on the sensor page. MSHR's own line count matches. The only packets with a readout window are those of the
   PD modes MSPD and LSPD.[^inf1]
 - **Registers that change with the mode** are 02:02, 02:03, 02:0e (06 binned, 14 for CLIP, 4K and FULL_LQ), 02:10,
   02:17, 02:1c, 02:29, 02:2f, 02:72, 02:a9, 02:b5, 02:c0, 02:da-db, 02:dd, 03:20, 03:f0-f5, 05:a9-b6, 07:00-0c,
-  09:15-3d and 0a:20. What each does is open. The side-by-side table is `mode-diff-e137.txt`.[^fw1]
+  09:15-3d and 0a:20. What each does is open.[^fw1]
 - **The LSPD band.** The windowed band in LSPD reads like the phase-detect rows for the active AF area. It bears on the
-  open question of why AF switches the sensor mode.[^inf1] See also: research gaps.
+  open question of why AF switches the sensor mode.[^inf1]
 
 ## Receiver
 
@@ -355,8 +356,8 @@ pictures use full readout packets. This section shows how each one sets up the s
 - What the `0xe0000000` control word does in the still-capture opener.
 - The serial set-up register bits and the serial clock rate.
 - Whether the shipped link is SLVS only, and a camera read of `+0x1e8` to confirm 8 lanes.
-- A safe read-only check on the camera: `cam dbginfo` and `cam slvserr info` over the Wi-Fi shell, in live view.
-  Don't use `cam tg` writes.
+- What the link's counters and error counts show in live view, from `cam dbginfo` and `cam slvserr info`. We have run
+  `cam dbginfo` ([debug shell](../features/wifi-debug-shell.md)), but this page doesn't use its output.
 
 ## Further reading
 

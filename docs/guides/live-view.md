@@ -220,7 +220,7 @@ a 720 × 480 rear-screen window at 1:1 and a 640 × 480 viewfinder overlay scale
 <a href="../images/shooting-screen.webp"><img src="../images/shooting-screen.webp" alt="The shooting screen" width="480"></a>
 </p>
 
-*The shooting screen. Everything except the landscape is overlay drawn by the GUI. The emulator does not produce a live picture, so a generated landscape stands in for it. Emulator screenshot.*
+*The shooting screen. Everything except the landscape is overlay drawn by the GUI. The emulator has no sensor behind it, so a generated landscape stands in for the live picture. Emulator screenshot.*
 
 *Where in the firmware · E-M5 III 1.7*
 
@@ -274,9 +274,13 @@ index.
 | display controller and planes | VSC at 0x9c000000 | not checked | not checked | not checked | not checked | not checked |
 | overlay 2D engine | 0x9c100000 | command set from om-emu’s OM-5 family model | not checked | not checked | not checked | not checked |
 | frame event chain | event 13 | not checked | not checked | **same chain**, frame is event 9 | not checked | not checked |
-| live view in om-emu | not modelled | not checked | not checked | not checked | modelled (om-emu drives live view only on the OM-1) | not checked |
+| live view in om-emu | shows a scene you supply | shows a scene you supply | not checked | shows a scene you supply | modelled | not checked |
 
 *Firmware comparisons and emulator observations for the steps checked.*
+
+For the E-M5 III, OM-5 and OM-5 II, the om-emu row comes from the om-emu project's own notes, read on 29 December 2026. We
+haven't repeated its tests. The scene goes straight onto the display plane, with no model of the sensor or of the
+processing that turns raw frames into a picture.
 
 Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.md),
 [graphics pipeline](../hardware/graphics-pipeline.md).
@@ -290,6 +294,8 @@ Sources: [Live ND](../features/live-nd.md), [memory map](../hardware/memory-map.
 
 ## History
 
+- 2026-12-29: the table said om-emu ran live view only on the OM-1. That described the November version. It can now show
+  a supplied scene on the E-M5 III, OM-5 and OM-5 II.
 - 2026-12-16: the XF2 timing calculation assumes a 24 MHz clock. The readout doesn't establish a focusing
   rate. The live-view driver sets the peaking threshold only when the request enables peaking.
 - 2026-12-16: the request and frame count came from separate runs. We can't establish a two-to-one ratio

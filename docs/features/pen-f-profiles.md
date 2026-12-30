@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 Color Profile Control lets you set the saturation of 12 hue sectors. With Monochrome Profile Control you can
 choose the filter, grain and shading. You can save several looks and switch between them.
@@ -126,7 +126,7 @@ they have everywhere else in the camera, and the bar sits better with the E-M5 I
 - **Selectable modes.** Color Profile 1 and Monochrome Profile 1 are entries in the Picture Mode carousel, and the
   choice survives power-off.[^cam1] The other two slots of each kind can't be added the same way, because the camera
   keeps the slot number in a separate setting.[^fw6] The method follows the Caduceus OM-5 II port, which
-  restored the hidden profiles on that body.[^cam1]
+  restored the hidden profiles on that body.[^ext1]
 - **Wheels.** The E-M5 III's own wheel drawing routines for these modes are stubs, and the OM-5 has none. The E-M1 III
   1.6 has complete ones, though we found no stock screen that reaches them.[^fw9] We relocated them, plus the wheel
   pictures they draw from. The E-M1 III doesn't ship those pictures. They come from the PEN-F.[^cam1]
@@ -175,6 +175,7 @@ they have everywhere else in the camera, and the bar sits better with the E-M5 I
   them.[^fw7]
 - **Credit.** The idea of bringing these profiles and looks to bodies that lack them comes from the Caduceus E-P7,
   OM-3 and OM-5 II projects. The wheel code is Olympus's own, from the E-M1 III, and the artwork is from the PEN-F.
+  Since then, xulfr's Caduceus for the OM-5 II has moved to OMKit, with an on-camera editor called Studio.[^ext2]
 
 <p class="shot">
 <a href="../images/profile-editor-animation.webp"><img src="../images/profile-editor-animation.webp" alt="The Color Profile editor in use" width="480"></a>
@@ -212,8 +213,7 @@ look from the card.[^cam1][^cam2] Loading a set of colours from a file was a sep
 The older bodies split: one has a close donor, the other has nothing to build on.
 
 - **E-M5 II 4.1.** The `ColorCreator2` / `MonochromeCreator` back end that the E-M5 III kept is absent.[^fw4] The
-  PEN-F has the whole feature and is the same chip, with 98% of register constants shared. It has mostly the same code,
-  with 971 shared source files. So a PEN-F to E-M5 II port is the natural route there, as the OM-5 is for the
+  PEN-F has the whole feature. Its firmware and the E-M5 II's share 98% of register constants and 971 source files. So a PEN-F to E-M5 II port is the natural route there, as the OM-5 is for the
   E-M5 III.[^inf3]
 - **E-M5 (Mark I) 2.3.** No back end and no close donor.[^fw4][^inf3]
 
@@ -284,6 +284,8 @@ work, and amber for a correction.
 [^cam5]: Seen on our E-M5 III using test firmware based on stock 1.7, 2026-11-23.
 [^cam4]: Seen on our E-M5 III using test firmware, 2026-11-22. Our test firmware is based on the stock 1.7 software.
 [^emu1]: Seen in the om-emu emulator, 2026-11-22.
+[^ext1]: Reported by the Caduceus OM-5 II project, read 2026-11-19. Not our camera.
+[^ext2]: Described by the project for [v0.3.0-alpha1](https://github.com/xulfr/caduceus-om5/releases/tag/v0.3.0-alpha1), its December 2026 release for the OM-5 II. This account comes from the project.
 [^inf1]: Inferred. Not traced or tested.
 [^inf2]: Inferred from the test design, 2026-11-08. The test was built but not run.
 [^inf3]: Inferred, 2026-11-21.
@@ -305,4 +307,6 @@ work, and amber for a correction.
 - 2026-12-23: we previously said all three slots of each kind could be picked in our editor builds, and that hue and
   lightness worked in full. The camera runs showed one profile of each kind, and only the controls for hue and
   lightness.[^cam1][^cam3]
+- 2026-12-29: we said the PEN-F and E-M5 II have the same chip. Shared register constants can't show that. The Caduceus
+  OM-5 II result was also marked as seen on our camera. It is the project's own report.
 

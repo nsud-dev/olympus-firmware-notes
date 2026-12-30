@@ -3,13 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III's own 2D drawing calls can fill boxes, plot dots, copy areas, draw pictures and write text in the camera
-font, and a mod can use them to draw its own shapes on the screen. Every recipe here was drawn and checked in om-emu on
-the E-M5 III 1.7 image, unless a note says otherwise. There the firmware's own code ran natively, and om-emu's display
-model composed the picture.[^emu1] Nothing on this page has run on a camera yet. The emulator driver that ran every
-recipe is in this repo's `tools/osdlab/`, with a README there.
+font, and a mod can use them to draw its own shapes on the screen. We checked the drawing recipes in om-emu
+with the E-M5 III 1.7 firmware, except where noted. The firmware's own code ran natively and the emulator's display
+model composed the picture.[^emu1] The driver for these tests is in `tools/osdlab/`, with a README there.
 
 Related pages:
 
@@ -17,19 +16,19 @@ Related pages:
 - [Graphics pipeline](graphics-pipeline.md), the overview of the display path.
 - [Display and OSD](display.md), the register detail.
 - [c3d GPU](c3d-gpu.md), the vector layer.
-- UI drawing lessons (looks), what the profile editors taught us about
-  screens, pictures, timers and keys.
 
 ## Summary
 
-- The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 is empty on the shooting screen, so
-  it is the safe layer for our own overlays.[^fw1][^emu1]
+- The GUI draws into three 8-bit layers, each with four 896 × 600 buffers. Layer 2 was empty on
+  the shooting screen in om-emu, so we tried our own overlays there. On the picture-mode editor it holds the
+  histogram.[^fw1][^emu1][^emu7]
 - There is no call for diagonal lines, curves or circles. A mod plots them with dots or short bars.[^fw1][^emu1]
 - A pixel is an index into 128 palette entries, with an opacity of 0 to 31 per entry. Entry 127 is transparent, and
   `GPISetPalette` sets own colours in free entries.[^emu2][^emu1]
 - Drawing is double-buffered. Draw into the hidden buffer, then `gpiUpdateDisplay` switches all three layers at once. A
   12-frame moving box ran this way.[^fw1][^emu1]
-- Every recipe was drawn in om-emu on the E-M5 III 1.7 image. Nothing on this page has run on a camera yet.[^emu1]
+- We tested the direct drawing calls in om-emu.[^emu1] On our E-M5 III the profile editors displayed pictures through
+  widgets and text as pre-rendered pictures.[^cam2]
 - The drawing calls for boxes, lines, dots, copies, pictures and layer order have byte-identical code in every camera
   checked, and om-emu drew a filled box with them on the OM-5, OM-5 II and OM-1.[^fw1][^emu1]
 
@@ -79,7 +78,8 @@ The palette of plane q sits at VSC `+0x800` + `0x800` × q. Pointer tables, reco
 - The default order (VSC OSD1 = 3) puts layer 2 on top, then layer 1, then layer 0. Three overlapping boxes, one per
   layer, confirm it.[^fw1][^emu1]
 - On the shooting screen the icons, the AF frame and the grid lines are on layers 0 and 1. The AF frame and the two grid
-  lines use layer 1 colours 120-122. Layer 2 is empty there, so it is the safe layer for our own overlays.[^fw1][^emu1]
+  lines use layer 1 colours 120-122. Layer 2 was empty there in om-emu. Check what uses it on the screen you're drawing
+  on.[^fw1][^emu1]
 - `GPISetOsdOrder(d0, d1)` writes order codes 0 to 5 into OSD1. All six were drawn.[^fw1][^emu1]
 
 | order code | (d0, d1) | stacking, top to bottom |
@@ -95,8 +95,8 @@ The palette of plane q sits at VSC `+0x800` + `0x800` × q. Pointer tables, reco
 
 - All three GUI layers draw over the 32-bit c3d layer (IMG2) under every code.[^emu3]
 - How om-emu maps a code to a stacking order is its own reading, marked "I" there.[^emu2] So the picture of each order
-  wants a camera check. Only code 3 and "GUI over the c3d layer" are camera-backed, by the profile editor labels over
-  the wheel.[^cam1] The rest is om-emu's model.
+  wants a camera check. Only "GUI over the c3d layer" is camera-backed, by the profile editor labels over the
+  wheel.[^cam1] The order among the three GUI layers is om-emu's model, code 3 included.
 - The OM-1 uses another VSC kind (kind 1) with its own compositor in om-emu. So its missing layer-1 box is more
   likely an emulator gap than the calls.[^emu2]
 
@@ -254,14 +254,15 @@ The size comes from it, which is why the GUI passes w = h = 0.[^fw2][^emu4]
 3. Put it anywhere in memory and pass header + 24 to `gpiDrawBitmap`.
 4. Pick colours through the table, or choose indices that match the screen's palette entries 0 to 15.
 
-The stream format is the same as the GUI's (`0x0a` 4-bit runs, `0x0b` 12-bit tokens, see
-UI drawing lessons), at any address. Our own 4-bit pictures are not yet
-drawn in om-emu or on the camera.[^inf2]
+The stream format is the same as the GUI's (`0x0a` 4-bit runs, `0x0b` 12-bit tokens), at any address. Pictures of our own
+have shown on the camera through [picture widgets](../guides/drawing-to-the-screen.md#7-methods-tried).[^cam2] We have no
+recorded test of one passed straight to `gpiDrawBitmap`.[^inf2]
 
-**om-emu.** Stock om-emu refuses a run-length bitmap sent without a table (error BMP_LUT in `emu/src/dev/engine.mjs`
-cmdBitmap). So 4-bit pictures such as the grid were missing from its shots before our patch 0004. The patch draws them,
-with the index straight into the plane when there is no table, and the loaded table with bit 11. With it, the grid
-draws in om-emu.[^emu4]
+**om-emu.** At `ccfe2e0`, from November 2026, stock om-emu refused a run-length bitmap sent without a table (error
+BMP_LUT in `emu/src/dev/engine.mjs` cmdBitmap). So 4-bit pictures such as the grid were missing from its shots before our
+patch 0004. The patch draws them, with the index straight into the plane when there is no table, and the loaded table
+with bit 11. With it, the grid drew.[^emu4] om-emu has drawn pictures without a table itself since pull request #10, and
+it infers that the index goes straight into the plane.[^up1]
 
 ### Text
 
@@ -330,7 +331,7 @@ om-emu.
 
 **What drives the frames.** A one-shot GUI timer `(d0 event, d1 ms)` is re-armed on every tick. The stock curve screen
 uses event 532 every 100 ms, and our live histogram does the same. Each tick then sends a child redraw request
-`(a0 child, d0 1, a1 0)`.[^cam2] See also: UI drawing lessons.
+`(a0 child, d0 1, a1 0)`.[^cam2]
 
 **Mixing with the c3d layer.** The OSD commit (display command 17) and the c3d layer flip (command 18) are handled one
 after another by the display task. c3d sends 17, then 18. Both write latched VSC registers that apply at the next frame
@@ -349,7 +350,7 @@ OSD side also waits for the live-view sync.
 ## Input
 
 **Keys and dials** reach a screen as control events: UP `0x9004`, DOWN `0x9006`, rear dial `0x9031`, front dial
-`0x9032` and OK-hold `0x903e`.[^cam2] See also: UI drawing lessons, input.
+`0x9032` and OK-hold `0x903e`.[^cam2]
 
 ### Touch
 
@@ -414,18 +415,18 @@ order. Start, end and update differ only in addresses. Each was drawn in om-emu 
 | E-M5 III 1.7 | yes, 3 layers |
 | OM-5 1.2 | yes, 3 layers (order code 2) |
 | OM-5 II 1.1 | yes, 3 layers |
-| E-M1 III 1.6 | not run (no om-emu firmware set-up) |
+| E-M1 III 1.6 | not run |
 | OM-1 1.9 | layer 0 yes. Layer 1 box not seen |
 | OM-1 II 1.3 | nothing seen yet |
 | E-M5 II 4.1 | yes, 3 layers. No update call found |
-| PEN-F 4.1 | yes, 3 layers. No update call found |
+| PEN-F 3.1 | yes, 3 layers. No update call found |
 | E-M5 (Mark I) 2.3 | can't run, not in om-emu. No `gpiDraw*` names |
 
 *The gpi calls across bodies. Each body's addresses are in the [address reference](#other-bodies-addresses).*
 
 - The OM-1 family keeps 4 buffers for layer 0, 2 for layer 1 and 1 for layer 2, seen as holes in the pointer table.
   So their buffer indices differ from the E-M5 III's.[^emu1]
-- **E-M5 II and PEN-F** have the same chip. The rectangle call has the same arguments as on the E-M5 III, inside the
+- **E-M5 II and PEN-F.** On both cameras the rectangle call has the same arguments as on the E-M5 III, inside the
   same start and end bracket.[^fw1][^emu1]
     - They keep 3 layers × 2 buffers as 16-byte VRAM records `{addr, plane, 896, 600}`, in plane order
       OSD1/OSD1/OSD2/OSD2/OSD3/OSD3.
@@ -546,14 +547,14 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | OM-1 1.9 | `0x610ddeda` | `0x610de50e` | `0x60b0a7a7` / `0x60b0a81c` | `0x62b3dfdc` |
 | OM-1 II 1.3 | `0x610eaf3f` | `0x610eb573` | `0x60b1559d` / `0x60b15612` | `0x62b96214` |
 | E-M5 II 4.1 | `0x60baf748` | none found | `0x606f0a01` / `0x606f0a57` | records `0x618c56a4` |
-| PEN-F 4.1 | `0x60bccf1b` | none found | `0x606e25f4` / `0x606e264a` | records `0x618eb390` |
+| PEN-F 3.1 | `0x60bccf1b` | none found | `0x606e25f4` / `0x606e264a` | records `0x618eb390` |
 
 *gpi addresses by body.*
 
 | body | OSD1 record | OSD2 record | OSD3 record |
 |---|---|---|---|
 | E-M5 II 4.1 | `0x618c56b4` | `0x618c56d4` | `0x618c56f4` |
-| PEN-F 4.1 | `0x618eb3a0` | `0x618eb3c0` | `0x618eb3e0` |
+| PEN-F 3.1 | `0x618eb3a0` | `0x618eb3c0` | `0x618eb3e0` |
 
 *On-screen VRAM records (buffer 1 of each plane) on the E-M5 II and PEN-F.*
 
@@ -577,6 +578,16 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III: the profile editor labels draw over the colour wheel.
 [^cam2]: Seen on our E-M5 III in the profile editors.
 [^cam3]: Seen on our E-M5 III: the tone-curve grid draws, 2026-11-22.
+[^up1]: From the om-emu project's documentation, change notes and test list at [`9aa22f3d`](https://github.com/flatpanda/om-emu/commit/9aa22f3d), read 2026-12-29. We haven't repeated its tests.
 [^inf1]: Inferred, 2026-11-21.
-[^inf2]: Inferred, not yet drawn in om-emu or on the camera.
+[^inf2]: Inferred from the stock pictures. We have no recorded test of a picture of our own passed straight to the call.
+
+## History
+
+- 2026-12-29: we called the E-M5 II and PEN-F chips identical. The drawing calls and buffer layouts agree, which is all we checked here.
+
+- 2026-12-29: Corrected the claim that nothing here had run on a camera. The profile editor results came from our E-M5 III.[^cam2]
+- 2026-12-29: corrected. The labels over the wheel don't confirm the order of the three GUI layers. Pictures of our own
+  have shown on the camera, through picture widgets. Layer 2 was only checked as empty on one screen. The PEN-F firmware
+  checked was 3.1, not 4.1.
 

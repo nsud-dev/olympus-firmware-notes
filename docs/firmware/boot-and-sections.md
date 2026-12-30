@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Block0 is the main program. At power-on only a small part of it is copied into RAM straight away, and the rest arrives
 in ten "sections" that load in the background while the camera is already starting up. That is the main reason a patch
@@ -80,10 +80,10 @@ See also: [OS and framework](os-and-framework.md#debug-serial-port).
 ### Fast memory
 
 After `F0E` the stub copies the 6 KB block once more, word by word, with a `setlb`/`lcs` loop of 1536 words. The copy
-goes to the start of a small memory.[^fw2]
+starts at `0x47000800`, 2 KB above the start of this memory.[^fw2]
 
-- The stack starts there and grows down.[^fw2]
-- memcpy, memset and the watchdog kick run there.[^fw2]
+- The stack starts just below the copy and grows down.[^fw2]
+- memcpy, memset and the watchdog kick run from the copy.[^fw2]
 - So that 8 KB memory holds the boot stack and hot helper routines.[^fw2]
 - What kind of memory it is, perhaps on-chip SRAM, is inferred.[^inf1]
 
@@ -129,7 +129,7 @@ sections become usable is what decides where a hook may jump.
 
 ### The always-ready part
 
-The boot stub copies only the range from block0's start code up to the end immediate `0x600d0800`, so that range is
+The boot stub copies only the range from `0x60030000` up to the end immediate `0x600d0800`, so that range is
 ready before anything else runs.[^fw5] The copy goes from flash through the copy routine, and its length comes from
 that one end immediate.
 
@@ -148,12 +148,12 @@ table and ends in an end-address switch.[^fw1]
 | section | stock range | end in our test builds |
 |---:|---|---|
 | 1 | `0x600de000`–`0x6022d800` | |
-| 2 | `0x60298000`–`0x6056c000` | `0x60582000` since a looks test build[^cam1] |
+| 2 | `0x60298000`–`0x6056c000` | `0x60582000`[^cam1] |
 | 3 | `0x60582000`–`0x605d4000` | |
-| 4 | `0x605da800`–`0x6079d800` | `0x607b6800` since cave test 2 |
+| 4 | `0x605da800`–`0x6079d800` | `0x607b6800` |
 | 5 | to `0x60bef800` | |
 | 6 | `0x60c17000`–`0x61124000` | |
-| 9 | `0x61209800`–`0x613bb000` | `0x613d4000` since webcam test 1 |
+| 9 | `0x61209800`–`0x613bb000` | `0x613d4000` |
 
 *Section ranges in block0. The last column is the raised end some of our test builds use.[^fw1]*
 
@@ -361,6 +361,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: the text put the fast-memory copy at the start of the small memory and the always-ready copy at block0's
+  start. The copies go to `0x47000800` and `0x60030000`, as the address tables already said.
 - 2026-12-13: the page still said recovery needs block0 to boot and that there is no proven independent loader.
   Corrected: the boot-area loader at the start of flash has its own card updater, read on 2026-11-23.
 - 2026-11-04: an earlier note said card updates ran from a separate loader. Corrected: the SD updater lives in block0.

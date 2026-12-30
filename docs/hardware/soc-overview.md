@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III is built around a system on a chip (SoC) that Olympus calls TruePic VIII. In the firmware’s
 device tree it appears as `panasonic,dc13`.[^inf1][^fw2]
@@ -23,7 +23,7 @@ firmware points to two dc13 chips. The second handles subject detection and Hand
 | [ARM Cortex-A9](arm-coprocessor.md) | Runs Linux and handles Wi-Fi and Bluetooth.[^fw1] |
 | [Fixed image pipe](../firmware/still-develop.md#two-engines) | Develops a normal still photograph.[^fw-pipe] |
 | [Image engine](image-engine.md) | Runs short programs called jobs, for example to align and merge pictures for focus stacking.[^fw1] |
-| [Vector graphics processor](c3d-gpu.md) | Draws the Color Creator wheel.[^fw-gpu] |
+| [Vector graphics processor](c3d-gpu.md) | Draws Color Creator, Art Filter selection, Part Color and the scene screens, from paths, colours and stored pictures.[^fw-gpu2] |
 | [On-screen display (OSD) engine](graphics-pipeline.md#osd-drawing-engine) | Draws the menus, text and icons.[^fw-gpu] |
 | [Display controller](display.md) | Combines the picture and the graphics for the rear screen, viewfinder or HDMI output.[^fw-gpu] |
 | [Memory controller](#memory) | Gives the processors access to about 1 GB of working memory.[^fw-ram][^inf5] |
@@ -47,7 +47,7 @@ the camera develops each frame first. The control cores then give the image engi
 align the frames and combine the sharp parts into one picture.[^fw-pipe][^fw-stack]
 
 For the Color Creator wheel, the `c3d` tasks use OpenVG to send drawing commands to the vector GPU,
-a SMAPH-F designed by Digital Media Professionals (DMP). The GPU draws the wheel into one of two buffers.
+a SMAPH-F designed by Digital Media Professionals (DMP). The finished wheel goes into one of two buffers.
 The display controller puts it on the second image plane, above live view on the first. The OSD engine
 draws the labels on separate layers above both.[^fw-gpu][^emu-gpu] See
 [Using the vector GPU](../guides/vector-gpu.md) for the exchange of messages.
@@ -422,6 +422,7 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware of each body, 2026-11-05.
 [^cam1]: Seen on our E-M5 III using test firmware based on the stock 1.7 software, 2026-10-25 to 2026-11-12. See [Live ND](../features/live-nd.md).
 [^fw-gpu]: Read in the firmware, 2026-11-21. See [Vector GPU by camera](c3d-gpu.md#other-cameras) and [graphics pipeline](graphics-pipeline.md).
+[^fw-gpu2]: Read in the firmware of the E-M5 III, OM-5 and OM-5 II, 2026-12-25. See [Vector GPU](c3d-gpu.md).
 [^emu-gpu]: Seen in om-emu, 2026-11-21. See [Color Creator](c3d-gpu.md#running-it-in-om-emu).
 
 [^fw-arm]: Read in the [ARM device trees and kernels](arm-coprocessor.md#om-1-and-om-1-ii-two-cortex-a53-cores), 2026-11-19 and 2026-11-24.

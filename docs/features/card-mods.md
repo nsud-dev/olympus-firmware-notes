@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 A card mod is a small piece of our own code that lives as a file on the SD card. The camera loads it at start-up, and
 a row in the camera's own menu turns it on or off. It changed how we test features on our own camera. Every change used
@@ -30,20 +30,24 @@ as part of a test firmware, and later test loaders differ in places. Addresses a
 - In this loader, each mod is linked at its own fixed address, its slot, inside a RAM window the camera never uses, so
   nothing needs moving at load time. The loader refuses overlaps and anything outside the window.[^fw1]
 - A mod is known by a 4-letter tag in its header, not by its file name. Its on/off choice is kept in the unused tail of
-  the camera's saved settings, so it survives power-off.[^fw1][^cam1]
+  the camera's saved settings, so it survives a normal power-off.[^fw1][^cam1] An Off choice can still
+  [be lost](#onoff-table).
 - Mods change firmware code only through the loader's patch helper. It checks the stock bytes, writes through the
   uncached view of memory (an address range that bypasses the processor's cache, since writing code through the cache
   resets the camera), writes the first byte last and reads back.[^fw1]
-- With no update file on the card, holding OK at power-on makes the loader skip the card, so no card mod loads. Starting
-  without the mod card also leaves them unloaded.[^cam1][^fw1]
+- In this L5 loader, holding OK at power-on with no update file on the card makes the loader skip the card, so no card
+  mod loads.[^fw1] We saw this work on an earlier version of the loader. Starting without the mod card also leaves them
+  unloaded.[^cam1] Read
+  [what a safe start leaves out](#safe-start) first, because OK is also the camera's update key.
 
 ## Overview
 
 The flashed firmware carries only the loader, and everything else comes from the card. The loader was installed as part
 of a firmware update on our test camera. After that, we could change individual mods on the card without rewriting the
-firmware. A mod can still disrupt camera operation. A broken mod file is caught by the checks and ignored. A mod that
-behaves badly is switched off from the menu, or by deleting the file. The loader itself is still flashed, so it goes
-through the same pre-flash checks as any other build.
+firmware. A mod can still disrupt camera operation. The checks catch a damaged file or one built for other firmware, but
+they can't tell whether a valid mod's code is sound. A mod that behaves badly can be switched off from the menu if the
+camera still runs, or removed by deleting its file on a computer. The loader itself is still flashed, so it goes through
+the same pre-flash checks as any other build.
 
 ```mermaid
 flowchart TD
@@ -77,16 +81,36 @@ truncated or wrong-version file is ignored.
 
 1. The flashed hook sits on a late start-up callback. It only creates the MODLOAD task, once per power-on.[^fw1]
 2. The task waits until all 10 firmware sections report ready, then waits 1 s more.[^fw1]
-3. If OK is held and there is no update file on the card, it stops. Nothing touches the card.[^fw1][^cam1]
-4. It opens `C:\MODS\MODS.LOG`, retrying 10 times a second apart for a card that mounts late. No `MODS` folder means a
-   stock camera.[^fw1]
+3. With no update file on the card and OK held, the loader stops before it opens any files. See [Safe start](#safe-start).[^fw1]
+4. It opens `C:\MODS\MODS.LOG`, retrying 10 times a second apart for a card that mounts late. Without a `MODS` folder it loads no card mods.[^fw1]
 5. It probes `MOD00.BIN` to `MOD15.BIN`, checks each header and updates the on/off table.[^fw1]
-6. It reads each mod that is on, valid and fits into its slot through the uncached view, checks the sum and calls the
-   entry.[^fw1]
+6. The [K2 menu page](#menu-page) decides which mods may load. K1 switches them on or off. A mod that needs a
+   restart must also be On in K1. A mod you can switch while the camera runs loads even with K1 Off, provided K2
+   allows it. The loader reads each valid mod that fits its slot through the uncached view, checks the sum and calls the entry.[^fw4]
 7. It writes the log and sleeps, serving menu rescans.[^fw1]
 
 The loader's own flag word lives in program memory and is reloaded from flash at every boot. A short sleep keeps memory
 and so keeps the mods. A real power-off reloads them.[^fw1][^inf1]
+
+### Safe start
+
+A safe start leaves the card mods out for one power-on. It does no more than that, and the key depends on the loader.
+
+- **OK is the updater's key first.** On the E-M5 III, holding OK can start the camera's own
+  [card updater](../firmware/recovery.md#stage-2) before the main program runs, and with an update file in `DCOLYMP` it
+  can write to flash. The updater knows [eleven kinds of file](../firmware/update-files.md#card-file-kinds), not only the
+  usual one. The L5 skip comes much later, once the main program is up. L5 checks only the key and doesn't look for
+  update files itself.[^fw1][^fw3]
+- **The keys aren't the same in every loader.** L5 on the E-M5 III 1.7 uses OK. A later loader, for our XF2 test
+  firmware on the E-M5 III, also has a safe start with INFO held. The evidence on this page for INFO is emulator screens
+  ([Menu page](#menu-page)).[^emu3] Don't assume that either key works on another loader, body or project.
+- **L5 can also skip the mods by itself.** As read in its source, it does so on the next start after two recorded
+  unfinished starts in a row.[^fw1] That only helps if the camera gets far enough to run the loader's task and read the
+  card.
+- **It needs a real power-on.** By the code, switching off and on again quickly can keep the loaded mods running ([Limits](#limits)).
+- **Only card mods are skipped.** The loader and any other change flashed into the firmware are still there. A camera
+  that fails before the loader's task runs needs [Recovery](../firmware/recovery.md), not a safe start. We have no
+  record of a safe start bringing back a camera that wouldn't start.
 
 ## Card layout
 
@@ -113,7 +137,7 @@ A module is a 64-byte header and the image, little-endian.[^fw1]
 | 6 | 2 | header size, 64 |
 | 8 | 4 | tag, 4 ASCII bytes, not 0 |
 | 12 | 2 | mod version |
-| 14 | 1 | flags. Bit 0 `F_ON` is On when first seen, bit 1 `F_LIVE` is always loaded and follows its row, bit 2 `F_LOW` patches below `0x60298000` |
+| 14 | 1 | flags. Bit 0 `F_ON` is On when first seen, bit 1 `F_LIVE` is loaded even if its K1 row is Off, and follows that row, bit 2 `F_LOW` patches below `0x60298000` |
 | 15 | 1 | 0 |
 | 16 | 4 | firmware id `0x13701700` (E-M5 III 1.7). Anything else is refused. |
 | 20 | 4 | load address, 4-aligned, inside `0x61500000` to `0x61a00000` |
@@ -128,7 +152,7 @@ A module is a 64-byte header and the image, little-endian.[^fw1]
 - Mods are linked at a fixed address. Each has its own slot in the window, and the loader refuses an overlap.[^fw1]
 - A mod without `F_LIVE` is a restart mod. Turning it Off means it is not loaded at the next power-on, and its row
   shows a restart mark.[^fw1]
-- `F_LOW` mods are listed last with a "!" mark, because they reach into code below the usual safe range.[^fw1]
+- `F_LOW` mods are listed last with a "!" mark, because they reach into code below the usual address range.[^fw1]
 
 ## Entry contract
 
@@ -204,17 +228,22 @@ at power-off.[^fw1][^cam1]
 
 - `+0` holds the marker `MDS\x01`. Without the marker the 136 bytes are cleared and the marker written.
 - `+8` holds 16 entries of 8 bytes, `{u32 tag, u8 on, u8 flags, u16 version}`. Flag bit 0 means missing at the last
-  scan. Tag 0 is a free entry.
+  scan. Flag bit 1 means its K2 row is Off, so it isn't loaded.[^fw4] Tag 0 is a free entry.
 - At each scan a known tag keeps its choice and updates its version. A new tag takes a free entry, or the first missing
   one, with its header default. A tag with no file on the card is marked missing and keeps its choice.
 - A live mod finds its own entry by tag and reads bit 0 of `on`.
 
 *Layout and rules of the on/off table.[^fw1]*
 
+An Off choice lasts only as long as this table. If the camera's saved settings are lost, the marker can go with them. The
+loader then starts an empty table, and each mod gets the default in its header, which may be On. This follows from the
+rules above, not from a camera test.[^fw1] Our camera has come back from one rescue with
+[its settings reset](../firmware/recovery.md).
+
 ## Menu page
 
-The menu page is how an owner sees and switches the mods. The loader adds a letter "K. Mods" to the Custom Menu. It has one Off and On row per mod it found, plus a row for the
-camera's own Wi-Fi debug shell.
+The menu page is how an owner sees and switches the mods. The loader adds a letter "K. Mods" to the Custom Menu, with two pages. K1 (Mods) has one Off and On row per mod it found, plus a row for the
+camera's own Wi-Fi debug shell. K2 (Load mods) decides which mods the loader may load at the next power-on.[^fw4]
 
 <p class="shots">
 <a href="../images/mods-page-switches.webp"><img src="../images/mods-page-switches.webp" alt="The K1 Mods menu page" width="360"></a>
@@ -226,10 +255,9 @@ camera's own Wi-Fi debug shell.
 Some mods switch on and off live from their row. Others patch something the camera reads once at start-up, so their
 row is marked as needing a restart.
 
-On our test firmware the same loader puts its page in the setup menu, as "6. Mods". The first row shows how many mods
+On our XF2 test firmware a later loader puts its page in the setup menu, as "6. Mods". The first row shows how many mods
 loaded, and opens a list of which mods load at power-on. A mod can also bring its own setting rows, which sit under the
-mod rows and work like any camera setting. A "!" after a name marks a mod that changes code the camera reads early,
-so it needs a restart to take effect.[^cam2]
+mod rows and work like any camera setting.[^cam2]
 
 <p class="shots">
 <a href="../images/mods-gear-page.webp"><img src="../images/mods-gear-page.webp" alt="The Mods page in the setup menu, with one On/Off row per mod" width="360"></a>
@@ -241,8 +269,8 @@ so it needs a restart to take effect.[^cam2]
 screenshots of our test firmware.[^emu3]*
 
 While the mods load, a small badge at the top left counts them and then disappears. A box in the middle of the screen
-appears only when something needs attention: a safe start with INFO held, or a mod that failed to load. This start-up
-display has run in the emulator. Its newest version has not yet run on the camera.[^emu3]
+appears only when something needs attention: a safe start with INFO held, which this later loader also has, or a mod that
+failed to load. The pictures below show the start-up display in the emulator.[^emu3]
 
 <p class="shots">
 <a href="../images/mods-loading-badge.webp"><img src="../images/mods-loading-badge.webp" alt="The Mods 8/8 loading badge at the top left" width="360"></a>
@@ -282,7 +310,7 @@ in the record.[^fw1][^emu1]
 Mods can also be written in C with our C kit. The output has the same header, fixed slot and entry contract as an
 assembly mod. A C hook goes through the patch helper. A generated trampoline saves every register, calls the C function
 with a pointer to the saved registers, and returns through the displaced instructions. C mods have run on our E-M5 III
-with the stock 1.7 firmware plus the mod loader, including a file counter with two hooks. Doom ran on test firmware. See
+with the stock 1.7 firmware plus a later version of the mod loader, including a file counter with two hooks. Doom ran on test firmware. See
 [C mod kit](c-kit.md).[^fw2][^cam3]
 
 ## Examples
@@ -311,12 +339,12 @@ reload.
   stays in the flashed firmware. That includes boot guards and changes to what the boot copies.
 - **Memory must be written through the right address.** The processor sees the same memory twice, once cached and once
   not. Writing code through the cached view resets the camera, so mods write through the uncached one.
-- **Quick power off and on keeps mods loaded,** because that is not a real boot. If the switch is back on before the
-  power-off finishes, the camera cancels it. A full power-off reloads them.
+- **By the code, a quick power off and on keeps mods loaded,** because that is not a real boot. If the switch is back on
+  before the power-off finishes, the camera cancels it. We haven't tried this. A full power-off reloads them.
 - **A short sleep keeps mods, a long one reloads them.** Sleep keeps memory for 5 minutes and then becomes a real
   power-off. On our camera the heat log mod kept its log through a 1-minute sleep and started a new one after a 6-minute
   sleep ([sleep and power-off](../firmware/sleep-and-power-off.md#camera-checks)).[^cam4]
-- **A mod that patches below a safe range is marked.** Those rows are listed last with a "!" so it is clear they reach
+- **L5 marks mods that patch below `0x60298000`.** Those rows are listed last with a "!" so it is clear they reach
   deeper into the firmware than the rest.
 
 ## Credits
@@ -358,16 +386,24 @@ work, and amber for a correction.
 
 [^fw1]: Read in our loader's source and checked against the E-M5 III 1.7 firmware, 2026-11-21 to 2026-11-22.
 [^fw2]: Read in our C kit's source, 2026-12-05.
+[^fw3]: Read from a flash backup of one E-M5 III, 2026-11-23 and 2026-11-30.
+[^fw4]: Read in the L5 loader's source, 2026-12-29.
 [^cam1]: Verified on E-M5 III, loader running on our camera since 2026-11-22.
 [^emu1]: Seen in om-emu, 2026-11-22, with a tick test module.
 [^ext1]: OMKit by necrostaz, the card-loader pattern on the OM-5 II. Credited on [Card mods](#credits).
 [^inf1]: Inferred, 2026-11-22.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-24 to 2026-12-06.
 [^emu3]: Screens from om-emu, 2026-12-06, with the loader on our test firmware.
-[^cam3]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06 ([C mod kit](c-kit.md)).
-[^cam4]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06, from the heat log files.
+[^cam3]: Seen on our E-M5 III with the stock 1.7 firmware and a later version of the card mod loader, 2026-12-06 ([C mod kit](c-kit.md)).
+[^cam4]: Seen on our E-M5 III with the stock 1.7 firmware and a later version of the card mod loader, 2026-12-06, from the heat log files.
 
 ## History
 
+- 2026-12-29: the page gave OK as the safe-start key in one place and INFO in another without saying that INFO belongs
+  to a later loader. It also said a broken mod file is caught by the checks, which only holds for damaged or mismatched
+  files, and it said a saved on or off choice survives power-off without saying that lost settings can clear it.
+- 2026-12-29: we said a "!" means that a mod needs a restart. It marks a mod that changes code below the usual address
+  range. We also left out the second menu choice, which decides whether a mod is loaded, and gave the safe start as seen
+  on L5. The camera check was on an earlier loader.
 - The first loader (L0) had no patch helper. Mods wrote code themselves. The helper came with API 2.
 

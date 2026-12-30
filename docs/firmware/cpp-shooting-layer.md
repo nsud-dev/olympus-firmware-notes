@@ -72,9 +72,9 @@ right in front of each file's tables.
 
 ## The class tree
 
-All the classes descend from one framework class. The switchers of every layer inherit from one transition base class,
-which in turn inherits from the framework's reactive object. So every one of them is a small state machine that reacts
-to events.
+The 225 reactive classes descend from one framework class. The small observer classes are separate. The switchers of
+every layer inherit from one transition base class, which in turn inherits from the framework's reactive object. So
+every one of them is a small state machine that reacts to events.
 
 The tree below shows the main classes with their slot counts in brackets (E-M5 III).[^fw1]
 
@@ -99,12 +99,13 @@ OMReactive (omreactive.cpp, 35 slots)                     Rhapsody OXF
    │  ├─ CmpShc_ZoomRequest, CmpCtr_LiveViewZoomController, CmpCtr_RecViewController
    │  ├─ CmpSts_RecordController, CmpSts_AEAFLockController, CmpSts_CombineShootingController, CmpSts_MultiExposure...
    │  └─ Com_HlsMainEventDispatcher, Com_ActiveTransitionManagerBufferd, CmpCst_* (Bluetooth, GPS, media mount)
-   ├─ CmpSqp_SequencePartsBase (~2,440) ── 9 or 10 "sequence parts" subclasses (below)
+   ├─ CmpSqp_SequencePartsBase (2,481) ── 9 "sequence parts" subclasses (below)
    └─ CapAef_AEAFLock (44)
 ```
-*The C++ class tree on the E-M5 III, slot counts in brackets. Vtable addresses for both bodies are in our class list.*
+*The C++ class tree on the E-M5 III, slot counts in brackets.*
 
-- The `Lyb_*` chain is strictly linear: **camera → mode → category → component → capability**.[^fw1]
+- Four of the `Lyb_*` layer bases inherit in a line: **camera → mode → category → component**. The capability base is a
+    separate branch from `Lyb_TransitionBase`.[^fw1]
 - A mode (shoot, play, function) switches categories. A category (still shooting, display, function) switches
     components. Components use capabilities.[^inf1]
 - The naming (`Cab`, `Mod`, `Ctg`, `Cmp`, `Cap`, `Dev`) follows the same layers. The inheritance is read in the code.
@@ -115,7 +116,7 @@ OMReactive (omreactive.cpp, 35 slots)                     Rhapsody OXF
     are tiny 7 to 8 slot classes outside the `OMReactive` tree. They are embedded as members of the object they report
     for.[^fw1]
 - `CapThr_ThroughImage` (live view, [OS and framework](os-and-framework.md#source-file-and-module-names)) is a
-    singleton with its own state tables rather than a `Lyb` subclass.[^fw1]
+    singleton in the `Lyb` class tree. It also has its own state tables.[^fw1]
 
 ## Which task runs it
 
@@ -157,7 +158,7 @@ sequencer page). It also owns one **sequence parts** object at +0xb10, chosen by
 
 *Sequence parts by id on both bodies, read from each body's part table.[^fw1]*
 
-- Each part is a subclass of `CmpSqp_SequencePartsBase`, with about 2,440 slots (OM-5 II about 2,410).[^fw1]
+- Each part is a subclass of `CmpSqp_SequencePartsBase`, with about 2,480 slots (OM-5 II about 2,410).[^fw1]
 - Most slots are the event × state handler matrix (`errorHandler<Event>In_<STATE>`, `rcv<Event>In_<STATE>`). So a part
     overrides only the handlers its feature changes. The counts in the table are the slots that differ from the base
     vtable.[^fw1]
@@ -218,8 +219,8 @@ E-M5 III.[^fw1]
 4. The dispatcher takes a slot in the exec pool (255 × 48 bytes). It looks up the type's queue in one table
    (type 11 → queue **`0x60`**) and its handler in another. It writes the message with `OlyQeWrCpu`.
 5. Queue `0x60` is the **sequencer's input queue**. The sequencer task binds it to its event flag `0x49` at start. On
-   flag bit 1 it drains the queue, then runs the current state's event list (`{u32 event, u32 handler}` pairs in the
-   state table).
+   flag bit 1 it drains the queue, looking up each message's event in the current state's
+   [queue-event list](#the-request-inside-the-sequencer).[^fw3]
 6. Back in C++, the core allocates a 44-byte event with the OXF allocator (with file and line). The event carries a
    callback and is posted through slot 1 of the object at `CapTak_Take`+0xb2c.
 
@@ -231,7 +232,8 @@ are inferred.[^inf1]
 The sequencer loop reads 16-byte messages from queue `0x60`. **Word +8 is the event id.**[^fw1]
 
 - The event id is matched against the current state's **queue-event list** (state record +12, `{u16 event, u32 handler}`
-    pairs, ending at `0xffff`). Internal events (flag bit 0) use the other list at +16.[^fw1]
+    pairs, 8 bytes each, ending at `0xffff`). Internal events (flag bit 0) use the other list at +16, in the same
+    format.[^fw1][^fw3]
 - The API message is `{+0 reply queue, +4, +8 type, +12 request*}`. So **a take-picture request is queue event
     11**.[^fw1]
 
@@ -265,8 +267,9 @@ which sends message type 11 through the dispatcher.[^fw1]
 
 The OM-5 II takes the same route through the same interface. It differs in its feature list.
 
-- Same framework, same layer bases, and the same slot counts for every class in our class list except two. The
-    sequence parts base drops from 2,481 to 2,408 slots, and the shooting-sequence base changes too.[^fw1]
+- The framework and layer bases are the same. Of the 36 classes we found on both cameras, 27 have the same slot count.
+  The sequence parts base drops from 2,481 to 2,408 slots, and its seven shared subclasses shrink too. We couldn't
+  compare the shooting-sequence base because we don't know where its E-M5 III table ends.[^fw1][^fix1]
 - 225 reactive classes on the E-M5 III against 224.[^fw1]
 - Source files only on the E-M5 III are `CmpSqp_SequenceParts3D`, `CmpSqp_SequencePartsPhotoSession` and
     `CmpSts_ObserverNotifySavePhotoSession`.[^fw1]
@@ -330,6 +333,7 @@ E-M5 III 1.7 block0 addresses. OM-5 II 1.1 addresses are in their own column.
 | state table | `0x6044f9e4` | |
 | OXF event allocator, callback | `0x60a95b9b`, `0x60302f8e` | |
 | sequencer loop, message read | `0x602a10fc`, `0x60227dab` | |
+| list searches: queue events, internal events | `0x602a1172`, `0x602a1046` | |
 | RdyTrig2Wait event 11 handler, request kept at | `0x602c49ec`, `0x62111bac` | |
 | Standby event 11 handler, request pointer | `0x602b255f`, `0x6210fb6c` | |
 | message unpacker, take-parameter call | `0x602a14d5`, `0x602b205b` | |
@@ -337,6 +341,15 @@ E-M5 III 1.7 block0 addresses. OM-5 II 1.1 addresses are in their own column.
 | event 14 poster, `api_rec` caller (API `0x2006b`) | `0x602a1564`, `0x60306202` | |
 
 *The take-picture path.*
+
+## History
+
+- 2026-12-30: We gave the sequencer's event list as `{u32 event, u32 handler}` in one place. Both lists use a u16
+  event.[^fw3]
+- 2026-12-30: We put the capability layer at the end of one line of inheritance. Its base branches off beside the camera
+  layer.[^fw1]
+- 2026-12-30: We took the separate tables to mean that live view was outside the `Lyb` tree. The E-M5 III 1.7
+  class list gives its parent as `Lyb_CapabilityManagerLayerBase`.[^fw1]
 
 ## Sources and dates
 
@@ -346,5 +359,7 @@ work, and amber for a correction.
 
 [^fw1]: Read in the firmware of the E-M5 III 1.7 and the OM-5 II 1.1, 2026-11-25. Desk research, no camera runs.
 [^fw2]: Read in the firmware, 2026-11-30, from the OM-5 II key-name list and setting tables.
+[^fw3]: Read in the E-M5 III 1.7 firmware, 2026-12-30.
 [^inf1]: Inferred, 2026-11-25.
+[^fix1]: Corrected 2026-12-29. We counted two exceptions, overlooking the subclasses and treating a lower bound as an exact count.
 

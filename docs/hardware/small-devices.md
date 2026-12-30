@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Around the main processor sit a handful of small chips that make the camera feel responsive. They are the eye sensor
 that switches between monitor and EVF, the touch panel, the accelerometer behind the level gauge, the battery charger,
@@ -11,7 +11,8 @@ a power chip, the temperature readings, and the buttons, dials and lamps. None o
 touches the screen, the power or the level gauge sooner or later meets one of them.
 
 Most of them hang off a few shared serial ports. The findings come from desk research in the E-M5 III 1.7 firmware,
-compared with the OM-5 1.2 and OM-5 II 1.1, and nothing here was run on the camera.[^fw1]
+compared with the OM-5 1.2 and OM-5 II 1.1, not from camera tests.[^fw1] [E-M5 III and OM-5 II
+compared](../bodies/em5iii-and-om5ii.md) says which differences mattered on our camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Related pages cover the
 [serial ports](interrupts-timers-dma.md), the [buttons](../guides/button-press.md), the
@@ -32,8 +33,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
   converter and runs a USB charger chip over I2C.[^fw1][^inf1]
 - The OM-5 II expects a newer accelerometer. Its 1.1 firmware looks for a chip whose WHO_AM_I is `0x70`. The E-M5 III's
   chip answers `0x6a`, the same as the OM-5's. On a mismatch the driver stops and its task returns.[^fw1]
-- Everything else here is the same in the OM-5 II 1.1 firmware, with the same channel map and the same eye-sensor and
-  touch tables. The exceptions are the charger code, which the OM-5 II extends, and the dial table.[^fw1]
+- The OM-5 II 1.1 firmware has the same channel map and the same eye-sensor and touch tables. Its charger code, dial
+  table, lamp rows and [I/O expander driver](../bodies/expander-driver-swap.md) differ.[^fw1][^fw4]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P5, E-P7 and E-M10 IV. Mostly the same on the E-PL7. The E-PL7 uses 15 logical channels on 6 ports instead of 13 on 8, with no port 6 and 20-byte table entries instead of a 2-byte map. [All cameras](../bodies/cameras.md).*
 
@@ -171,8 +172,15 @@ The accelerometer is on logical channel 10. Its driver is `per_acc.c` plus a bus
   `0x27`) and the accelerometer (`0x28` to `0x2d`).[^fw1]
 - **Chip.** WHO_AM_I `0x6a` at `0x0f`, address `0x6b`, CTRL1_XL at `0x10`, INT1_CTRL at `0x0d` and outputs from `0x20`
   are the ST LSM6DSL (6-axis).[^inf1]
-- **Temperature correction.** Factory parameters `PRM_PER_ACC_X/Y/Z/TEMP` and `PRM_PER_ACC_TEMP_C_X/Y/Z` hold 30 values
-  each (see [maintenance](../firmware/maintenance.md)).[^fw1]
+- **Factory calibration.** `PRM_PER_ACC_X`, `_Y`, `_Z` and `_TEMP` hold 6 values each, one for each of six camera
+  positions. The temperature correction has four tables of its own, `PRM_PER_ACC_TEMP_C_X`, `_Y`, `_Z` and `_TEMP`,
+  with 30 values each.[^fw6] We haven't traced what each of the 30 stands for.
+- **Two copies of the level calibration.** The factory copy is in store 17 (ids 20090, 20106, 20122 and 20138). A
+  working copy (ids 20154, 20170, 20186 and 20202) is in store 63 on the E-M5 III, 72 on the OM-5 and 74 on the
+  OM-5 II. On the E-M5 III and OM-5 II, the accelerometer driver corrects its readings with the working copy if the
+  factory copy looks calibrated. The level gauge and `per rotate` both use the corrected readings.[^fw5]
+- **Level Adjust > Reset.** By our reading of the OM-5 II 1.1 code, this copies the factory values over the working
+  copy.[^fw5]
 - **Users.** The level gauge (`OlyHfwOpeLevel::getSlope`, see [display](display.md)) and `per rotate`.[^fw1]
 
 ### Other bodies
@@ -182,7 +190,7 @@ The accelerometer is on logical channel 10. Its driver is `per_acc.c` plus a bus
   LSM6DSV family, whose CTRL1 value `0x03` means 15 Hz.[^inf1] In an LSM6DSL, `0x03` in CTRL1_XL leaves the chip powered
   down.[^inf2]
 - The E-M5 III and OM-5 II firmware both read the same 14 bytes from register `0x20` and write only `0x10` and `0x0d` = 1 on the open path. So
-  the expected ID and the CTRL1 value are the whole chip difference.[^fw2][^inf2]
+  the expected ID and the CTRL1 value are the only chip differences we found on this path.[^fw2][^inf2]
 - The OM-5 II adds an accelerometer log command (`per acc ictlog`, at start-up and every 60 s).[^fw1]
 - om-emu models the accelerometer for the E-M5 III and OM-5 firmware only, with id `0x6a` and writes `0x10` = `0x10`
   and `0x0d` = 1. That matches our reading. It does not model the OM-5 II firmware's chip.[^emu1]
@@ -280,7 +288,7 @@ BAT and ALEX are switched on. `thermal temp` is the value of whichever enabled a
 body thermistor. It has attention, warning and lock thresholds per area and a `Thermal Shutdown` path. It has its own
 shell. Details on [heat and battery limits](thermal.md).[^fw1]
 
-The imager temperature (ALEX) is read from the IS sub-CPU with bc command 51, not from the sensor chip itself.[^fw1] The gyro temperatures come from the IS
+The imager temperature (ALEX) is read from the IS sub-CPU through the main program's internal request 51 to the Blurring Correction (bc) module, not from the sensor chip itself.[^fw1] The gyro temperatures come from the IS
 sub-CPU.[^fw1]
 
 ## Buttons, dials and LEDs
@@ -371,7 +379,7 @@ CEC remote buttons reach the UI as key events. The key name table has `Hdmi` (th
 ## Open questions
 
 - Which rails each step of the power-sequence chip switches.
-- The LED pin numbers. The table is in initialised RAM data and needs the expanded stock image.
+- Which lamp each of the two outputs drives.
 - The meanings of the CEC registers.
 
 ## Further reading
@@ -481,6 +489,9 @@ work, and amber for a correction.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-26.
 [^fw3]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-27.
 [^fw4]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-30, from the start-up code and its tables.
+[^fw5]: Read in the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-12-25, from the stores' default tables. The
+  correction code was read in the E-M5 III and OM-5 II only, and Reset in the OM-5 II only.
+[^fw6]: Read in the calibration name index of the E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 firmware, 2026-12-29.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred, 2026-11-26.
 [^emu1]: From om-emu's model, facts only.
@@ -491,6 +502,11 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: clarified. The number 51 for imager temperature is an internal request number, not a stabiliser command id.
+
+- 2026-12-29 · The accelerometer section left out the fourth temperature table, `PRM_PER_ACC_TEMP_C_TEMP`.
+- 2026-12-29 · The Summary said only the charger code and dial table differ in the OM-5 II. The lamp rows and the I/O
+  expander driver differ too.
 - 2026-11-30 · The grip key line's debug name was corrected from `EvIC` to `P1Dt`.
 - 2026-11-30 · The lamp section counted 8 slots. There are 2 outputs and 4 lamp kinds.
 - 2026-11-25 · The power-sequence chip's driver range was narrowed. The earlier range also covered two other drivers.

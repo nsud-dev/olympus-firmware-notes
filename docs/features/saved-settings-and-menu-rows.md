@@ -3,12 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 A feature added to the camera's firmware needs somewhere to keep its settings, and a menu entry to change them. On the
 E-M5 III (firmware 1.7), new rows and a new menu page look and behave like the camera's own, and the values sit in an
-unused part of its saved settings, so the camera saves and reloads them itself. The method works on the camera.[^cam1] The rows appear in the right place, the page opens, and values set
-on the page are still there after power-off and power-on. That is one camera and one owner so far.
+unused part of its saved settings, so the camera saves and reloads them itself. In test firmware
+based on 1.7, the rows appear in the right place, the page opens, and values set on the page are still there after
+power-off and power-on.[^cam1] That is one camera and one owner so far.
 
 Store 50 is the camera's store of user settings, a 256 KB image in RAM that is saved to flash as one piece. A setting
 id is the number the menu code uses to name one setting (Live ND on the OM-5 is 1681). A section is one of the ten
@@ -27,7 +28,8 @@ parts of the main program that load in the background after power-on (see
   section 7 boot-looped the camera, while code after section 3 works when a guard first checks that
   section 3 has loaded.[^cam1][^cam2]
 - Our mod loader adds a Custom Menu letter, K. Mods. It works in our emulator, om-emu. On the camera, pressing MENU
-  restarted the camera until we stopped extending the letter's picture lists.[^emu1][^cam3]
+  restarted the camera until we stopped extending the letter's picture lists.[^emu1][^cam3] That was a separate build,
+  and the fault was in the letter's pictures, not in the saved values.
 
 ## Where the values live
 
@@ -63,7 +65,8 @@ The unused tail needs none of that.
 These are the limits of the method.[^inf1]
 
 - A battery pull loses changes made since the last save. The camera saves at power-off.
-- A settings reset or the stock restore file does not clear the tail. The marker and range checks cover that.
+- We expect a settings reset or the stock restore file to leave the tail alone, but haven't tested either. Old values may
+  come back after a reset. The marker and range checks don't reject old values that are still valid.
 - Firmware without this code ignores the block.
 
 ## How the menu rows are added
@@ -181,9 +184,10 @@ without the letter-cell list edit, which reset MENU.[^emu2]
 
 ### A second letter
 
-A second letter (3295/3292) shows its rows, but RIGHT does not open it. Letter 3296 is not shown at all.[^emu2] A
-second new letter never reaches the page-open code on RIGHT. We tried ids 3295/3292, ctl 82/98/103/43, keys
-129/107/112 and group 10/11.[^emu2]
+At first a second letter (3295 or 3292) showed its rows, but RIGHT didn't open it. Two more tables needed an entry, and
+our mod loader now adds letter 3295 that way. See also:
+[a new Custom Menu letter](../firmware/settings-and-menus.md#a-new-custom-menu-letter). Letter 3296 wasn't shown at
+all.[^emu2]
 
 ## Older bodies
 
@@ -278,6 +282,7 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said a settings reset doesn't clear the tail. That was an inference, and it's untested.
 - 2026-11-25: an earlier note said sections were read in the order 1, 7, 2 and so on. The code reads them in number
   order.
 

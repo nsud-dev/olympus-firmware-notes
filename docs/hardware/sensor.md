@@ -3,27 +3,29 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III's sensor reads out 5240 × 3912 pixels and gives a 20 MP picture.[^fw1] The firmware stores each raw frame
 packed in memory, keeps the sensor's factory calibration, and switches the sensor between modes for live view,
-half-press and still capture. The E-M5 III and OM-5 use the same sensor, which is one reason OM-5 features port well.
+half-press and still capture. The OM-5's firmware uses the same sensor sizes and almost the same list of calibration
+entries. That is strong evidence that both cameras have the same sensor, and one reason OM-5 features port well.
 
 A raw frame is the unprocessed sensor data, one value per pixel in a Bayer colour pattern of red, green and blue,
 before the image engine turns it into a picture.
 
 ## Summary
 
-- The E-M5 III uses the same sensor as the OM-5. It reads out 5240 × 3912 pixels and outputs a 20 MP picture of 5184 ×
-  3888, with on-sensor phase-detect AF pixels. The OM-5 shares its geometry constants and its defect and PD-pixel
-  maps.[^fw1]
+- The E-M5 III's sensor reads out 5240 × 3912 pixels and outputs a 20 MP picture of 5184 × 3888, with on-sensor
+  phase-detect AF pixels. The OM-5 uses the same sizes, and its entries for the defect and PD-pixel maps have the same
+  ids and sizes.[^fw1]
 - Raw frames are stored packed, at 12 bits per pixel. Every 16 bytes hold 10 pixels plus one pad byte, so a full frame
   takes about 32 MB with 8,384 bytes per row. Black is about 256 and saturation is 4095, and the frame is stored upside
   down.[^cam1]
 - The factory calibration table closely matches the OM-5's. The E-M5 III has 173 calibration entries, and 172 of them
   have the same id and size in the OM-5.[^fw1]
-- The mode table has 15 entries. Some read every pixel and others bin pixels to read faster. 4K movie is a 1:1 centre
-  crop, about 1.27 times narrower than the full sensor, and C4K uses the full width.[^fw2][^fw3][^inf2]
+- The mode table has 15 entries. Some read every pixel and others bin pixels to read faster. For 4K and C4K the sensor
+  reads a full-width band. The image pipeline then crops 4K to the centre, about 1.27 times narrower. C4K keeps the
+  full width.[^fw2][^fw3][^inf2]
 - The E-M5 III's sensor code already handles the request the OM-5 sends for Live ND's long frames.[^cam1][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7, E-M10 IV and E-M1 II. Works differently on the E-PL7. The E-PL7 has a different mode set and geometry, with only 11 mode ids (0 to 10) and no 4K modes. [All cameras](../bodies/cameras.md).*
@@ -38,7 +40,7 @@ exposure. These are the modes with a known use. The full list is under [Sensor m
 | live view | MSPD | 120 frames per second, reading every third line and column |
 | half-press | HSSC | 60 frames per second |
 | shutter | STILL | full sensor, every pixel |
-| 4K movie | MOVIE_4K | a crop from the middle of the sensor, every pixel |
+| 4K movie | MOVIE_4K | a full-width 16:9 band, every pixel. The image pipeline then crops it to the middle |
 | Cinema 4K movie | MOVIE_C4K | the full sensor width, every pixel |
 | Full HD movie | HSHR | a band of the sensor at half resolution |
 | Wi-Fi remote live view | MOVIE_HQ | the full area at half resolution |
@@ -48,14 +50,15 @@ exposure. These are the modes with a known use. The full list is under [Sensor m
 ## Size
 
 The sensor's pixel counts fix the size of every buffer downstream, from the raw slot to High Res Shot. They are also
-the first sign that the E-M5 III and the OM-5 share a sensor.
+a first sign that the E-M5 III and the OM-5 share a sensor.
 
 - The sensor reads out 5240 × 3912 pixels and outputs 5184 × 3888. That is 20 MP, with on-sensor phase-detect AF
   pixels. The raw-size set-up uses widths 5240, 5248 and 5280.[^fw1]
 - Tripod High Res produces 10368 × 7776 and 8160 × 6120. The OM-5 adds 10416 × 7824, the Handheld High Res (HHHR)
   planes.[^fw1]
-- The E-M5 III and OM-5 share the same geometry constants and the same defect and PD-pixel maps. They have the same
-  sensor.[^fw1]
+- The E-M5 III and OM-5 share the same geometry constants. Their entries for the defect and PD-pixel maps also have the
+  same ids and sizes, so the maps are laid out alike.[^fw1] That doesn't mean they list the same pixels. We infer from
+  the matches that the two cameras have the same sensor.[^inf3]
 
 ## How a raw frame is stored in RAM (one main-pool slot)
 
@@ -66,7 +69,7 @@ raw frame needs the packing, the levels and the orientation below.
   Each pair is 24 bits little-endian, with px0 in the low 12 bits and px1 in the high 12.[^cam1][^inf1]
 - **Slot size and stride.** A slot is `0x1f47600` bytes, which is 5240 × 3912 × 1.6 bytes. That gives a stride of
   8,384 bytes per row.[^cam1]
-- **Levels.** Black level is about `0x100`. Job records give OB 1025, which is 256 << 2. Saturation is 4095.[^cam1]
+- **Levels.** Black level is about `0x100`. Job records give OB 1025, close to 256 << 2. Saturation is 4095.[^cam1]
 - **Orientation.** The raw is flipped vertically compared with the picture. Row 300 is near the bottom of the
   picture.[^cam1]
 - **Live-view frames** are 1456 × 1088 pixels with a 1664-byte row (1080 image rows plus 8). Job 12 takes them with a
@@ -76,12 +79,13 @@ raw frame needs the packing, the levels and the orientation below.
 
 ## Factory calibration (PRM_* entries)
 
-The near-perfect match between the two bodies' calibration entries is strong evidence that the E-M5 III and the OM-5
-share their imaging hardware. Each camera stores calibration measured at the factory, under names starting `PRM_`.
+Each camera stores calibration measured at the factory, under names starting `PRM_`. The E-M5 III's list of entries almost
+matches the OM-5's, which is strong evidence that they share their imaging hardware. The match covers ids and sizes. The
+values belong to each camera, and we haven't compared them.
 
 - The E-M5 III has 173 entries. 172 have the same id and size in the OM-5. Of the 173, 117 are records in
   the main calibration store, 24 are in the two defect-map stores and 32 are marked for the stabiliser's flash. They
-  include the defect maps
+  include entries for the defect maps
   (`PRM_CCD_FIRST_PIXELDEFECT_*`, PD pixel defects), black levels, dark shading and saturation.[^fw1]
 - The OM-5 adds 7 entries. Among them are the eye-sensor distance, a reference calibration gain and voltage, and two
   adjust flags.
@@ -123,6 +127,9 @@ are read from the table values.[^inf2]
 | 14 | STILL | 1/1 | 3956 | full 4:3 area | shutter |
 
 *Sensor modes by id. Names from the firmware's debug enum, binning and line counts from the per-mode table.*
+
+Modes 6 and 7 both read a full-width band. The narrower view in 4K comes afterwards, from the
+[pipeline crop](#image-pipeline-crop-per-mode).[^inf2]
 
 The table has 15 entries, ids 0 to 14. Its search loop stops at 15. The enum also names MOVIE_HS, STILL_HS, MSHDR and
 HSMR (16 to 19), but they have no entry in this table.[^fw3] HSSC and MSSC differ in only two halfwords of their
@@ -240,11 +247,14 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III.
 [^inf1]: Inferred. The packing is worked out from the slot size.
 [^inf2]: Inferred, 2026-11-21.
+[^inf3]: Inferred from the matching sizes and calibration entries, 2026-11-03.
 [^fw3]: Read in the firmware, 2026-11-30.
 [^fix2]: Corrected 2026-11-30. The older reading is in [History](#history).
 
 ## History
 
+- 2026-12-29: corrected. We had written that the E-M5 III and OM-5 share the same defect and PD-pixel maps. Their entries
+  match in id and size. We haven't compared the pixels they list.
 - 2026-12-24: corrected. The calibration entries match the OM-5's in id and size, not in offset, and the OM-5 adds 7
   entries, not 5.
 - 2026-11-30: the live-view frame was given as 1472 × 1456 for job 12, and elsewhere as 2912 × 544 with a 3328-byte

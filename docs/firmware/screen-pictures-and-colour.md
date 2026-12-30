@@ -3,11 +3,11 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Everything the E-M5 III shows on its screens, and much of how its photos look, comes from a handful of tables in the
-firmware. Icons come from one numbered picture table, the picture mode editors are drawn by a small 3D graphics unit
-from texture sheets, and tone and colour come from lookup tables that the camera rebuilds when you change a setting.
+firmware. Icons come from one numbered picture table, the picture mode editors are drawn by a small vector graphics processor
+with the help of stored artwork, and tone and colour come from lookup tables that the camera rebuilds when you change a setting.
 
 These tables are where a mod would start to add a picture mode, a new editor screen or a custom tone curve. Every key press and dial turn also passes through one firmware function, which a mod can hook to filter keys. Addresses are E-M5 III 1.7 block0 addresses unless another body is named. The live-view
 tone table was also watched on our E-M5 III using test firmware while the tone settings were changed.
@@ -16,8 +16,9 @@ tone table was also watched on our E-M5 III using test firmware while the tone s
 
 - GUI pictures are looked up by number through one table. Each has a 24-byte header and a run-length stream in a
   16-colour or a 12-bit format.[^fw1]
-- Color Creator and the art filter screens are drawn by the c3d unit, the camera's small 3D graphics processor, from
-  texture sheets in block 2. A kind table maps each screen kind to a drawing type.[^fw2]
+- Color Creator and Art Filter selection are drawn by the c3d task on the camera's
+  [vector graphics processor](../hardware/c3d-gpu.md). It combines artwork from texture sheets in block 2 with shapes it
+  works out itself. A kind table maps each screen kind to a drawing type.[^fw2]
 - The photo develop step and live view each read their tone curve through a pointer. The pointer names a ROM straight
   line while Highlight, Shadow and Midtone are 0, and a rebuilt RAM table otherwise.[^fw3][^cam1]
 - Picture mode colour settings act on 12 sectors around the colour wheel. One builder turns a fixed table of those
@@ -31,8 +32,8 @@ tone table was also watched on our E-M5 III using test firmware while the tone s
 ## Picture table
 
 The camera does not draw its icons from fonts or shapes. It keeps several thousand small pictures in the firmware,
-each looked up by number, in a 16-colour format for simple icons or a 4,096-colour format for detailed ones such as
-mode dials and lens symbols.
+each looked up by number, in a 16-colour format for simple icons or a 12-bit format for detailed ones such as mode
+dials and lens symbols. The 12 bits hold both a colour number and a run length.
 
 The GUI keeps its pictures in one numbered table. A fixed word holds the table base, and the lookup function adds four
 times the picture number to it to reach the picture's header pointer.[^fw1]
@@ -50,13 +51,14 @@ The formats and the draw calls are on [Drawing on the GUI layers](../hardware/os
 
 ## Editor screens
 
-The picture mode editors are not drawn like the rest of the GUI. Color Creator and the art filter screens use the
-camera's 3D graphics unit, which draws coloured wheels and rings from texture sheets. The sheets and a small kind table
-also show the history of the line. The PEN-F has two editors that the later bodies dropped.
+The picture mode editors are not drawn like the rest of the GUI. Color Creator and Art Filter selection use the
+camera's vector graphics processor. The coloured wheel in Color Creator is a stored picture from a texture sheet. The
+arc is a shape drawn as a path, and the cursor is a small picture placed along it. The sheets and a small kind table also
+show the history of the line. The PEN-F has two editors that the later bodies dropped.
 
 ### Texture sheets
 
-A c3d drawing type loads its sheets when the c3d task starts. Each type has a list of {atlas, width, height} entries and
+A c3d drawing type loads its sheets when a screen starts that type. Each type has a list of {atlas, width, height} entries and
 a list of byte sizes. The pixels are fetched by the resource reader from block 2, resource category `0x8006`, with the
 atlas number as the entry. The pixel order is the GPU's own, not a linear raster, so sheets are only ever copied as
 bytes.[^fw2]
@@ -87,7 +89,10 @@ task. The kind setter picks the type from a per-body kind table.[^fw2]
 | -22 | shading | yes | yes | yes | yes |
 | -21 | art filter | yes | yes | yes | yes |
 
-*Editor kinds and drawing types per body.[^fw2]*
+*Editor kinds and drawing types per body. "Yes" means the kind table has a row for it.[^fw2]*
+
+A row doesn't mean the screen draws. The E-M5 III's shading renderer is empty, and the OM-5's drawing code refuses that
+type. [Draw kinds by camera](../hardware/c3d-gpu.md#other-cameras) lists what each one draws.
 
 ### Color Creator screen
 
@@ -148,8 +153,9 @@ that the photo applies.[^fw3][^cam1]
 ## Colour sectors
 
 Picture mode colour settings act on 12 sectors around the colour wheel. A fixed table gives each sector its centre and
-width, and a small builder combines it with the current settings. The table is the same on every body from the PEN-F
-to the OM-5 II, which is why colour profiles made for one of them translate well to the others.
+width, and a small builder combines it with the current settings. The table is the same on the [five bodies we
+checked](#other-bodies), the PEN-F to the OM-5 II. So a colour profile made for one of them should aim at the same
+sectors on the others.[^inf5]
 
 ### Sector table and builder
 
@@ -217,7 +223,8 @@ the camera.[^cam2][^inf1]
 
 ## How OMKit uses these
 
-OMKit, by necrostaz, is a mod framework for the OM-5 II. It reaches the screen through the same mechanisms as this page,
+OMKit, by necrostaz, is a mod framework for the OM-5 II. As of 6 December 2026, when we read its documentation, it reached
+the screen through the same mechanisms as this page,
 and its approach is worth knowing before you design your own.[^ext1]
 
 - **Editors through Color Creator.** OMKit's own editors reuse the Color Creator path. It replaces the handler words of
@@ -304,10 +311,15 @@ work, and amber for a correction.
 [^inf2]: Inferred from the screen's construction, 2026-11-19.
 [^inf3]: Inferred from the single builder and the camera result for saturation, 2026-11-21.
 [^inf4]: Inferred from the matching picture table and Color Creator screen, 2026-12-07.
+[^inf5]: Inferred from the identical sector table, 2026-12-29. Whether the same profile gives the same colours on different cameras is untested.
 
 ## History
 
 - First written 2026-12-06 from the looks port notes. The live-view tone path was first thought to run on another core.
   The camera run of 2026-11-23 showed the table in main-CPU memory.
 - 2026-12-07: added how OMKit uses the picture table and the Color Creator path.
+- 2026-12-29: corrected. The page called the graphics processor a 3D unit and the 12-bit picture format 4,096-colour. The
+  format holds a colour number and a run length. On the E-M5 III the processor draws paths and pictures
+  through OpenVG. The page also read as if a kind table row meant a working screen, and as if every body had been
+  checked for the sector table.
 

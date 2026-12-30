@@ -4,14 +4,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 Live ND gives moving water or clouds the blur of a long exposure by averaging several shorter exposures into one photo,
 with nothing on the lens.[^fw1][^man1] A real neutral density (ND) filter cuts the light reaching the sensor. Live ND
 doesn't, so bright areas can still clip.[^man1] In the firmware it goes by `DIGITAL_ND`, `DigitalNd` and
 `iseq_nd`.[^fw1]
 
-The OM-5 has Live ND, and the E-M5 III doesn't, although it has the same image chip and sensor. Bringing it over was
+The OM-5 has Live ND, and the E-M5 III doesn't, even though the two have [closely related image chips](../hardware/soc-overview.md) and probably [the same sensor](../hardware/sensor.md). Bringing it over was
 this project's main goal, and the research closed with our port working on one E-M5 III.[^pol1] Nothing is released to
 install, and we don't share test builds.
 
@@ -62,12 +62,13 @@ The OM-5 is the closest match to the E-M5 III, so it is the source of this port.
 | OM-5 II | built in, ND2 to ND16 | a menu edit exposes ND32 and ND64, but the merge still stops at 16 frames ([ND32 and above](#nd32-and-above))[^fw10][^ext1] |
 | E-M1 III, E-M1X | built in, up to ND32[^fw11] | the E-M1 III has the same engine and needs about twice the memory |
 | OM-1 | built in, up to ND64[^fw11] | a newer engine. The method carries over, the engine programs don't. |
-| OM-1 II, OM-3 | built in, up to ND128[^fw11] | the OM-1 II has the newer engine too |
+| OM-1 II | built in, up to ND128[^fw11] | has the newer engine too |
+| OM-3 | built in, ND2 to ND64[^ext2] | its firmware shares the OM-1 II code that goes up to ND128, but OM System lists ND64 as the maximum[^fw11][^ext2] |
 | E-M5 III | none in stock firmware, ND2 to ND16 in our port | this page |
 | E-M5 II | none | its engine reads the same program format, so a port might be possible, but everything around it is different code |
 | E-M5 (Mark I) | none | no engine of this kind, so very likely impossible |
 
-*Live ND on related cameras.[^fw1][^fw4][^ext1]*
+*Live ND on related cameras.[^fw1][^fw4][^ext1][^ext2]*
 
 ## ND32 and above
 
@@ -78,22 +79,24 @@ merge up to 32.[^fw8][^fw10][^ext1] A camera with OMKit's LIVEND module is diffe
 The exposure does follow the new number. At ND64 the firmware asks for frames of 1/64 of the displayed time each.
 Averaging keeps the merged photo at about the brightness of one source frame.[^fw1] So if the shot completes and merges
 the first 16 frames, the brightness should look right for ND64, while the blur should span only about a quarter of the
-displayed time, or half of it at ND32. Whether an OM-5 II with only this menu edit completes such a shot has not been
-checked.[^inf7]
+displayed time, or half of it at ND32.[^inf7] We haven't checked whether an OM-5 II with only this menu edit completes such
+a shot. OMKit reports that with its own merge switched off, the camera keeps the first 16 frames and fails to write shots
+longer than 4 s at ND32 or 8 s at ND64.[^omk1]
 
 **How to compare the blur.** On a tripod with steady subject motion, compare ND16 at a displayed 1/2 s with ND64 at a
 displayed 2 s, at the same aperture and ISO. The predicted frame time is 1/32 s in both. Similar streaks would be
 consistent with a 16-frame merge, and a 64-frame merge should give streaks about four times as long. Only a frame trace
 shows the input count.[^inf7][^inf8]
 
-With only 20 photo slots, as on the E-M5 III, a real ND32 and above needs the frames merged while the shot is still
-running, because 32 full frames would need about 1 GB. That is more than the E-M5 III's whole 20-slot photo
-memory.[^inf6]
+A real ND32 would need about 1 GB to hold 32 full frames until the end, more than the E-M5 III's whole 20-slot photo
+memory. The frames have to be merged while the shot is still running.[^inf6] There are two pieces of work on this, and
+we have tested neither on a camera.
 
-- The idea in [Beyond ND16](#beyond-nd16), merging groups of frames during the shot, is now in use. It was taken up on
-  the OM-5 II as [OMKit's LIVEND module](https://github.com/necrostaz/omkit/blob/main/docs/modules/livend/README.md),
-  which reports real ND32 and ND64 on the camera.[^omk1]
-- The bodies with native ND32 and above have a larger frame table or running accumulators, and about twice the
+- [Beyond ND16](#beyond-nd16) is our own design for the E-M5 III, modelled and never built.[^inf6]
+- [OMKit's LIVEND module](https://github.com/necrostaz/omkit/blob/main/docs/modules/livend/README.md) merges groups of
+  frames during the shot on the OM-5 II. OMKit reports real ND32 and ND64 from it.[^omk1]
+
+The bodies with native ND32 and above have a larger frame table or running accumulators, and about twice the
   memory.[^fw11]
 
 ## Terms
@@ -239,8 +242,8 @@ guessing.[^cam2] Each traced run showed one place where an E-M5 III function beh
   it. The port has to keep that check.[^cam2]
 - **Display at the end.** The display task's "resume live view" handler waits, with no timeout, for a flag that only the
   sequencer's event 83 sets. The Live ND end state must handle events 81, 82 and 83.[^cam2]
-- **Output frame.** The OM-5 merges all N frames into a separate output frame that the sensor never fills. Without the
-  merge, the saved photo is an unwritten buffer.[^cam2]
+- **Output frame.** The OM-5 merges all N frames into a separate output frame that the sensor never fills.[^fw5] Without the
+  merge, the saved photo is most likely an unwritten buffer.[^inf1]
 - **Button release.** An event with no handler in the current state makes the dispatcher print a history dump. At fast
   shutter speeds the dump stalls the frame refill and loses frames, which gave the white photo at 1/125 s. The release
   events need no-op handlers.[^cam2]
@@ -393,18 +396,15 @@ built.
 
 ### Beyond ND16
 
-This is a desk design for a real ND32 and ND64. We modelled it and never built it ourselves.[^inf6]
+This is our desk design for a real ND32 and ND64 ([why a menu change isn't enough](#nd32-and-above)). We modelled it
+and never built it.[^inf6] It merges the frames in groups of 8 while the shot is still running, which is the OM-1's
+accumulate-as-you-go idea built from the OM-5's own merge job.
 
-**This work has since been used.** An OMKit contributor took up the idea of merging groups during the shot and built
+**The idea has since been used.** An OMKit contributor took up merging groups during the shot and built
 [LIVEND](https://github.com/necrostaz/omkit/blob/main/docs/modules/livend/README.md), a module that adds ND32 and ND64
-to the OM-5 II. OMKit reports test shots that kept all 32 and all 64 frames.[^omk1] The eight-frame groups below
-describe our own unbuilt design.
+to the OM-5 II. OMKit reports test shots that kept all 32 and all 64 frames.[^omk1]
 
-A real ND64 has to merge all 64 frames, and the photo memory has only 20 slots, so the merging has to happen during the
-shot ([ND32 and above](#nd32-and-above) explains why a menu change alone isn't enough).[^inf7]
-
-The frames don't all have to be held until the end. The design merges them in groups of 8 while the shot is still
-running, which is the OM-1's accumulate-as-you-go idea built from the OM-5's own merge job.
+Here is how the E-M5 III design would work.[^inf6]
 
 1. Every 8 frames, job 11 averages them into the first frame of the group. The other 7 slots go back to the pool.
 2. When two group results of the same weight exist, a 2-input job 11 averages them into one. This works like a binary
@@ -425,8 +425,9 @@ A simulation with the merge rule measured on our camera, and the job times measu
   and ND128, where the engine is about 44 % busy.
 - The photo is ready about 150-215 ms after the last frame.
 
-The main unknown is whether job 11 can run while the burst is still capturing. Our port always merged after the
-capture. The OM-1 merges during capture on newer hardware.
+The main unknown on the E-M5 III is whether job 11 can run while the burst is still capturing. Our port always merged
+after the capture. The OM-1 merges during capture on newer hardware, and OMKit describes LIVEND doing so on the
+OM-5 II.[^omk1]
 
 Five camera steps would prove it, each a card mod with a log.[^inf8]
 
@@ -612,6 +613,7 @@ work, and amber for a correction.
 [^cam6]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^cam7]: Seen on our E-M5 III using test firmware, 2026-11-22. Our test firmware is based on the stock 1.7 software.
 [^ext1]: The menu entries were reported by another project from its owner's OM-5 II, not our camera, on 2026-11-15. Its guide says finished 32- and 64-frame exposures haven't been seen on a camera. The matching addresses were read in the firmware by this project, 2026-11-18.
+[^ext2]: [OM System's OM-3 page](https://explore.omsystem.com/us/en/cameras/om-3), Live ND feature text and specifications, read 2026-12-29. It lists six levels from ND2 to ND64. We haven't checked the menu on an OM-3.
 [^fw2]: Read in the OM-5 1.2 firmware, 2026-11-17.
 [^fw3]: Read in the firmware, 2026-11-05.
 [^fw4]: Read in the E-M5 II 4.1 and E-M5 2.3 firmware, 2026-11-21.
@@ -643,14 +645,21 @@ work, and amber for a correction.
 [^hr-inf]: Inferred from the firmware, 2026-12-07. Nothing built or run.
 [^pol1]: Project decision, 2026-11-24.
 [^pol2]: Project rule, 2026-11-22, after the power-on restart was found.
-[^omk1]: Reported by the OMKit project in its [LIVEND notes](https://github.com/necrostaz/omkit/blob/main/docs/modules/livend/README.md), OM-5 II 1.1, 2026-12-15, read 2026-12-24. We haven't tested it. That it started from this design comes from our own contact with the contributor, 2026-12-16.
+[^omk1]: Reported by the OMKit project in its [LIVEND notes](https://github.com/necrostaz/omkit/blob/main/docs/modules/livend/README.md), OM-5 II 1.1, 2026-12-15, read 2026-12-24, and again on 2026-12-29 for its merge-off setting, in a copy from 21 December. We haven't tested it. That it started from this design comes from our own contact with the contributor, 2026-12-16.
 
 ## History
 
+- 2026-12-29: we called the image chip and sensor identical. The firmware alone can't establish that.
+
+- 2026-12-29: the white photo was recorded on the camera. An unwritten buffer is our explanation for it.
+
+- 2026-12-29: we listed the OM-3 with up to ND128, from its firmware. OM System offers it with ND2 to ND64.[^ext2]
+- 2026-12-29: we said it was unchecked whether an OM-5 II finishes a menu-only ND32 or ND64 shot. We still haven't checked, but
+  OMKit has reported limits for a similar setting. The page now gives them as OMKit's result.
 - 2026-12-23: we gave the raised section end as the settled cause of the power-on restart. The test firmware without the
   restart also had our settings page switched off, and other changes, so the section end is only the most likely cause.
 - 2026-12-23: we wrote that without Live ND asked for, the camera behaved exactly as stock. The hooks were meant to do
-  that, but the test builds also restarted at power-on.
+  that, but the test builds also restarted once at every power-on.
 - 2026-12-23: we wrote that the E-M5 III only ran job 12 to completion. Its results were checked and correct on
   2026-11-12.
 - 2026-11-30: the live-view raw frame was read as 2912 × 544 pixels in rows of 3328 bytes. Job 12 works only with the

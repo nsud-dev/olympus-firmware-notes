@@ -3,11 +3,11 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 A camera that records 4K video or runs subject detection turns a lot of electrical power into heat, in a small sealed
 body. The E-M5 III protects itself with a small watchdog of its own. It checks the image sensor and the battery every
-2 seconds, warns when they get hot and switches itself off before anything is damaged. The same few numbers also
+2 seconds, warns when they get hot, and switches the camera off at a set limit. The same few numbers also
 decide when the battery icon steps down.
 
 This matters for anyone who adds work to the camera, because added work becomes heat and battery drain. It also explains
@@ -25,9 +25,10 @@ on [small body devices](small-devices.md). The sensor temperature comes from the
   which holds the image engine, has no limit of its own.[^fw1]
 - At 56 °C the sensor temperature only gets noted, at 71 °C the camera warns, and at 73 °C it shuts down. The warning
   already stops movies and refuses photos.[^fw1][^fw2]
-- The heat monitor is hard to switch off. It is its own task and runs whatever else the camera is doing. Its limits come
-  back from the firmware's defaults at every power-on. The debug ways to change them last only until
-  power-off.[^fw5][^inf3]
+- The heat monitor runs as a separate task. By the code, a [debug command](#shell-commands) can turn
+  protection off until the next power-on. Its normal
+  limits are rebuilt from the firmware's defaults at every power-on. A settings file on the card might override them, and how
+  long an import lasts is unresolved.[^fw5][^inf3][^ext3]
 - The battery level only steps down. It comes from the battery voltage at set check points, judged against thresholds
   that depend on the activity, the lens and the pack temperature. There is no fuel gauge.[^fw2]
 - The OM-5 and OM-5 II use exactly the E-M5 III's limits. The E-M1X, E-M1 III and OM-1 line use their own, and the OM-3
@@ -58,7 +59,7 @@ screen. Other parts of the camera only read their results.
 
 ```mermaid
 flowchart TD
-  ISC["IS controller chip<br/>(imager temperature)"] -- "every 2 s, bc command 51" --> CT["ccdtemp task<br/>(heat monitor)"]
+  ISC["IS controller chip<br/>(imager temperature)"] -- "every 2 s, Blurring Correction (bc) request 51" --> CT["ccdtemp task<br/>(heat monitor)"]
   ADC["A/D converter<br/>(pack thermistor, battery voltage)"] -- "cached by the power task" --> CT
   ADC -- "battery voltage" --> BJ["battery judge<br/>(power task)"]
   CT -- "state 0 to 4" --> RC["release check"]
@@ -73,7 +74,7 @@ subject of this page, have bold outlines.[^fw1][^fw2]*
 
 | from | to | what moves | path | started by | how often |
 |---|---|---|---|---|---|
-| IS controller chip | heat monitor | imager temperature, 12-bit | body-control command 51 (`0x33`) | heat monitor | every 2 s[^fw1] |
+| IS controller chip | heat monitor | imager temperature, 12-bit | stabiliser (bc) module request 51 (`0x33`) | heat monitor | every 2 s[^fw1] |
 | A/D converter | power task | pack thermistor (channel 4), reference (channel 6) | cached words | power task | at start and at power-task check points[^fw2] |
 | power task | heat monitor | cached pack thermistor | RAM word | heat monitor | every 2 s[^fw2] |
 | heat monitor | shooting sequence | new state | event `0x040c0001` | heat monitor | on a state change[^fw1] |
@@ -106,9 +107,9 @@ Each area has an 8-byte record, with the raw value at `+4` and the level at `+6`
 |---:|---|---|---|---|---|---|
 | 0 | CAM | A/D channel 7, mean of 4 of 5 samples, corrected to the reference | invalid above 1007 | no | 0 / 0 / 0 | |
 | 1 | BAT | the power task's cached A/D channel 4 (pack thermistor), plus 512 minus the channel 6 reference | invalid at 0 | yes | 229 / 234 / 275 | about 61 / 60 / 53 (estimate) |
-| 2 | ACC | IS controller command 36 (`0x24`), value >> 4, offset by area 3 | | no | 0 / 0 / 0 | |
+| 2 | ACC | IS controller, bc module request 36 (`0x24`), value >> 4, offset by area 3. In 1.7 the request only returns an error status and sends nothing[^fix2] | | no | 0 / 0 / 0 | |
 | 3 | (none) | A/D channel 6 >> 2 (the reference), 184 if it reads 16 or less | | no | 0 / 0 / 0 | |
-| 4 | ALEX | IS controller command 51 (`0x33`), 12-bit | invalid above 3934 | yes | 712 / 730 / 1050 | 73 / 71 / 56 |
+| 4 | ALEX | IS controller, bc module request 51 (`0x33`), which sends the hardware status read (`bc com` 5, wire `0x0a`), 12-bit[^fix2] | invalid above 3934 | yes | 712 / 730 / 1050 | 73 / 71 / 56 |
 
 *Areas of the heat monitor. Names come from the shell's print order.[^fw1] The BAT estimate is explained under
 [Pack temperature](#pack-temperature).*
@@ -187,8 +188,8 @@ When noise reduction is on Auto, the camera takes a dark frame after long exposu
 makes more hot pixels, so from 40 °C the firmware starts the dark frame at shorter shutter times, by up to four times at
 high ISO.
 
-The auto noise-reduction decision picks one of two tables by the thermal temperature, one below 40 °C and one from
-40 °C. Each gives the shutter time from which a dark frame is taken, per sensitivity step.[^fw2]
+The auto noise-reduction decision picks one of two tables by the image sensor's temperature, one below 40 °C and one from
+40 °C. Each gives the shutter time from which a dark frame is taken, per sensitivity step.[^fw2][^fix1]
 
 | sensor | ISO 100 to 200 | ISO 400 | ISO 800 | ISO 1600 | higher |
 |---|---|---|---|---|---|
@@ -198,57 +199,61 @@ The auto noise-reduction decision picks one of two tables by the thermal tempera
 *Shutter time from which auto noise reduction takes a dark frame. ISO steps assume Sv 5 = ISO 100.[^fw2][^inf1]*
 
 The manual says the same in general terms.[^ext1] The still take, Live Composite, Live Time and Live Bulb, high-speed burst and photo-in-movie paths read
-the thermal temperature too, most likely for dark and defect correction.[^fw2][^inf1]
+the same temperature too, most likely for dark and defect correction.[^fw2][^inf1]
 
 ### Temperature window
 
-A second watch posts event `0x041d0001` when the thermal temperature leaves a window, and then clears the window. The
+A second watch posts event `0x041d0001` when the sensor's temperature leaves a window, and then clears the window.[^fix1] The
 shooting sequence handles it as "StateCompositeTemp". Its one caller, the shared still-take handler, sets the window to
 ±15 °C around the temperature at the start of the take when a take flag is set. So a long composite or bulb take reacts
 when the sensor drifts more than 15 °C.[^fw2][^inf1]
 
 ## Shell commands
 
-The camera's built-in debug shell has a `ccdtemp` command set for the heat monitor. Two of them are useful for
-logging. The rest change what the monitor does, and some are dangerous.
+The camera's built-in debug shell has a `ccdtemp` command set for the heat monitor. Two of its
+commands only print, as read in the code. The rest change what the monitor does, and some are dangerous.
 
 The `ccdtemp` shell has these commands.[^fw1]
 
-| command | what it does | safe for logging |
+| command | what it does | print only? |
 |---|---|---|
-| `all-st` | prints the five raw values, state, imager and thermal values, flags and events | yes, print only |
-| `get-prm` | prints properties `0x2271`, `0x2262` and the 15 live limits | yes, print only |
-| `oneshot` | runs one full check now | avoid, changes the timing |
+| `all-st` | prints the five raw values, state, imager and thermal values, flags and events | yes |
+| `get-prm` | prints properties `0x2271`, `0x2262` and the 15 live limits | yes |
+| `oneshot` | runs one full check now | no, changes the timing |
 | `int-start`, `int-end` | start or stop periodic checks | no |
-| `attn1`, `warn`, `lock` | set a judged area to its limit − 1 and run the state machine twice | never |
-| `st-test2 ad area` | injects a raw value and runs the state machine | never |
+| `attn1`, `warn`, `lock` | set a judged area to its limit − 1 and run the state machine twice | no, never run |
+| `st-test2 ad area` | injects a raw value and runs the state machine | no, never run |
 | `set-prm`, `init` | write `0x2271` and `0x2262`, or the power-on flag | no |
 
-*The heat monitor's shell commands.*
+*The heat monitor's shell commands. "Yes" means that the code only prints, not that we call the command safe.*
 
 > [!WARNING]
 > `ccdtemp int-end` turns heat protection off until the next power-on, and `ccdtemp lock` forces a thermal shutdown.
-> Only `all-st` and `get-prm` are safe to use for logging.
+> Only `all-st` and `get-prm` print without changing the monitor, as read in the code. Neither is on the
+> [list of safe shell lines](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 ## Who can change heat protection
 
-People reasonably ask whether a mod, a setting or a fault could leave the camera unprotected. Short of changing the
-firmware itself, nothing lasting can. The
-table lists every lever we found and how long its effect lasts.
+People reasonably ask whether a mod, a setting or a fault could leave the camera unprotected. A change to the
+firmware itself could do it for good. We found no other lasting way, but we don't know how long a card settings import
+lasts. The table lists every lever we found and how long each change should last.
 
 | what | where it lives | who can change it | how long |
 |---|---|---|---|
-| limits (property `0x3722`) | RAM, rebuilt from the program default at power-on | no firmware code writes it. The card settings import can most likely override it, because the property lookup checks the import's override table first | until power-off |
+| limits (property `0x3722`) | RAM, rebuilt from the program default at power-on | no firmware code writes it. The card settings import can most likely override it, because the property lookup checks the import's override table first | not settled. The import only changes memory in the code we read, but one owner reports an import still active after a power cycle |
 | which areas are judged (mask `0x1212`) | an immediate in the start-up code | only a change to the firmware itself | permanent |
 | periodic checks | the heat monitor task | `ccdtemp int-end` in the debug shell | until power-off |
 | saved state (property `0x2271`) | user settings, saved at power-off | the heat monitor, and `ccdtemp set-prm` | across power-off |
 
-*The ways heat protection can be changed.[^fw5][^inf3]*
+*What can or might change heat protection, and how long each change should last.[^fw5][^inf3]*
 
 - **The card settings import.** This is the same stock mechanism that starts the Wi-Fi debug shell from a file in the
   `PARAMDT` folder. The lookup that the heat monitor uses to read its limits consults the import's override table
-  before the normal one. So a settings file could most likely raise the limits for one power-on. Whether the importer
-  accepts this property was not traced.[^fw5][^inf3] See [Wi-Fi debug shell](../features/wifi-debug-shell.md).
+  before the normal one. So a settings file could most likely change the limits. Whether the importer accepts this
+  property was not traced.[^fw5][^inf3] Nor can we promise that the change would end at power-off. In the code we read,
+  the import only changes memory, but the owner of a stock E-M5 III 1.7 reports that their last import was still active
+  after a power cycle with no file on the card.[^ext3] We can't explain that, and our note doesn't say which setting it
+  was. Don't use an import to change the limits. See [Wi-Fi debug shell](../features/wifi-debug-shell.md).
 - **A saved lock can't keep a cool camera off.** From the lock state, a level-0 reading leads straight back to normal,
   with no event. So a camera that shut down hot and has cooled starts normally.[^fw2][^fw5]
 - **Task priority.** The heat monitor and the watchdog task `PER_WDT` both run at priority 55, and the watchdog task
@@ -259,10 +264,10 @@ table lists every lever we found and how long its effect lasts.
 
 ## Mods and heat protection
 
-We checked our own work against all of the above. The short answer is that nothing we build touches the heat monitor
-or the battery code, and a test now stops any build that would.[^fw7]
+We checked our own work against all of the above on 6 December 2026. Nothing we had built touched the heat monitor
+or the battery code, and a test we added then is meant to stop any build that would.[^fw7]
 
-- **Test firmware.** Our current test firmware changes 155 places in the main program. None of them is in the heat monitor code, its tables, its limits, its RAM or the battery code. None of
+- **Test firmware.** The XF2 test firmware we checked changes 155 places in the main program. None of them is in the heat monitor code, its tables, its limits, its RAM or the battery code. None of
   our added code calls into them.[^fw7]
 - **Card mods.** Only our heat and battery logger reads the heat monitor's RAM. It never writes it and never uses the
   shell commands. No card mod has a hook in the heat monitor or the battery code.[^fw7]
@@ -338,20 +343,20 @@ display, the sensor, the image engine or the stabiliser draws. A power profile h
   run on our E-M5 III, but the sessions that compare a feature on and off have not been done yet.[^cam2] The voltage
   slope per minute against a baseline session gives the relative cost of a feature. The level on screen is no use for
   this, because it only steps down.[^fw2][^inf1]
-- **Subject detection's share.** Our bird network takes 13.1 ms per pass on the image engine and our tracker 6.2 ms,
-  measured on our E-M5 III using test firmware. The E-M1X's own job for the same task takes 59 ms. Engine time per pass
+- **Subject detection's share.** In the 4 December test on our E-M5 III with test firmware, a bird detection pass took
+  13.1 ms on the image engine and the tracker search took 6.2 ms. These times include picture conversion. The E-M1X's own job for the same task takes 59 ms. Engine time per pass
   is a proxy for its energy, not a measurement.[^cam1][^inf3]
 
 ## Other cameras
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P7 and E-M10 IV. [All cameras](../bodies/cameras.md).*
 
-The same heat monitor turns up in every body from the E-M5 II on, which makes the limits easy to compare. The bigger
+We found the limits property in every body we checked from the E-M5 II on. The values differ. The bigger
 E-M1X and E-M1 III give their first notice later but shut down at about the same point. The OM-1 line runs a little
 hotter.
 
-The limits property and the °C table were found by pattern in block 0 of 12 bodies' last firmware. Imager limits are
-converted with each body's own table.[^fw4]
+The limits property and the °C table were searched for in block 0 of 12 bodies' last firmware. The limits turned up
+in 11, all but the first E-M5. Imager limits are converted with each body's own table.[^fw4]
 
 | body | values | °C table | BAT lock / warn / attention (raw) | imager lock / warn / attention (raw) | imager in °C |
 |---|---:|---|---|---|---|
@@ -415,7 +420,7 @@ converted with each body's own table.[^fw4]
 | AD-to-°C table, state table | `0x600c02c0`, `0x600c0558` | `0x600d6630`, `0x600d68c8` |
 | work struct, area records | `0xa263bc10`, `0xa263bc18` | |
 | live state, saved state, restore | `0xa263bbfe`, `0xa263bc0a`, `0x600654ef` | |
-| state, thermal °C and imager °C getters | `0x60064de2`, `0x60064dc6`, `0xa263bbfa` | |
+| state getter, imager °C getter and its word, thermal °C word | `0x60064de2`, `0x60064dc6`, `0xa263bbfa`, `0xa263bbf6` | |
 | save state and value | `0x60064cc6`, `0x60064ceb` | |
 | window set, window check, window caller | `0x60064deb`, `0x60065619`, `0x602b85a4` | |
 | heat monitor shell | `0x61402bc6` | strings `0x61663b07` |
@@ -430,7 +435,7 @@ converted with each body's own table.[^fw4]
 | C++ temperature state print | `0x60812f05` | |
 | registry without a flash bank that holds `0x3722` | `0x60079310` | |
 | property lookup, settings-import override table, its flag | `0x6005be20`, `0xa262d85c`, `0xa2625858` | |
-| task table, heat monitor record, `PER_WDT` record | `0x60038b68`, record 23, record 25 | heat monitor task `0x6006a555`, record at `0x60038dec` |
+| task table, heat monitor record, `PER_WDT` record | `0x60038b5c`, record 23, record 25 | heat monitor task `0x6006a555`, entry field of its record at `0x60038dec` |
 | `pwr` shell texts | `0x61444094` to `0x61444653` | `get_th` `0x61662e38` |
 
 *Addresses used on this page.*
@@ -462,7 +467,8 @@ work, and amber for a correction.
 [^fw1]: Read in the E-M5 III 1.7 firmware, 2026-11-29.
 [^fw2]: Read in the E-M5 III 1.7 firmware, 2026-11-30.
 [^fw3]: Compared with the OM-5 1.2 and OM-5 II 1.1 firmware, 2026-11-29 and 2026-11-30.
-[^fw4]: Found by pattern in block 0 of the last firmware of 12 bodies (E-M5 II to OM-5 II), 2026-12-06.
+[^fw4]: Searched for by pattern in block 0 of the last firmware of 12 bodies, 2026-12-06. The 11 with the limits run from the
+    E-M5 II to the OM-5 II. The first E-M5 has no match.
 [^fw5]: Traced in the E-M5 III 1.7 firmware, 2026-12-06.
 [^fw6]: Compared in the OM-1 1.9 and OM-1 II 1.3 firmware, 2026-12-06. The heat monitor code was disassembled from
     both and compared with addresses masked out.
@@ -472,12 +478,24 @@ work, and amber for a correction.
 [^cam2]: Seen on our E-M5 III, 2026-12-06. The logger ran as a card mod during the sleep checks.
 [^ext2]: E-M5 Mark III instruction manual, specifications of the BLS-50 battery.
 [^ext1]: E-M5 Mark III instruction manual (OM Digital Solutions), sections on the temperature warning and noise reduction.
+[^ext3]: [Owner’s report and source](../firmware/settings-and-menus.md#property-hash-layout), stock E-M5 III 1.7, 2026-12-11. We haven’t reproduced the report or seen it tested with heat limits.
 [^inf1]: Inferred, 2026-11-30.
 [^inf2]: Inferred, 2026-12-06.
-[^inf3]: Inferred, 2026-12-06 (deep pass for the public pages).
+[^inf3]: Inferred, 2026-12-06.
+[^fix2]: Read in the E-M5 III 1.7 main program, 2026-12-29. Request numbers are the main program's own. They aren't `bc com`
+    ids or wire bytes.
+[^fix1]: Corrected 2026-12-29 from the E-M5 III 1.7 code. The older reading is in [History](#history).
 
 ## History
 
+- 2026-12-29: we said auto noise reduction and the temperature window follow the "thermal temperature", which can come from
+  the battery pack. In the 1.7 code both use the imager temperature reported by the IS controller. The task table address was that of the
+  first record's entry field, 12 bytes after the start of the table. The limits were said to be in 12 bodies. We searched 12
+  and found them in 11. Requests 36 and 51 were called IS controller commands, but they are the main program's own numbers.
+- 2026-12-29: we said the debug ways to change the limits last only until power-off, and that nothing short of new
+  firmware could change them for good. An owner's report of an import that outlasted a power cycle leaves that open. We
+  also called two `ccdtemp` commands safe. They only print, as read in the code, but they aren't on the shell page's
+  safe list.
 - The heat monitor was first described with five watched sensors. Only two are judged.
 - The limits were first thought to be replaceable by a factory value. They live in a registry with no flash bank and
   return to the program default at every power-on.

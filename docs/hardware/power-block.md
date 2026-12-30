@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has no separate power processor. Power-on, power-off, the clock and the watchdog are handled by a small
 always-on block of the system-on-chip (SoC), driven by the main CPU through registers. That block keeps running on a
@@ -18,7 +18,7 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 - The E-M5 III has no power sub-CPU. The register use reads as a small always-on block. It has a seconds clock, 14
   backup words, five wake inputs, two alarms, a watchdog, a power-off request and the power-on cause flags. The main CPU
   writes shadow registers and then commits them. Nothing is sent as a message, and nothing answers.[^fw1][^inf1]
-- No update file of the E144 family (E-M5 III, OM-5) carries firmware for the block, and none has a sub-CPU block.
+- No E-M5 III or OM-5 update file carries firmware for the block, and none has a sub-CPU block.
   Whether the block is plain logic or a tiny ROM-coded controller can't be seen from the main firmware.[^fw1][^inf1]
 - The same block turns up in the E-M5 III, OM-5 and E-M1 III, with the same 35 register offsets, with the commit at
   `+0xa4` and 19 commit sites each. The OM-1, a newer SoC, has a remapped layout of the same block. All four use the
@@ -177,7 +177,10 @@ in [Sleep, standby and power-off](../firmware/sleep-and-power-off.md).
 it loops: wait for wake events, compare the seconds clock with the deadline, kick. On exit it restarts devices and
 prints `pwr standby return`.[^fw1] The whole loop runs from the fast memory at `0x47000800`, because main memory is in
 self-refresh while it waits.[^fw3] On stock settings the sleep path passes a time-out of 5 minutes. After
-it the camera powers off instead.[^fw3]
+it the camera powers off instead, with input 1, probably the half-press, still allowed to wake it. Alarm A plays no
+part in that wait. The power-off arms it for what is left of the Auto Power Off time, and by the code that alarm leads
+to a second power-off with an empty wake mask. That leaves the half-press disarmed.[^fw3][^fw5] [Sleep, standby and power-off](../firmware/sleep-and-power-off.md#summary)
+has both points in a table.
 
 ## Clock and operating time
 
@@ -249,10 +252,9 @@ The emulator starts after the stage-0 init, so the watchdog and wake set-up neve
 ## Open questions
 
 - What wake input 2 is wired to, and whether inputs 1 and 4 are the half-press and Bluetooth, as their wake kinds
-  suggest. A Wi-Fi shell read of `+0x58` to
-  `+0x68` with the switch, cable and card in different states would settle it.
-- The exact meaning of `+0x8c` bits 7 and 8, and the time-out unit. A timed camera test (`wdt time`, then a hang) would
-  settle it.
+  suggest. The input levels in `+0x58` to `+0x68`, with the switch, cable and card in different states, would show it. We
+  haven't read them on a camera.
+- The exact meaning of `+0x8c` bits 7 and 8, and the time-out unit. Nobody has timed it on a camera, as far as we know.
 - The three bytes at `+0x40`, and `+0x00` bits 10 and 24-31.
 - Whether the block is pure logic or a small ROM controller.
 

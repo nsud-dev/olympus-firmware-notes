@@ -153,17 +153,16 @@ That the resource is a small gain picture that the engine scales to the frame is
 
 ### Meaning for GND
 
-The engine already multiplies the image by a low-resolution 2D map. If the develop step can be handed our own 160 × 120
-buffer (a tilted ramp computed from the OM-1 II parameters), the image engine draws a GND with any position, angle and
+The fixed-function image pipe already multiplies the image by a low-resolution 2D map. If the develop step can be handed our own 160 × 120
+buffer (a tilted ramp computed from the OM-1 II parameters), the image pipe draws a GND with any position, angle and
 softness at no CPU cost per pixel.[^inf2]
 
 Open: whether the mask is applied before or after the tone curve and highlight clip, whether it can brighten as well as
 darken, whether it runs outside Art Filter modes, and the pixel format `0x80c`. Next: extract resources `0x1e` to `0x27`
 from group `0x8001` to see the stock curve shape.[^inf2]
 
-Still develop trace. "The engine" here is the fixed-function image pipe, not the programmable image
-engine. A normal photo runs no image-engine job. Shade Effect (art-effect bits 11 and 12) rides on the base develop
-pass when it comes first, through the hook `0x6037b35b` above. So a GND mask costs no extra pass.[^fw5] The develop
+A normal photo runs no image-engine job. Shade Effect (art-effect bits 11 and 12) rides on the base develop
+pass when it comes first, through the mask copy at [`0x6037b35b`](#address-reference). So a GND mask costs no extra pass.[^fw5] The develop
 parameters also hold `stFLCGain` (+0x10a4), an image source slot that the still fill leaves empty. It may be a second
 per-pixel gain input. Who fills it is open. Details: [still develop](../firmware/still-develop.md#notes-for-mods).[^inf4]
 

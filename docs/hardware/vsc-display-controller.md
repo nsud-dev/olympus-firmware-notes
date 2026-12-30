@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The display controller is the last stop before the screen. The firmware calls it the VSC. It reads the live-view picture
 and the GUI layers from memory and mixes them. It runs the display-side picture blocks (gamma, colour, highlight and
@@ -332,7 +332,7 @@ The user shell's `disp` command has a table of {name, handler} pairs. These sub-
 
 The same controller sits in several bodies, so register work done on the E-M5 III carries over. The E-M5 III, OM-5,
 E-M1 III and OM-5 II have the identical controller. The OM-1 line has a newer one, and the E-M5 II and PEN-F an older
-one. The emulator we use stores the registers but does not draw most of the picture blocks.
+one. The emulator we used in November stored the registers but drew only some of the picture blocks.
 
 - **Identical register table** (422 names, same offsets) in the OM-5 1.2, E-M1 III 1.6 and OM-5 II 1.1. Their driver
   debug strings are not in the images we read (compressed or stripped), so function addresses must be found by
@@ -344,10 +344,11 @@ one. The emulator we use stores the registers but does not draw most of the pict
   inferred.[^inf1]
 - **PEN-F and E-M5 II.** No name table was found. om-emu's "kind 3" has the offsets of kind 2 and two channels of
   `0x2000`.[^emu1]
-- **om-emu** models kind 2 as register storage with latches. It composes OSD planes (and IMG planes with our patch),
-  BG1, plane levels and OSD order. It does not apply gamma, COLMAT, ROT, CRM, hi/sh, peaking or the histogram to the
-  picture. So none of the view assists can be checked for looks in om-emu, but the register writes themselves can be
-  logged there.[^emu1]
+- **om-emu** in November 2026 (`ccfe2e0`) modelled kind 2 as register storage with latches. It composed OSD planes (and IMG planes
+  with our patch), BG1, plane levels and OSD order. It didn't apply gamma, COLMAT, ROT, CRM, hi/sh, peaking or the
+  histogram to the picture.[^emu1] The version we read on 29 December 2026 (`9aa22f3d`) could draw the IMG formats used
+  for live view and Color Creator and model highlight and shadow warnings, peaking and the histogram. How they look
+  still depends on assumptions. We found no gamma, COLMAT, ROT or CRM step in its display code for this controller.[^up1]
 
 ## View assists
 
@@ -395,8 +396,8 @@ E-M5 III. They showed the following.[^cam1]
   repeat it for a while.[^inf2]
 - **Two mods that both swap the gamma bank must coordinate.** Otherwise one saves the other's curves as the camera's
   and leaves the screen darker after Off.[^inf2]
-- om-emu stores and logs VSC register writes but does not draw gamma or zebras. So the look of a view assist can only
-  be judged on the camera. om-emu also faults on reads of unnamed VSC offsets, so probes should read named registers
+- Our November version of om-emu logged VSC register writes but drew neither gamma nor zebras. Judge the look of a
+  view assist on the camera. That version also faulted on reads of unnamed VSC offsets, so probes should read named registers
   only.[^emu2]
 
 ## Proposed camera tests
@@ -574,6 +575,7 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-12-04.
 [^fw5]: Read in E-M5 III 1.7, 2026-12-16. Driver dispatch, `hist_prm_set`, `hist_get_calc_result` and the shooting calls to `draw_Histogram_Parts`.
 [^fw6]: Read in E-M5 III 1.7, 2026-12-16. Request word `0x12` in `display_update_through_image`, the two [call sites](#other-functions) and the palette call in `exe_peaking`.
+[^up1]: Read in om-emu's `vsccompose2.mjs` at `9aa22f3d`, 2026-12-29. We didn't run it.
 [^emu1]: Read in om-emu's source, facts only.
 [^emu2]: Seen in om-emu, 2026-11-22.
 [^cam1]: Seen on our E-M5 III with our display card mods, 2026-11-22.
@@ -584,6 +586,8 @@ work, and amber for a correction.
 [^fix2]: Corrected 2026-11-22 against older pages, see [History](#history).
 
 ## History
+
+- 2026-12-29: corrected. The limits we gave for om-emu applied to the November version.
 
 - 2026-11-22: ROT1-4 were read as picture rotation on older pages. They are colour saturation gains.
 - 2026-11-22: the highlight and shadow unit was not known to be the zebra unit until its fields were traced.

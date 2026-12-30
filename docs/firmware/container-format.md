@@ -75,7 +75,8 @@ The first bytes of each block, the "magic", name the camera model.
 
 *Firmware files by body, with the magic and the block count. Read from each body's file.[^fw1]*
 
-Our tools read the magic in three ways.[^fw1]
+Our tools read the magic in three ways.[^fw1] We publish `olyfw.py` with these notes. The other two scripts
+aren't published.
 
 - `olyfw.py` checks for the E-M5 III magic.
 - `olyfw_any.py` reads it from the file.

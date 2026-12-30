@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III's main program runs on μITRON, a Japanese real-time operating system standard common in cameras and
 appliances, as Olympus bodies have since the E-P2, the first body with it in the firmware we surveyed.[^fw12] Most of
@@ -28,8 +28,8 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
 
 - The main processor runs μITRON with the standard μITRON 4.0 kernel objects. Olympus wraps it in its own API, and most
   code calls that.[^fw1][^fw2][^fw4]
-- About 225 classes descend from the reactive base class of OXF, Rhapsody's framework, which is why the shooting states
-  and component code look so regular. The shooting sequencer itself is plain C.[^fw1][^fw4][^fw5]
+- About 225 classes descend from the reactive base class of OXF, Rhapsody's framework, which is why the C++
+  components and their states look so regular. The shooting sequencer itself is plain C.[^fw1][^fw4][^fw5]
 - CPU0's static task table holds 144 task records, with priorities from 1 to 66, where a lower number is more urgent.
   CPU1's table holds 73 tasks and CPU2's 29, and every task id carries its CPU.[^fw4][^fw5][^inf1]
 - Some completions run inside an interrupt, where no file I/O or locks are allowed.[^cam1]
@@ -51,7 +51,7 @@ ARM also has a small μITRON image ("load arm itron") alongside Linux.[^fw1]
 ## The framework: Rhapsody OXF
 
 On top of μITRON sits the Object Execution Framework (OXF) of IBM Rhapsody (`rhapsody/oxf/itronos.h`). Rhapsody is a
-UML tool that generates C++ state machines from diagrams. That explains why the shooting states and component code look
+UML tool that generates C++ state machines from diagrams. That explains why the C++ components and their states look
 so regular.[^fw1] The diagrams themselves can be partly rebuilt from the binary, as
 [Rhapsody statecharts](rhapsody-statecharts.md) shows.
 
@@ -59,8 +59,8 @@ The binary shows these parts of it in the strings of the E-M5 III 1.7 block0.[^f
 
 - Header paths `base_framework/include/rhapsody/oxf/OMUList.h`, `omulist.h` and `itronos.h`. They appear in about 290
   assert strings, from inlined list templates. The runtime sources `omreactive.cpp` and `omthread.cpp` also appear.
-- OXF's limit messages for the reactive-object pool, "overflow in OMREactive too many active" and "underflow in
-  OMREactive".
+- Two messages about a counter inside each reactive object, "overflow in OMREactive too many active" and "underflow in
+  OMREactive". See the [checks on the counter](../guides/rhapsody-and-oxf.md#in-the-e-m5-iii).
 - Rhapsody's generated state-entry naming, `<state>_entdef`, for example
   `draw_folder_frames_entdef` in the playback common component.
 - The Observer and Factory classes it is often used with, in about 300 `*Observer` strings.
@@ -73,8 +73,9 @@ These names recur through the code.[^fw1]
 - Components start with `Cmp` (CmpPli and CmpPls for playback, CmpSqp for sequence parts, CmpShc, CmpCCom).
 - GUI classes are named `*_Viewer`, `*_Actuator`, `Menu_*`, `SubApp*` and `userGui*`.
 - `OlyApiShooting` is the shooting API object. Its GND methods are stubs on the OM-5 II.[^fw1]
-- **Class tree.** About 225 classes descend from OXF's `OMReactive` through `Com_TransitionBase` and a linear layer
-  chain, camera → mode → category → component → capability (`Lyb_*LayerBase`).[^fw5] The shooting component, the
+- **Class tree.** About 225 classes descend from OXF's `OMReactive` through `Com_TransitionBase`. The layer
+  bases (`Lyb_*LayerBase`) run in a line, camera → mode → category → component, with capability on a separate
+  branch.[^fw5] The shooting component, the
   sequence parts and the take-picture route to the sequencer are on [C++ shooting layer](cpp-shooting-layer.md).
 
 ### Older bodies
@@ -165,7 +166,8 @@ names.[^inf1]
 
 - The sequencer task waits forever on an event flag (`OlyEvWtCpu`, with a u16 flag id and a wait pattern). When bit 0
   is set, it takes its pending event and runs the handler for the current state. The states are 20-byte
-  records.[^fw4]
+  records.[^fw4] Bit 1 means a message is waiting in the sequencer's queue, such as [a request for a
+  photo](cpp-shooting-layer.md#how-a-take-picture-reaches-the-c-sequencer).
 - The watchdog task blocks on a queue (`OlyQeRdCpu`, with a u16 queue id).[^fw4]
 
 ### Task table route
@@ -414,13 +416,16 @@ E-M5 III 1.7 addresses unless a body is named. Functions are block0 addresses (b
 
 *Task table route.*
 
-| body | task table |
+The scan below found the first task's entry field. The table starts earlier. On the OM-5 II we checked that it
+starts 12 bytes earlier, at `0x60038b5c`.[^fw13]
+
+| body | first entry field (not the table base) |
 |---|---|
 | OM-5 1.2, E-M1 III 1.6, OM-5 II 1.1 | `0x60038b68` |
 | PEN-F 3.1 | `0x600396d0` |
 | OM-1 1.9 | block0 offset `0x180b0` |
 
-*The same record pattern on other bodies, found by scanning each block0.[^fw6]*
+*Where the same record pattern was found on other bodies, by scanning each block0.[^fw6]*
 
 ### Source names, events and properties
 
@@ -541,11 +546,12 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-19. Strings and disassembly of the E-M5 III 1.7 block0.
 [^fw5]: Read in the firmware, 2026-11-25.
 [^fw6]: Read in the firmware, 2026-11-19, by scanning block0 of each body for the record pattern.
-[^fw7]: Read in the firmware, 2026-11-18, in a naming pilot.
+[^fw7]: Read in the firmware, 2026-11-18.
 [^fw8]: Read in the firmware, 2026-11-11.
 [^fw9]: Read in the firmware, 2026-11-23. Block0 listings of stock E-M5 III 1.7 and OM-5 1.2.
 [^fw10]: Read in the firmware, 2026-11-06.
 [^fw11]: Read from the boot area of a flash backup of our E-M5 III, 2026-11-30.
+[^fw13]: Read in the OM-5 II 1.1 firmware for the page on [the other two cores](../hardware/cpu1-cpu2.md).
 [^cam1]: Seen on our E-M5 III.
 [^cam2]: Seen on our E-M5 III, 2026-11-12.
 [^inf1]: Inferred, not traced or tested.
@@ -557,6 +563,12 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-30: We put the capability classes at the end of one line of inheritance. They branch off beside the camera
+  layer.[^fw5]
+- 2026-12-30: We described a pool of reactive objects. The two messages tell us about a counter in one object.
+
+- 2026-12-29: the table of other bodies listed positions from the 2026-11-19 scan as task table addresses. They point at
+  the entry field of the first record.
 - 2026-12-07: these notes once said the E-M5 (Mark I) had no Rhapsody OXF. It has the OXF core, and only the file path strings are
   missing from its build.
 - Until 2026-12-07 this page gave the `am shell sd3` pad value as `0x01030101`. The code writes `0x01030001`.

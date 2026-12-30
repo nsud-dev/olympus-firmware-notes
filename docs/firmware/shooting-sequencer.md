@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 When you press the shutter, a "shooting sequencer" in the main program steps through a series of states: standby,
 preparing, taking the exposure, developing and saving. For each shot it picks one of five take states, such as a normal
@@ -27,7 +27,7 @@ Terms used here:
   take, the StlUhs burst, high-speed sequential, and the two live-view long-exposure states.[^fw2]
 - The C++ take request reaches the sequencer as queue event 11, and Standby stores the request pointer that leads to the
   shot's exposure record.[^fw3]
-- Route 4 is the StlUhs burst path. It runs at a fixed 60 fps whatever the shutter speed, with a limit of 600 frames per
+- Route 4 is the StlUhs burst path. It ran at 60 fps in our test whatever the shutter speed, with a limit of 600 frames per
   burst. Its frame rows must come back every frame.[^cam2][^fw1]
 - States can be added. Copying the table to a free area with extra entries worked on our E-M5 III in a state test. Our
   Live ND builds have 38 entries.[^cam1][^fw1]
@@ -48,8 +48,9 @@ PhotoInMovie.[^fw1]
     - 35 to 37 = DigitalNd, DigitalNdDarkRdy and DigitalNdEnd.
     - The range check is `cmp 37`.
     - The chooser default is `mov 34`, so **every single shot passes through state 34**.
-- HHHR plans state 38.
-- Native states that matter are 15 StlUhs, 25 HsContTake, 29 HsContEnd and the tripod High Res states 25 to 30.[^fw1]
+- An earlier plan for hand-held High Res, since dropped, reserved state 38.
+- Native states that matter are 15 StlUhs, 25 to 29 for high-speed sequential shooting, and 30 PixShiftSrEnd. Tripod
+  High Res shares 25 to 29 and ends in 30.[^fw1]
 - On the OM-5, state 34 is PixShiftSrHandHeldEnd. Its Live ND states 31 to 33 are DigitalNd, DarkRdy and End, in its own
     table.[^fw1]
 
@@ -156,7 +157,7 @@ Time and Composite).[^inf1]
 - Routes seen per drive mode on our E-M5 III: silent single 0, silent sequential L 1, silent or mechanical sequential
     H 3, Pro Capture L 1 and Pro Capture H 3. No drive mode gives route 2 or 4 natively on the E-M5 III. Forcing 4 at
     Standby works.[^cam2]
-- Route 4 (StlUhs) is a **burst path** at a fixed **60 fps** whatever the shutter speed, so frames are clamped to
+- Route 4 (StlUhs) is a **burst path**. It ran at **60 fps** in our test whatever the shutter speed, so frames are clamped to
     about 1/60 s.[^cam2]
 - The burst rate is the UHS rate, picked from {60, 30, 20, 15}. It is picked only when the UHS type (ctx+1990) is 2,
     and it is stored in RAM.[^cam2][^fw1]
@@ -368,6 +369,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: route 4 was described as fixed at 60 fps. That is what we saw in our test. The code can also pick 30, 20 or
+  15.
 - 2026-11-25: how `CapTak_Take::takePicture` hands over to the sequencer was an open question. It is answered above
   (`api_rec.c`, message type 11, queue `0x60`).
 

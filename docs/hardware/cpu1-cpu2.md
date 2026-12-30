@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III's main chip has three control cores of the same kind, called CPU0, CPU1 and CPU2. CPU0 runs the menus, the
 shooting sequence and most of what we patch. Judging by their task names, CPU1 feeds the image engine and runs the
@@ -11,8 +11,8 @@ wireless link and graphics, and CPU2 runs the movie recorder and three still-rec
 firmware for CPU1 and CPU2, because each core runs its own copy of the operating system with its own fixed list of
 tasks.
 
-All of it was read from E-M5 III 1.7 block0 and compared with the OM-5 II 1.1, and nothing here has been watched on a
-camera yet.[^fw1]
+The task tables and mechanisms were read from E-M5 III 1.7 block0 and compared with the OM-5 II 1.1.[^fw1] A few effects
+were seen on our E-M5 III, and the footnotes identify those observations.
 
 The mechanisms the cores share, such as lock bits, doorbells, call rings and the Inter System Communication (ISC) mailbox to the ARM, are
 explained in [Core communication](../guides/cores.md). The kernel is μITRON.
@@ -114,9 +114,10 @@ id.[^fw1]
 
 *Task and name tables in the E-M5 III 1.7.[^fw1] The OM-5 II 1.1 is in [Other bodies](#other-cameras).*
 
-The tables were cross-checked against om-emu's native CPU1 and CPU2 runs. The ids `0x100f`, `0x1027`, `0x1028` and
-`0x2004`, `0x2019`, `0x201a` start the entries om-emu recorded.[^emu1] They were also checked against the ids stage 1
-starts, `0x1018` USRSTART_LOAD_1 and `0x2015` USRSTART_LOAD_2.[^fw1]
+We ran CPU1 and CPU2 in om-emu, one at a time beside CPU0. Three task entries on each core matched the tables,
+ids `0x100f`, `0x1027` and `0x1028` on CPU1 and `0x2004`, `0x2019` and `0x201a` on CPU2.[^emu1]
+The notes for a newer version of om-emu report the same three tasks on CPU1.[^up1] The tables were also checked
+against the ids stage 1 starts, `0x1018` USRSTART_LOAD_1 and `0x2015` USRSTART_LOAD_2.[^fw1]
 
 ### Static tasks of CPU1 and CPU2
 
@@ -269,7 +270,7 @@ request. The other core dispatches the newly ready task on interrupt return.[^in
 | system (interrupt) stack | `0x62079f40` +`0x2000` | `0x6207bf40` +`0x800` | `0x6207c740` +`0x800` (to `0x6207cf40`) |
 | kernel data (init stack first) | `0x6207cf40` to ~`0x62091170` | **`0x6253c580` to ~`0x62549400`** | **`0x62559480` to ~`0x62560500`** |
 | uncached kernel words | `0xa26ade80` to `0xa26adf8c` | `0xa26ae2b0` to `0xa26ae3bc` | `0xa26ae4d8` to `0xa26ae524` |
-| local page (early stack `0x470007fc`, library at `0x47000800`) | `0x47000000`–`0x47001800` | same address | same address |
+| local page (early stack `0x470007fc`, library at `0x47000800`) | `0x47000000`–`0x47002000` | same address | same address |
 | doorbell register block | `0x99200400` | `0x99300400` | `0x99b00400` |
 | incoming kernel-call slots (31 × 52 bytes) | `0xa25ea2c8` | `0xa25ea914` | `0xa25eaf60` |
 | outgoing message slots (16 × 52 bytes) | `0xa25eb5ac` | `0xa25eb8ec` | `0xa25ebc2c` (to `0xa25ebf6c`) |
@@ -298,8 +299,9 @@ The kernel data ends are the highest pointer in each config.
 
 > [!WARNING]
 > On our E-M5 III using test firmware, a build once grew the program's last section right up to the 6 KB library, and
-> the camera reset once at every power-on.[^cam2] Our rule since then is to leave at least a cache line, and better
-> 4 KB, between our code and any memory another core uses.
+> the camera reset once at every power-on.[^cam2] Where the section ended is the most likely cause, and that isn't
+> proven. Our rule since then is to leave at least a cache line, and better 4 KB, between our code and any memory another
+> core uses.
 
 ## Start-up
 
@@ -387,10 +389,10 @@ releases CPU1 and CPU2.[^fw1]
 - **Bits 3, 4 and 5** mean the call ring from CPU0, CPU1 or CPU2 has entries. Each core has a drain routine per
   ring.[^fw1]
 
-Bells from the ARM use a second set of bits in the same blocks. The ARM sets them at +`0x400`, each core clears them at
-+`0x404` and takes them on **interrupt 171**. Bit 14 is an ISC message on every core. CPU0 also takes bit 13 (ARM
-started) and bit 15 (ARM stopped). An MN103 core rings the ARM at its own block +`0x480`. Details are in
-[ARM link](isc-link.md).[^fw1]
+Bells from the ARM use a second set of bits in the same blocks. The offsets here count from each core's interrupt
+controller, `0x99200000` on CPU0. The ARM sets the bits at +`0x400`, and each core clears them at +`0x404` and takes them
+on **interrupt 168**.[^fix6] Bit 14 is an ISC message on every core. CPU0 also takes bit 13 (ARM started) and bit 15 (ARM
+stopped). An MN103 core rings the ARM at its own block +`0x480`. Details are in [ARM link](isc-link.md).[^fw1]
 
 ### Remote kernel calls (CPUCONN)
 
@@ -510,19 +512,17 @@ different addresses.
 
 ## Open questions
 
-Two questions are open, and one check could settle much of the page on a running camera.
+None of these tables has been compared with a running camera. Two questions are open.
 
 - What the CPUn message slots (doorbell bit 2) carry.
 - The static object tables behind the name groups, that is where each semaphore and queue is defined. The semaphore
   type of group 2 is by elimination only.
-- A live check needs no build. The system shell's `od tsk1`, `od tsk2` and `syscall` print the CPU1 and CPU2 task
-  states and call rings. So a Wi-Fi shell session could confirm the tables on the camera.
 
 ## Further reading
 
 - [Core communication](../guides/cores.md) explains the lock bits, doorbells and call rings the cores share.
 - [Still image back end](../firmware/still-backend.md) covers the record pipeline on CPU0.
-- [Caches and the access monitor](caches.md) gives the likely reason for the power-on reset.
+- [Caches and the access monitor](caches.md) gives a possible mechanism for the power-on reset.
 
 ## Address reference
 
@@ -589,7 +589,9 @@ work, and amber for a correction.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred from task names and neighbouring code, 2026-11-25.
 [^inf3]: Inferred, 2026-11-25. The handler does nothing else, and the call sites follow ready-queue updates.
-[^emu1]: Seen in om-emu's native CPU1 and CPU2 runs.
+[^emu1]: Seen in om-emu running the E-M5 III 1.7 program with our CPU1 and CPU2 patches, 2026-11-22.
+[^up1]: Read in om-emu's notes at commit [`9aa22f3d`](https://github.com/flatpanda/om-emu/commit/9aa22f3d), 2026-12-29.
+    Not run by us.
 [^emu2]: Seen in om-emu running the E-M5 III 1.7 program, 2026-11-22.
 [^cam1]: Seen on our E-M5 III in the Live ND work, 2026-11-12.
 [^cam2]: Seen on our E-M5 III in the Live ND work, after a test build reset at power-on.
@@ -599,9 +601,14 @@ work, and amber for a correction.
 [^fix3]: Correction, 2026-11-25. The call-ring area was given earlier as ending at `0xa26249f4`.
 [^fix4]: Correction, 2026-11-25. The read order was given earlier as 1, 7, 2, 3 and so on.
 [^fix5]: Correction, 2026-11-25. The ARM power lease task was described earlier as a CPU0 task (`TSK_CA9PWR_MNGR`).
+[^fix6]: Correction, 2026-12-29. The bells from the ARM were given earlier as interrupt 171, which is the ARM watchdog.
 
 ## History
 
+- 2026-12-29: the local memory range stopped at `0x47001800`. The library starts at `0x47000800` and occupies
+  `0x1800` bytes, so the range in use extends to `0x47002000` (exclusive).
+
+- 2026-12-29: the bells from the ARM were given as interrupt 171. They arrive on 168, and 171 is the ARM watchdog.
 - 2026-11-25: the CPU0 task table was found to start at `0x60038b5c`, 12 bytes before `0x60038b68`. The "+16 field,
   mostly N+1" seen before is the next record's id.
 - 2026-11-25: `MOV_ENC_VIDEO_CPU1`, `MOV_ENC_AUDIO_CPU1`, `AUD_BRIDGE_LITE_CPU1` and `IMGPRO_MDL_CPU1/2` moved from

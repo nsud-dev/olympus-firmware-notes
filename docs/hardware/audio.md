@@ -3,14 +3,14 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The camera records sound for movies and voice memos, and plays beeps, shutter sounds, movie sound and slideshow music.
 Sound passes through an external codec chip and, inside the main chip, a serial audio port and a sample converter. The
 codec chip is identified by its register layout rather than by name, and the OM-5 II program drives audio the same way,
 with a few small fixes.
 
-Everything here is desk research, from the firmware and an emulator, and nothing was run on the camera.
+These findings come from the firmware and an emulator. They lack confirmation on a camera.
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II is named. They are listed in the
 [address reference](#address-reference). Codec register names follow the public WM8962 register map and are inferred
@@ -21,11 +21,12 @@ like the chip itself.[^inf2]
 - The codec's register layout matches the Wolfson (now Cirrus Logic) WM8962.[^fw1][^inf1]
 - The codec is set up from 37 ready-made lists of register writes, one for each situation. Most of the fine tuning comes
   from the camera's settings tables, not from the lists.[^fw1]
-- Movies and voice memos record at 48 kHz 16-bit by default. A 96 kHz 24-bit mode is built in, behind one flag in the
-  movie settings.[^fw1]
+- Movies and voice memos record at 48 kHz 16-bit by default.[^fw1] For movies, the E-M5 III's Recording Rate menu also
+  offers 96 kHz 24-bit.[^ext1] The code picks that format from one flag in the movie settings.[^fw1] We haven't traced
+  how the menu sets it.
 - With the built-in mic and the limiter off, the stock 1.7 firmware starts recording with part of the limiter-on
   settings. The OM-5 II firmware fixed this.[^fw1][^inf1]
-- The OM-5 II is nearly the same. 34 of the 37 lists are identical. It adds USB audio for the webcam mode and a check of
+- The OM-5 II is nearly the same. Most of the 37 lists are identical. It adds USB audio for the webcam mode and a check of
   which audio formats a connected HDMI screen accepts.[^fw2][^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, OM-3, OM-1 II and OM-1. Mostly the same on the E-PL7 and E-P5. [All cameras](../bodies/cameras.md).*
@@ -53,7 +54,7 @@ time. The table lists every layer.
 | audio tasks | CPU0 `AUD_MAIN` and five helpers, CPU2 `AUD_WAKEUP` and `AUD_LEVEL_MONITOR` (see [Tasks](#tasks)) | message loop, record and play sequences |
 | sequences | `aud_seq_*` | power, device change, play, record, WAV chunks, slate tone |
 | codec scripts | a dispatcher, a runner and 37 lists | register write lists per state (see [Codec register scripts](#codec-register-scripts)) |
-| codec bus | a queue, a sender and a single-access function | SPI on serial channel 3, 4 MHz |
+| codec bus | a queue, a sender and a single-access function | SPI on logical serial channel 3 (port 1), 4 MHz |
 | serial audio port | its driver, IRQ 23 | I2S-type port with a ping-pong DMA per direction |
 | sample converter | `sca_drv_*`, IRQ 24 | memory-to-memory mix, gain and format conversion |
 
@@ -65,7 +66,7 @@ The codec is an external chip with 16-bit registers. The program keeps a shadow 
 start from a default table. Register writes go through one write function, called with a register and a value. It
 refuses addresses above `0x4d00`.[^fw1]
 
-**Bus.** The codec is driven over SPI on serial channel 3.[^fw1]
+**Bus.** The codec is driven over SPI on logical serial channel 3, which is port 1.[^fw1]
 
 - A write is queued as a 6-byte entry {u16 type, u32 frame}. The queue holds up to 1,400 entries. Type 0 is a register
   write, type 1 a delay.
@@ -91,8 +92,7 @@ Cirrus Logic) WM8962** codec.[^inf1] The evidence is this.
   clocking and PLL, `0x9b`-`0xa2` FLL, `0x108`-`0x10f` filters, `0x114`-`0x119` DRC, `0x300` and `0x40d` DSP
   control.[^fw1]
 
-A read of the chip-ID register over the Wi-Fi shell (`aud ic` and an address, see [Debug shell](#debug-shell-aud))
-would settle it.
+A read of the chip-ID register would settle it.
 
 **Calibration trims.** One function reads property `0x3af9` index 0 and 1, one signed value per channel. It looks the
 value up in a table and writes registers `0x101`/`0x104` and the top five bits of `0x10d`/`0x10f`.[^fw1] This reads
@@ -275,16 +275,16 @@ writes the recorded sound into the movie file, next to the video. Movie sound is
 
 ## Sample rates and formats
 
-Two sample formats run through the whole audio path. Which one a movie uses comes down to one flag, and the menu that
-sets it has not been found.
+Two sample formats run through the whole audio path. The E-M5 III's Recording Rate menu offers both for
+movies.[^ext1] In the code the choice comes down to one flag, and we haven't traced the path from the menu to it.
 
 **48 kHz, 16-bit stereo** is the default everywhere. **96 kHz, 24-bit stereo** exists in the codec scripts, the record
 and play sequences and the debug recorder.[^fw1]
 
 **Movie audio.** The movie recorder sets 2 channels, 16 bits and 48000 Hz unless byte `+0xd` of the movie settings
 record is set. Then it sets 24 bits and 96000 Hz. That byte is copied from byte `+0x16` of the settings message. The
-AVM filler then writes LPCM with bitrate = bits × rate × 2.[^fw1] Which menu item sets the byte, and whether any
-E-M5 III menu does, is open. See also: [movie encoder stack](../firmware/movie-stack.md#audio-filler-0x603ed33a).
+AVM filler then writes LPCM with bitrate = bits × rate × 2.[^fw1] The Recording Rate menu presumably sets the byte, but
+we haven't traced that.[^inf4] See also: [movie encoder stack](../firmware/movie-stack.md#audio-filler-0x603ed33a).
 
 **Where the 96 kHz flag comes from.** The settings message is built from the movie recorder's per-mode record. The
 record is `0x408` bytes per mode, with a u16 mode index.[^fw1]
@@ -292,11 +292,11 @@ record is `0x408` bytes per mode, with a u16 mode index.[^fw1]
 - The message's byte `+0x16` is copied from record `+0x310` (sub-record `+0x2bc`, field `+0x54`).[^fw1]
 - Nothing in the movie code range writes `+0x310` by name. So the record is likely filled as a block from a CPU0
   settings message.[^inf1]
-- The CPU0 side, and so the menu item, is still open.
+- The CPU0 side, which would connect the menu to the record, is still open.
 
 **96 kHz clips.** The album code (`albm`) keeps `audio_quality` per clip (1 = 48kHz16bit, 2 = 96kHz24bit) and refuses
-to mix qualities in one album. The web server reports it per file, from file info `+0x6c`.[^fw1] So a 96 kHz clip is a
-supported file type, whatever sets it.
+to mix qualities in one album. The web server reports it per file, from file info `+0x6c`.[^fw1] So the
+program recognises 96 kHz clips, which fits the menu. We haven't recorded one to check.
 
 **OM-5 II 1.1 guard.** The same message builder exists, with its fields moved down one byte. The movie-recorder setup
 picks 96 kHz / 24-bit only when two conditions hold. Otherwise it forces 48 kHz / 16-bit.[^fw1]
@@ -338,8 +338,9 @@ setting, and each play can send it to several outputs at different volumes.
 
 ## Debug shell `aud`
 
-The user shell has an `aud` command. Its read-only items are useful for a camera check over the
-[Wi-Fi shell](../features/wifi-debug-shell.md).[^fw1]
+The user shell has an `aud` command. By our reading of the code, most of the items below only read. `aud log` can also
+clear, start and stop its log, and `aud debug` sets message levels.[^fw1] None of them is on the Wi-Fi shell page's
+[safe list](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 | command | does |
 |---|---|
@@ -349,17 +350,17 @@ The user shell has an `aud` command. Its read-only items are useful for a camera
 | `aud log 0..3` | print / clear / start / stop the access log |
 | `aud debug MODE` | message levels |
 
-*Read-only `aud` commands.[^fw1]*
+*`aud` commands that mainly read.[^fw1]*
 
-Commands that change state are not for a first check. They are `write_reg`, `poweron`, `poweroff`, `video_on`,
+The commands that change state are `write_reg`, `poweron`, `poweroff`, `video_on`,
 `video_off`, `rec` (records to `AUD_DEBUG_BUFF_ADDR`), `play`, `play_wav`, `ld_bgm`, `set_vol`, `set_dev`, `set_mic`,
 `sound`, `repeat` and `detect` (fakes a headphone insert). `dbgaud` is a separate tool for
 `CapAud_AudioCtrl`.[^fw1]
 
 ## OM-5 II 1.1 compared
 
-The OM-5 II uses the same codec and the same scripts. 34 of the 37 lists are identical, entry for entry. The serial
-audio port and converter registers are the same.[^fw2]
+The OM-5 II program expects the same codec register layout and uses nearly the same scripts. Most of the 37 lists are
+identical, entry for entry. The serial audio port and converter registers are the same.[^fw2]
 
 The differences are these.[^fw2]
 
@@ -413,17 +414,17 @@ very likely works the same way.[^inf3]
 
 ## Open questions
 
-No camera test has been run yet. A read-only check over the Wi-Fi debug shell is the next step.
+These questions are still open.
 
-- Confirm the codec part with a chip-ID register read (`aud ic`) over the Wi-Fi shell.
+- Which codec chip is fitted. Its chip-ID register hasn't been read.
 - Which inputs and outputs this body wires (internal mic, 3.5 mm mic jack, speaker, HDMI). The code carries all of
   them.
 - What pin `0x74` does, and the exact serial-port format fields (`+0x04`, `+0x08`, `+0x54`, `+0x58`).
-- The CPU0 code and menu item that set the 96 kHz / 24-bit flag (movie record `+0x310`, message `+0x16`), and what the
+- The CPU0 code between the Recording Rate menu and the 96 kHz / 24-bit flag (movie record `+0x310`, message `+0x16`), and what the
   OM-5 II's new guard field `+0x06` holds. The chain below that is traced.
 - What the notch filter removes. The property values (ALC, DRC, wind coefficients) were not decoded.
 - Whether a card program can play through play-memory on the camera, and what a play count of 0 does.
-- Whether the stock limiter quirk is audible. Record a test clip with the internal mic, limiter off.
+- Whether the stock limiter quirk is audible.
 
 ## Further reading
 
@@ -536,15 +537,24 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25.
-[^fw2]: Read in the OM-5 II 1.1 firmware and compared list by list on the expanded RAM image (`audio_tables.py --diff`), 2026-11-25.
+[^fw2]: Read in the OM-5 II 1.1 firmware and compared list by list on the expanded RAM image with our own script, which isn't published, 2026-11-25.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred from the public WM8962 register map, 2026-11-25.
 [^fw3]: Read in the OM-5 II 1.1 program in emulator RAM (the code at `0x608xxxxx` is copied there at boot), 2026-12-04.
 [^inf3]: Inferred from the OM-1 driver notes of an emulator project and the matching OM-5 II strings, 2026-12-04.
 [^fix1]: Corrected 2026-11-25. An earlier version mapped serial channel 3 to block `0x98600000`.
+[^inf4]: Inferred from the manual and the code, 2026-12-29.
+[^ext1]: [E-M5 Mark III manual](https://download.omsystem.com/pages/inst/em5m3/manual_em5m3_ENU.pdf#page=150), p. 150.
+    Checked 2026-12-29.
 
 ## History
 
+- 2026-12-29: we said it was open whether any E-M5 III menu selects 96 kHz sound for movies. The manual lists it under
+  Recording Rate.
+- 2026-12-29: we gave an exact count of the codec lists that are identical in the OM-5 II. It didn't fit the differences
+  we list, so the page now says most of them.
+- 2026-12-29: we called 96 kHz clips a supported file type. The code recognises them, but that doesn't show that the
+  E-M5 III can record them.
 - 2026-11-25: serial channel 3 was first read as block `0x98600000` from the serial-port table. It is a logical channel
   that maps to port 1, block `0x98200000`.
 
