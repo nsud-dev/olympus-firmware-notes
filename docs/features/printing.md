@@ -3,29 +3,31 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
-The camera can print photos in two ways. It can send them straight to a printer over a USB cable with PictBridge, or
-save a Digital Print Order Format (DPOF) print order on the card for a shop or a printer to read later. The E-M5 III
-1.7 firmware's printing code and print settings are mapped here so the area is known, and the OM-5 1.2 and OM-5 II 1.1
-firmware are compared with it.
+The E-M5 III can save a print order on the card, a list of pictures and copies for a print shop to use later. It uses the
+Digital Print Order Format (DPOF).[^ext1] The firmware also has code for printing straight to a printer over USB with
+PictBridge. The manual doesn't mention that, and Print isn't among the USB choices it shows, so we don't know whether an
+owner can use it.[^ext2]
 
-All of it is desk research with no camera runs. Module names come from our symbol table's module list and string sets
-from block0 of each of the three programs, and no function was disassembled for this page.[^fw1] No mod use is
-proposed.[^inf1]
+This page maps the printing code in the E-M5 III 1.7 firmware and compares it with the OM-5 1.2 and OM-5 II 1.1. We
+worked from module names and text strings, without following the code of any function or testing it on a camera.[^fw1]
+Names like these show that code exists. They don't show that it can be reached or that it works.
 
 Addresses are E-M5 III 1.7 block0 addresses unless the OM-5 II is named. They are collected in
 [Address reference](#address-reference).
 
 ## Summary
 
-- For direct printing (PictBridge) the printer acts as the computer, the USB host, and the camera as a Picture Transfer
-  Protocol (PTP) device. The two sides swap XML "scripts" as files with fixed names, and the camera reads them with the
-  open-source Expat 1.95.5 XML parser.[^fw1][^fw2]
+- Print orders are a stock feature. You choose the pictures and the number of copies in playback, and a shop that supports
+  DPOF can print from the card. RAW files and movies can't be included.[^ext1] The order is saved as
+  `MISC/AUTPRINT.MRK`.[^fw1]
+- Direct printing is unconfirmed. In the PictBridge standard the printer acts as the computer, the USB host, and the
+  camera as a Picture Transfer Protocol (PTP) device. The two sides swap XML "scripts" as files with fixed names, and the
+  camera's code for reading them is the open-source Expat 1.95.5 XML parser.[^fw1][^fw2]
+- The code has an Easy print, which uses the printer's defaults, and a Custom print with five modes. One of them prints
+  from a saved print order.[^fw1]
 - The printing code runs from the menus down to USB in about 1,670 functions across 75 modules.[^fw1]
-- The camera offers Easy print, which uses the printer's defaults, and Custom print, which has five modes. The paper
-  sizes on offer come from the printer.[^fw1]
-- DPOF print orders are written to `MISC/AUTPRINT.MRK`, and custom print can print straight from them.[^fw1]
 - The OM-5 1.2 has the same printing code and screens as the E-M5 III. The OM-5 II 1.1 keeps the PictBridge engine and
   print orders but has no PictBridge screens.[^fw1]
 
@@ -50,7 +52,7 @@ The printing code sits in layers, from the menus at the top down to USB.[^fw1]
 | XML parser | Expat 1.95.5, matched by source[^fw2] | | parses printer scripts |
 | transport | DPST queues `QDPSTAPP` / `QDPSTDPS`, `[TPC DPST]` errors | | between the DPS engine and the PTP layer |
 | PTP object store | `SAICAS_*` session, read, write, delete handlers | | serves the script files as PTP objects |
-| USB | TPC class "print" (`usb tpc` value 1), USB Mode option 6 | | see [USB](../hardware/usb.md) |
+| USB | TPC class "print" (`usb tpc` value 1), USB Mode value 2, absent from the manual's connection choices[^ext2] | | see [USB](../hardware/usb.md) |
 
 *Printing layers on the E-M5 III, top to bottom. Function counts are module-attributed functions.[^fw1]*
 
@@ -59,9 +61,10 @@ Module-attributed functions across these files add up to about 1,670 in 75 modul
 ## PictBridge session
 
 In a PictBridge session the printer acts as the computer and the camera acts as a device on its cable. The two sides
-swap short text files that ask and answer questions. A print goes like this.
+swap short text files that ask and answer questions. From the names in the firmware, a print is meant to go like
+this.[^inf1] We haven't seen one, and the first step needs a Print option that the E-M5 III manual doesn't list.[^ext2]
 
-1. The camera's USB Mode is set to Print, or the user picks Print when the cable goes in.
+1. The camera goes into its Print USB mode.
 2. The camera and the printer find each other by reading each other's "discovery" files.
 3. The camera asks what the printer can do, for example which paper sizes it takes.
 4. The user picks images and settings on the camera.
@@ -81,18 +84,17 @@ The details of each step, as the firmware names them, follow.
   `ERROR_STATUS_WARNING` (continue possible) or `ERROR_STATUS_FATAL`.[^fw1]
 - **Printer errors the app sees.** `API_ERROR_PRINT_PAPER`, `_PRINT_INK`, `_PRINT_JAMMING`, `_PRINTER`,
   `_CONNECT_PRINTER`, `_NO_DPOF`, `_CANNOT_PRINT`.[^fw1]
-- **Callbacks.** `CBC_EASY_PRINT`, `CBC_CUSTOM_PRINT` and `CBC_RESERVE_PRINT`, with status codes `CBS_READY_PRINT`,
-  `CBS_START_PRINT`, `CBS_END_PRINT`, `CBS_PRINTER_ERROR`, `CBS_RECOVER_PRINTER_ERROR`, `CBS_CHANGE_PRINTER_SETTING`
-  and `CBS_GET_PRINT_COUNT`.[^fw1]
+- **Progress reports.** The code has names for three kinds of job (easy, custom and print order), and for reporting that
+  a print is ready, started, finished or in trouble. The [address reference](#address-reference) lists them.[^fw1]
 - **Enable parameter.** `PRM_MODE_DPS_ENABLE` has id `0x0da1`, is stored in flash and defaults to 1.[^fw1] Its effect
   is untraced.[^inf1]
 
 ## Print modes and settings
 
-The camera offers two kinds of direct printing. Easy print takes the printer's own settings, and custom print lets the
-user choose them.
+The code has two kinds of direct printing. Easy print takes the printer's own settings, and custom print has settings for
+the user to choose. We don't know whether either can be reached on the camera.
 
-- **Easy print.** Prints the current playback image with the printer's defaults. Its methods are
+- **Easy print.** For the current playback image, with the printer's defaults. Its methods are
   `startEasyPrintService`, `select`, `print`, `abortPrint`, `continuePrint` and `endEasyPrintService`.[^fw1]
 - **Custom print.** It has five modes.[^fw1]
     - `PRINT_MODE_NORMAL` 0, selected frames
@@ -108,8 +110,10 @@ user choose them.
 
 ## DPOF print orders
 
-A print order is a list of images and copies saved on the card. Shops and some printers can read it. The user marks
-images and copy counts in playback, and the camera writes the list to the card.
+A print order is a list of images and copies saved on the card. You mark the images and copy counts in playback, and a
+print shop that supports DPOF can print from the card. RAW files and movies can't go in an order. The camera can't edit an
+order made on another device, and making a new one deletes it. You can also remove single pictures or reset the whole
+order.[^ext1]
 
 - **Edit layer.** `CmpRPri_ReservePrintComponent` and `OlyHfwOpeRsvPrt` provide `start`, `singleMode`, `reservePrint`,
   `changePrintCount`, `changeDatePrint`, `hasReservation`, `eraseReservation` and `canReserve`. Playback flags each
@@ -123,9 +127,9 @@ images and copy counts in playback, and the camera writes the list to the card.
 
 ## OM-5 and OM-5 II
 
-The OM-5 keeps everything. The OM-5 II program uses a newer menu system without printer screens, so a camera running it
-probably cannot print over USB, while print orders probably still work.[^inf1] The table shows which parts each
-program has.
+The OM-5 has the same printing code as the E-M5 III. The OM-5 II uses a newer menu system without the PictBridge
+screens.[^fw1] That doesn't show a lost feature, because we haven't confirmed that the E-M5 III offers direct printing
+either. The table shows which parts each program has.
 
 | item | E-M5 III 1.7 | OM-5 1.2 | OM-5 II 1.1 |
 |---|---|---|---|
@@ -134,12 +138,13 @@ program has.
 | PictBridge key-assign handlers (`customKeyAssignment_*_dps*`) | yes | yes | **no** |
 | `usb tpc ... print` and USB "print select" handler name | yes | yes | yes |
 | DPOF edit layer and `AUTPRINT.MRK` writer | yes | yes | yes |
-| `MediaCtrl::erasePrintReservation` (reset all print orders) | no | no | **new** |
+| a function named `MediaCtrl::erasePrintReservation` | no | no | yes |
 
 *Printing parts in the three programs, from string-set diffs of the three block0 images.[^fw1]*
 
 The OM-5 II moved to the newer menu system and did not carry the PictBridge screens over. The PictBridge engine below
-it is still in the image. A new "reset print orders" path was added for the new menu.[^fw1]
+it is still in the image, along with a newly named function for clearing print orders.[^fw1] Clearing them isn't new in
+itself, because the E-M5 III's menu can already do it.[^ext1]
 
 Language resources in OM-5 II block1 still hold "Print Order", "Reset Print Orders", "PC/Custom Print" and "Print Mode
 Select".[^fw1] Whether the OM-5 II USB menu still offers Print is unchecked. So is whether its print-order screen is
@@ -147,6 +152,7 @@ reachable. A menu walk in the om-emu emulator would settle both.[^inf1]
 
 ## Open questions
 
+- Whether direct printing can be reached on a stock E-M5 III, and whether it works.
 - Which CPU runs `DPS_MAIN`, and the DPS task's message ids.
 - What `PRM_MODE_DPS_ENABLE` gates.
 - Whether the OM-5 II USB menu and playback menu have Print and Print Order entries (om-emu).
@@ -188,7 +194,7 @@ start of a run of names.
 | script tags | from `0x60e64d57` |
 | capability log strings | from `0x60b45183` |
 | `API_ERROR_*` printer errors | from `0x60aa45d1` |
-| `CBC_*` callbacks and `CBS_*` status codes | from `0x60aa5309` |
+| job callbacks `CBC_EASY_PRINT`, `CBC_CUSTOM_PRINT`, `CBC_RESERVE_PRINT`, and status codes `CBS_READY_PRINT`, `CBS_START_PRINT`, `CBS_END_PRINT`, `CBS_PRINTER_ERROR`, `CBS_RECOVER_PRINTER_ERROR`, `CBS_CHANGE_PRINTER_SETTING`, `CBS_GET_PRINT_COUNT` | from `0x60aa5309` |
 | `PRM_MODE_DPS_ENABLE` | `0x613a96a1` |
 | `PRINT_MODE_*` names | from `0x60af31c1` |
 | date stamp values | from `0x60aeb9f8` |
@@ -207,4 +213,15 @@ work, and amber for a correction.
     E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1 programs. No function was disassembled.
 [^fw2]: Read in the firmware. Expat was matched by its source code.
 [^inf1]: Inferred. Not traced to the end.
+[^ext1]: [E-M5 Mark III manual](https://download.omsystem.com/pages/inst/em5m3/manual_em5m3_ENU.pdf#page=120),
+    pp. 120–121. DPOF is also among the standards on p. 244. Checked 2026-12-29.
+[^ext2]: [The same manual](https://download.omsystem.com/pages/inst/em5m3/manual_em5m3_ENU.pdf#page=208), searched for
+    PictBridge and direct printing without a match. The USB choices are on p. 208. Checked 2026-12-29.
+
+## History
+
+- 2026-12-29: we said the camera can print straight to a printer over USB. We had only found names for that code. The
+  E-M5 III's manual describes print orders and doesn't mention PictBridge.
+- 2026-12-29: we gave Print as USB Mode option 6. Its value is 2. We also called resetting all print orders new in the
+  OM-5 II, but the E-M5 III has it.
 

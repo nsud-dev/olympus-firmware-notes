@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III can find several faces in a picture. On the OM-5 you can tap the one you want in focus.
 Both cameras use the same [face and eye detector](face-detect.md), so we could add the OM-5's Face Selection
@@ -71,7 +71,8 @@ When we ran OM-5 II 1.1 in om-emu, the AF menu offered Face & Eye Detection but 
 Even the log line `[TARGET_PRIORITY] SUBJECT DETECT` refers to the face target toggle.[^fw1]
 
 The E-M1 III 1.6 has the `MODE_SUBJECT_DETECT` key, `MDET_DL` code and the same “Tracking Subject”,
-Motorsports and Trains strings as the OM-5 1.2.[^fw1] On the E-M1X the corresponding code sends a picture to
+Motorsports and Trains strings as the OM-5 1.2.[^fw1] Those names show shared code and text. They don't show that you
+can select the feature, and we haven't checked the E-M1 III's menus. On the E-M1X the corresponding code sends a picture to
 the second chip. The [single-chip bodies](subject-detection.md#middle-generation) retain parts of that path
 but have no network executor or weights.[^fw3][^fw1] Among the Olympus and OM System bodies we compared, we
 found subject detection in stock firmware only on the E-M1X and the OM-1 family, including the OM-3.[^inf1][^fw2]
@@ -95,10 +96,10 @@ The proposed order starts with the smallest changes.[^pol1]
 2. C-AF Center Start.
 3. A study of the tracker swap.
 
-Two scripts support the work.[^fw1]
+Two scripts of our own, which we haven't published, support the work.[^fw1]
 
-- A function-to-string cross-reference script. Note that objdump prints immediates in decimal.
-- A dump of the GUI strings of any body. English is language 5 on the OM-5 and OM-5 II, and language 8 on the E-M5 III
+- One finds which functions use a given string. Note that objdump prints immediates in decimal.
+- One lists the menu text of any body. English is language 5 on the OM-5 and OM-5 II, and language 8 on the E-M5 III
   and E-M1 III.
 
 ## Older bodies

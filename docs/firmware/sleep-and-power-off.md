@@ -3,14 +3,17 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
-Left alone, the camera dims its screen, goes to sleep, and 5 minutes later switches itself off. That happens whether
-Auto Power Off is set to 30 minutes or 4 hours. By the code, what the longer setting buys is time in which a half-press
-of the shutter button can still start the camera again.[^fw6] We have seen that work after a 6-minute sleep.[^cam2]
+Left alone, the camera dims its screen and goes to sleep. With Auto Power Off set to 30 minutes or longer, the
+code shows two switch-offs.[^fw1][^fw6]
 
-Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The standby and power-off
-code runs from the 6 KB fast-memory library at `0x47000800`, copied from block0 at `0x61483000`.
+- **After 5 minutes of sleep**, the camera switches off. A half-press of the shutter button can still start the camera.
+- **At the Auto Power Off time**, counted from the start of sleep. An alarm starts the camera briefly so that it can switch
+  off again, and this time the half-press isn't armed.
+
+So what the longer setting buys is time in which a half-press still works. On our camera one worked 6 minutes into
+sleep.[^cam2] We haven't tried one after the alarm.
 
 ## Summary
 
@@ -18,14 +21,15 @@ code runs from the 6 KB fast-memory library at `0x47000800`, copied from block0 
 |---|---|---|---|
 | backlight time after the last touch | dims the screen | | kept |
 | sleep time after the last touch, 1 minute by default | sleeps, in a low-power standby | a button, a card or the power switch | kept |
-| 5 minutes after sleep began | switches off | a half-press, a card going in or the power switch, each through a fresh start | lost |
+| 5 minutes after sleep began | switches off, with the half-press still armed | a half-press, a card going in or the power switch, each through a fresh start | lost |
 | Auto Power Off time after sleep began, 4 hours by default | an alarm starts it briefly so that it can switch off for good, by the code | the power switch, going by a manual for another model. The code we read doesn't explain how | lost |
 
 *An E-M5 III left alone with Sleep and Auto Power Off on.[^fw1][^map1][^cam2][^fw6][^man2]*
 
 On the camera we have seen a half-press wake it 1 minute and 6 minutes into sleep. The rest is read in the firmware,
 apart from the power switch in the last row, which [After the auto power-off alarm](#after-the-auto-power-off-alarm)
-explains. Once the camera has switched off, other buttons may not wake it, so use the half-press or the power switch.
+explains. After the switch-off at 5 minutes, other buttons may not wake the camera, so use the half-press or the power
+switch. After the alarm, by the code, the half-press isn't armed either.[^fw6]
 
 - Two Auto Power Off settings differ from that table. At 5 minutes the last two rows happen together, so the camera goes
   straight to the final power-off and the last row applies. At Off there is no alarm, so the half-press stays
@@ -33,11 +37,14 @@ explains. Once the camera has switched off, other buttons may not wake it, so us
 - Setting Sleep to Off also disables auto power-off, so the camera never turns itself off. The manuals say the same
   thing in their own words.[^fw1][^man1] Quick Sleep, a separate setting with shorter times, has to be off too. It is
   off by default.[^fw6][^map1]
-- A quick switch off and on doesn't restart the camera. If the power switch is already back on when the power-off code
+- By the code, a quick switch off and on doesn't restart the camera. If the power switch is already back on when the power-off code
   makes its last check, the camera keeps running with memory kept.[^fw1][^inf1]
 - Long gaps in an interval sequence are real power-offs, so memory is lost between those frames.[^fw1]
 - The OM-5 and OM-5 II run the same sleep and power-off code, apart from one shared flag. See
   [Other cameras](#other-cameras).[^fw2]
+
+Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. The standby and power-off
+code runs from the 6 KB fast-memory library at `0x47000800`, copied from block0 at `0x61483000`.
 
 ## Settings
 
@@ -416,6 +423,9 @@ The firmware's `sdk` console has power commands.[^fw1]
 - `sdk sleep` with `dbg`, `api start`, `api stop`, `api state`, `sleep_api`, `sleep_off` or `charge_sleep`.
 - `sdk api <mode> <backlight> <sleep>` sets `ReturnSleep` and the timers.
 
+This is what the code does, not a list to try. Only `sdk power_info` is on the
+[list of safe lines](../features/wifi-debug-shell.md#which-commands-are-safe).
+
 ## Camera checks
 
 | what we did | what we saw | software on our E-M5 III |
@@ -535,6 +545,8 @@ Sleep and the power-off between interval frames are read in the code only.
 
 ## History
 
+- 2026-12-29: the Summary said to use the half-press once the camera has switched off. By the code that holds after the
+  switch-off at 5 minutes, not after the Auto Power Off alarm.
 - 2026-12-23: the restart warning rested on the code alone. It now says what happened on our camera.[^cam4]
 - 2026-12-23: several points were corrected from a second reading of the 1.7 code. The wait at power-off is for Bluetooth,
   not Wi-Fi, and has no time limit. The off factor of a sleep power-off is 1 when auto power-off is 5 minutes, not when it

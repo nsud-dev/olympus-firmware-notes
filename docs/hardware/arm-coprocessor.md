@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Besides the MN103 cores that run the camera, the system-on-chip (SoC) has one ARM core running its own copy of Linux.
 It looks after wireless (Wi-Fi, Bluetooth, the OI.Share phone app) and one piece of computation for Handheld High Res
@@ -117,15 +117,17 @@ channels.
 
 ### The handheld High Res request (`hhhr`)
 
-The request holds three fields.[^fw1]
+The 48-byte request starts with two pointers and the frame index. Most of the rest is parameters for the
+calculation.[^fw1]
 
 - +0 is a pointer to the Y (brightness) image.
 - +4 points to the statistics buffer.
-- +8 is a u16 frame index. For frame 0 the helper maps the Y image at +0. For later frames it uses the
-  pointer at +4 and skips the first `0x40` bytes.[^fix1]
+- +8 is a u16 frame index that counts from 0, so index 0 is the shot's first frame, the reference. For index 0 the
+  helper maps the Y image at +0. For later frames it uses the pointer at +4 and skips the first `0x40` bytes.[^fix1]
 
-The helper adds `0x80000000` to the addresses and maps them through `/dev/mem`. It replies with 112 bytes even if the
-mapping fails. A mailbox error makes it exit. Its send time-out is 100 kernel ticks, which is 100 ms or 1 s
+The helper adds `0x80000000` to the addresses and maps them through `/dev/mem`. It still replies with 112 bytes if it
+can't open `/dev/mem`, and it doesn't check whether the mapping itself worked. A mailbox error makes it exit. Its send
+time-out is 100 kernel ticks, which is 100 ms or 1 s
 depending on the kernel's tick rate.[^fw1]
 
 ## ISC mailbox
@@ -140,7 +142,7 @@ On the MN103 side there are three calls, all through one dispatcher.[^fw1]
 - Blocking receive, service code 3.
 - Non-blocking receive, code 2. It returns −5 when the channel is empty.
 
-Nothing on the E-M5 III uses channel 30.[^fw1]
+Nothing in the stock E-M5 III's main program sends on channel 30. Only the ARM's `hhhr` helper listens there.[^fw1]
 
 [ARM link](isc-link.md) follows a message down to the rings, locks and
 interrupts, and has the full channel map and the Wi-Fi and web protocols.
@@ -175,8 +177,8 @@ The MN103's debug console has an `arm` command.[^fw1]
 
 See also: [OS and framework](../firmware/os-and-framework.md), section "Debug serial port".
 
-The card console is the route to the debug console on a retail body. It would need an executor line for the `arm` and
-`:cc` commands. Adding one is a project decision.[^inf3]
+The stock [Wi-Fi debug shell](../features/wifi-debug-shell.md) is one way into the debug console on a retail body. We
+have no record of trying the `arm` or `:cc` commands through it.
 
 ## Image loader and SD boot
 
@@ -344,9 +346,11 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said the `hhhr` request holds three fields. It also carries parameters. We said the helper replies even if the mapping fails. It replies if it can't open `/dev/mem`, and it
+  never checks the mapping. We also said nothing on the E-M5 III uses channel 30, but the helper listens there. The card
+  console is no longer given as the way into the debug console, now that the stock Wi-Fi shell is known.
 - 2026-12-16: corrected the frame 0 pointer here from +4 to +0 to match the handheld High Res finding.[^fix1]
 - 2026-11-30: the `hhhr` time-out was given as 100 ms. It is 100 kernel ticks, and the tick rate is not known.
 
-- Before 2026-11-07: how to reach the debug console on a retail body was unknown. Since 2026-11-07 the card console is
-  the route.
+- Before 2026-11-07: how to reach the debug console on a retail body was unknown. On that date we recorded the card console as the route.
 

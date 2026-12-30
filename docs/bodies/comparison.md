@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 *Other camera pages: whether these notes hold on your camera in [Cameras](cameras.md), which bodies share code in [Firmware source lineage](lineage.md), how the firmware grew in [Firmware history](firmware-history.md), the hardware the E-M5 III, OM-5 and OM-5 II share in [E-M5 III family hardware](om5-family-hardware.md) and the E-M5 III and OM-5 II side by side in [E-M5 III and OM-5 II compared](em5iii-and-om5ii.md).*
 
@@ -21,11 +21,12 @@ putting an OM-5's whole firmware on an E-M5 III is not the answer.
 
 - Every body uses the same container (header, obfuscation, checksum) and an MN103-family control CPU, so the unpack and
   disassembly tools work on all of them. All but the Mark I load block0 at `0x60021020`.[^fw1]
-- The bodies fall into four chip generations. TruePic VIII and IX (E-M5 III, OM-5, OM-5 II, E-M1 III) look like the same
-  silicon to the firmware. TruePic X (OM-1, OM-1 II, OM-3) adds a fourth control core and a deep-learning block. TruePic
+- The bodies fall into four chip generations. The firmware uses TruePic VIII and IX (E-M5 III, OM-5, OM-5 II, E-M1 III)
+  in almost the same way, which doesn't prove the chips are identical. TruePic X (OM-1, OM-1 II, OM-3) adds a fourth
+  control core and a deep-learning block. TruePic
   VII (PEN-F, E-M5 II) has no ARM co-processor. TruePic VI, in the E-M5 (Mark I), has an older framework and no
   Wi-Fi.[^fw1][^fw4][^fw6]
-- The OM-5 became our donor because 82% of its functions match the E-M5 III's, its buffer map fits the E-M5 III's 1 GB
+- The OM-5 became our donor because its code is close to the E-M5 III's, its buffer map fits the E-M5 III's 1 GB
   and its Live ND jobs 11 and 12 run unchanged on the E-M5 III. The E-M1 III matches as closely but expects
   2 GB.[^fw1][^cam2][^pol1]
 - Our patches and methods carry to the OM-5 family and the OM-1 family with new addresses. Only the methods carry to the
@@ -80,9 +81,15 @@ for the E-M5 III how far our own ports have got.
 | DL subject detect | no | dead code | unused code, shared text, no menu item[^emu3] | dead code | **yes** (CPU3 + DML) | yes | no | no | no |
 | USB webcam (UVC) | no stock mode. Partial OM-5 port. [Worked on XF2 test firmware](em5iii-and-om5ii.md#what-works) | yes | yes | no | no | yes | no | no | no |
 | USB-C / PD | no (micro-USB) | code only (micro-USB[^man1]) | yes | yes | yes | yes | no | no | no |
-| function match → E-M5 III | — | 82% | 77% | 83% | not measured | | | not measured (code shape: see below) | not measured |
+| earlier function comparison with the E-M5 III | — | 82% | 77% | 83% | not measured | | | not measured (code shape: see below) | not measured |
 
 *Features by body. HHHR is hand-held High Res, DL deep learning, PD USB power delivery. Empty = not looked at.*
+
+The last row comes from an earlier comparison. For a like-for-like count, the [25-camera study](lineage.md) found
+a counterpart in the OM-5 for 91% of the E-M5 III's functions of four or more instructions. For 70% the instructions
+were identical after masking addresses.[^fw1] The earlier 82% counts in the other direction. Of all 107,265 OM-5
+functions, including short ones, 82% had the same instructions in the E-M5 III after masking both addresses and
+constants.[^fw1]
 
 The OM-5 II shares menu text for Human, Birds and Dogs & Cats with other models. In om-emu the OM-5 II 1.1
 AF menu offered Face & Eye Detection but no [Subject Detection item](../features/af-detect.md#menus-and-strings).[^emu3]
@@ -90,7 +97,7 @@ AF menu offered Face & Eye Detection but no [Subject Detection item](../features
 ## Donor choice
 
 A port needs a donor, a body whose firmware already has the feature and is close enough to borrow from. The OM-5 is the
-obvious one. About 82% of its functions match the E-M5 III's, its memory layout fits the E-M5 III's 1 GB, and its
+obvious one. Its code is close to the E-M5 III's, its memory layout fits the E-M5 III's 1 GB, and its
 [Live ND jobs 11 and 12](../features/live-nd.md) run unchanged on the E-M5 III. The E-M1 III is just as close in code, but its Live ND and High Res
 layouts expect 2 GB of memory. The newer OM-1 line is too different to borrow from directly, but its code still answers
 questions about logic and maths.[^fw1][^cam2]
@@ -163,9 +170,10 @@ Each cell says how it was checked.
 
 *Our E-M5 III features on the other bodies. S, C and K say how each cell was checked.[^fw3]*
 
-`fmatch.py` disassembles the E-M5 III (or E-M1 III) function, masks call and jump operands and address-like constants,
-and looks for it in each body. "n/m chunks" is how many 8-instruction pieces were found near one place. A low count is
-not proof of absence, because struct offsets and setting ids shift between bodies.
+For a check marked C, our matching script, which we haven't published, disassembles the E-M5 III (or E-M1 III) function,
+masks call and jump operands and address-like constants, and looks for it in each body. "n/m chunks" is how many
+8-instruction pieces were found near one place. A match covers that function, not the whole feature. A low count is not
+proof of absence, because struct offsets and setting ids shift between bodies.
 
 The focus-stack branch was confirmed by disassembly. Every body from the OM-5 on has the same function shape, with the
 `bne` (`c9 04`) that our patch replaces at the same offset (`+0x16`).[^fw3]
@@ -179,16 +187,15 @@ The porting outlook follows from the table.[^inf2]
     - the card console and the Wi-Fi shell
     - the profile editor. All of these bodies have the hidden settings and the code that loads them, so
       [Cameras](cameras.md#screen-and-drawing) lists the profiles as partly found. We found no way to select them on the
-      OM-5, OM-5 II and E-M1 III, and haven't checked the OM-1 family. The E-M1 III and OM-1 family still have wheel
-      renderers. The OM-5 and OM-5 II don't.
+      OM-5, OM-5 II and E-M1 III, and haven't checked the OM-1 family. The E-M1 III and OM-1 family still have the
+      profile wheels' renderers. The OM-5 and OM-5 II have Color Creator's wheel, but not the two profile wheels.
 - **To the PEN-F.** Live ND, HHHR and star autofocus are absent there and would be full ports onto an older chip
   (TruePic VII). Whether its image engine has the jobs they need is not checked. The profile editor is native there.
 - **To the E-M5 II and E-M5 (Mark I).** See [Older bodies](#older-bodies-e-m5-ii-and-e-m5-mark-i) below.
 
 ## Older bodies: E-M5 II and E-M5 (Mark I)
 
-Owners of the earlier E-M5 models often ask whether any of this applies to their cameras. The short answer is that the
-E-M5 II is a PEN-F in a different body, and both use a different chip from the E-M5 III. The step from the E-M5 III to
+Owners of the earlier E-M5 models often ask whether any of this applies to their cameras. The E-M5 II's firmware is much closer to the PEN-F's than to the E-M5 III's. The E-M5 II and PEN-F appear to share a [chip family](../hardware/soc-overview.md). The step from the E-M5 III to
 the OM-5 is small. The step back to the E-M5 II is large, roughly as far as the E-M5 III is from the OM-1. The original
 E-M5 is one more generation back and shares little beyond the file format and the processor family.[^fw4]
 
@@ -223,8 +230,8 @@ The table compares the three bodies one layer at a time, from the file container
 
 ### Our work on these bodies
 
-On the E-M5 III we port from the OM-5 because 82% of its functions match. On the E-M5 II the equivalent donor is the
-**PEN-F**, not the OM-5. It is the same chip, shares 98% of register constants and 971 source files.[^fw4] Our E-M5 III
+On the E-M5 III we port from the OM-5 because their code and memory layouts are close. On the E-M5 II the equivalent donor is the
+**PEN-F**, not the OM-5. Their programs share 98% of register constants and 971 source files.[^fw4] Our E-M5 III
 code and addresses don't carry over to the E-M5 II. The *methods* do, meaning where to look, how to hook and how to
 test.[^inf3] On the E-M5 (Mark I) very little carries over beyond the container tools and the CPU tools.[^inf3]
 
@@ -237,7 +244,7 @@ test.[^inf3] On the E-M5 (Mark I) very little carries over beyond the container 
 | Live GND | as Live ND, plus a per-row gain path. Not checked | as Live ND |
 | HHHR (hand-held High Res) | **impossible as designed**: our port needs the ARM `hhhr` helper and jobs 14-17. The E-M5 II has no ARM. Tripod High Res is native (`pixshift_*`)[^fw4] | impossible: no pixel shift[^fw4] |
 | Star autofocus | re-port. AF code differs. Not checked | not checked. Very unlikely to be worth it |
-| colour / mono profile + editor (looks) | **re-port from the PEN-F, promising**: the E-M5 II lacks the `ColorCreator2`/`MonochromeCreator` back end that the E-M5 III kept[^fw4], but the PEN-F, which has the whole feature, is the same chip and mostly the same code. A PEN-F → E-M5 II profile port is the E-M5 II's natural "OM-5 donor" project | impossible in practice: no back end, no near donor[^fw5] |
+| colour / mono profile + editor (looks) | **re-port from the PEN-F, promising**: the E-M5 II lacks the `ColorCreator2`/`MonochromeCreator` back end that the E-M5 III kept[^fw4], but the PEN-F has the whole feature and shares much of its firmware with the E-M5 II. A PEN-F → E-M5 II profile port is the E-M5 II's natural "OM-5 donor" project | impossible in practice: no back end, no near donor[^fw5] |
 | native menu rows with saved values, dev menu | **re-port**: same `MODE_*` key-table and `SubApp`/`OlyApi` design[^fw4]. The saved-values store differs (no "acc flash write")[^fw4] | **re-port from scratch**: no `MODE_*` table. Older framework[^fw4] |
 | card console, Wi-Fi debug shell | **re-port**: the debug shell (`skey`, `memdump`, `sdk api`) and card updater are present[^fw4]. The entry route (property callback) and section hooks need finding | shell commands present (`skey`, `memdump`, `sdk api`)[^fw4]. No Wi-Fi. Re-port |
 | drawing on screen (OSD `gpi` calls, c3d/OpenVG) | **method carries**: the same `gpiDrawOsd*` and DMP OpenVG calls[^fw4]. Addresses differ | partly: OSD start/end and palette calls present, the `gpiDraw*` names and OpenVG are not[^fw4] |
@@ -310,7 +317,7 @@ The OM-3's feature code in block0 matches the OM-1 II's.
 
 | feature | OM-3 1.1 | how checked |
 |---|---|---|
-| Live ND | native **ND2-ND128**: the level builder has the OM-1 II's `cmp 128` / `cmp 256` steps (`0x6031a800`), light-table frame cap 128 (`0x608a8a4a`..) | byte patterns from the OM-1 II sites |
+| Live ND | offered with **ND2-ND64**.[^ext-om3] The shared code goes up to ND128: the level builder has the OM-1 II's `cmp 128` / `cmp 256` steps (`0x6031a800`), light-table frame cap 128 (`0x608a8a4a`..) | official specification for ND64, byte patterns from the OM-1 II sites for the code |
 | Live GND | native, the OM-1 II's `iseq_half_nd` engine. The engine area matches the OM-1 II at 99.4% of instructions (operand-masked diff of 21,440 instructions, OM-1 II `0x60890000`-`0x608a0000` against OM-3 `+0x6d8f`), and the parameter maths (`func_calc_comp_prm` and the two functions after it, OM-3 `0x608a03f1`-`0x608a0979`) is identical apart from addresses | instruction diff |
 | hand-held High Res, star autofocus | native (`pixshift_sr`, `star_af` strings as on the OM-1 II) | strings |
 | subject detection | native (above) | strings, weight hashes |
@@ -409,6 +416,7 @@ work, and amber for a correction.
 [^fw4]: Read in the firmware, 2026-11-21. A static reading only: no camera, no builds, no emulator.
 [^fw5]: The absence is read in the firmware. The verdict is inferred, 2026-11-21.
 [^fw6]: Read in the firmware, 2026-11-24. A static reading only: no camera, no builds, no emulator runs.
+[^ext-om3]: [OM System's OM-3 page](https://explore.omsystem.com/us/en/cameras/om-3), Live ND feature text and specifications, read 2026-12-29. It lists six levels from ND2 to ND64. We haven't checked the menu on an OM-3.
 [^fw7]: Read in the firmware. The outcome of a whole-image flash is inferred.
 [^fw8]: Read in the firmware, 2026-12-09.
 [^man1]: [OM-5 instruction manual](https://download.omsystem.com/pages/inst/om5/manual_om5_ENU.pdf), model IM030, specifications table, read 2026-12-23. It lists the port as Micro USB.
@@ -433,6 +441,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we called the E-M5 II a PEN-F in a different body. Shared register constants don't prove that the two chips are identical.
+
+- 2026-12-29: we listed the OM-3 with up to ND128, from its firmware. OM System offers it with ND2 to ND64.[^ext-om3]
 - 2026-12-16: the OM-5 II subject names were mistaken for a working menu item.[^emu3]
 - 2026-12-16: we had inferred that rejection by the main program left no card route back.[^inf5] The
   E-M5 III boot-area updater runs independently of block0.[^fw9]

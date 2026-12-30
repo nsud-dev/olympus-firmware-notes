@@ -3,24 +3,34 @@
 *New to these guides? Read [Before you start](before-you-start.md) and [MN103 primer](mn103-primer.md) first. The
 dense reference is [Card mods](../features/card-mods.md).*
 
-A card mod is a small file on the SD card that adds or changes something in the camera. Our test loader reads these
-files at start-up and is strict about what it runs. It refuses a file built for another camera or firmware, a file whose
-checksum fails and anything that would land outside its memory window, and it logs the reason to the card. Holding OK at
-power-on skips every mod, as long as there is no update file on the card. A byte-change mod first checks that each place
-it changes still holds the stock bytes, and writes nothing if one doesn't. This guide describes those checks and the
-module interface. We don't share test builds.
+A card mod is a small file on the SD card that adds or changes something in the camera, without putting that change in
+the firmware itself. It can be a few changed bytes, such as a longer movie limit, or a small program with its own row in
+the menu. The file does nothing alone. A loader, already in the camera's firmware, has to find it at start-up, decide
+whether it's fit to run and put it in memory.
+
+This guide is about what that loader asks of a mod, and what the mod can ask of the loader. Read it to understand how a
+card mod is put together, or to judge one. It isn't a build-along tutorial. Our loader and packaging scripts aren't
+published, we don't share test builds, and there is no finished example to download.
+
+The loader described here is L5, in our test firmware for the E-M5 III based on version 1.7. It refuses a file built for
+another camera or firmware, a file whose checksum fails and anything that would land outside its memory window, and it
+logs the reason to the card. A byte-change mod makes one more check. It looks at each place it is about to change, and
+writes nothing if one of them doesn't hold the stock bytes.
+
+**OK can start the updater first.** With an update file on the card it can write to flash before L5 runs. With no update
+file, holding OK at power-on is meant to make L5 skip the mods. We've seen that with an earlier version of the loader, on
+a camera that started. We don't know whether it would get a camera out of a failed start. Later loaders differ ([safe start](../features/card-mods.md#safe-start)).
 
 > [!WARNING]
 > We are not OM Digital Solutions or Olympus, and this project has no connection with them. We test carefully but not
 > exhaustively, and we haven't tried every camera. Things can go wrong, including a camera that won't start. You use the
 > loader and any mod at your own risk.
 
-[Card mods](../features/card-mods.md) explains the idea for people who only want to use them.
+[Card mods](../features/card-mods.md) explains the idea for people who only want to know what they do.
 
 ## Key points
 
-- Our E-M5 III test firmware based on version 1.7 includes the L5 loader. Its interface is called API version 4.
-  Later loaders differ.
+- L5's interface is called API version 4. Later loaders differ.
 - Each mod has a fixed place in memory. The loader checks that the mod fits there before it runs the mod.
 - The camera remembers two choices for each mod, on two Custom Menu pages. K1 (Mods) switches the feature on or off.
   K2 (Load mods) decides whether the loader may load the mod at the next power-on.
@@ -104,7 +114,8 @@ A small restart mod could ask the camera to blink a lamp for 200 ms on and 300 m
 at a glance that the mod ran. We think channel 4 controls the front lamp. We haven't run this example on the camera.
 
 The [status lamp mod](../features/mods-catalogue.md#status-lamp), LAMP, is a separate live mod built on the same call.
-It has run only in our emulator, which has no lamp, so the channel is still unconfirmed.
+It works in our emulator, which has no lamp. It was also on the card we used with XF2 test firmware, but we have no
+record of what the lamp did, so the channel is still unconfirmed.
 
 
 The lamp call illustrates why the calling convention matters. On the MN103, a `call` specifies which registers to save
@@ -119,7 +130,7 @@ There is no standard linker for this target, so a small script of ours links the
 The loader cannot move code as it loads it, which is why each mod has its own slot.
 
 
-The packaging tool `mkmod.py` adds the 64-byte header. It starts with the identifier `EMOD` and includes the
+Our packaging script, which isn't published, adds the 64-byte header. It starts with the identifier `EMOD` and includes the
 tag, target firmware, minimum API version, load address, image size, entry point, image checksum and menu name.
 
 ## Changes to a live row
@@ -155,7 +166,7 @@ location, and no stock code may branch into the middle of them.
 
 We require a pass on the address checks and an emulator run before handing a mod over for a camera test.
 The address checks compare the mod file with the stock firmware. For direct firmware calls,
-`modcheck.py` looks for a stock call with the same target, register list and frame. Other absolute firmware
+our mod checker, which isn't published, looks for a stock call with the same target, register list and frame. Other absolute firmware
 addresses it checks need a match in stock code or a documented exception. These checks cannot tell us
 how the mod will behave.
 
@@ -169,8 +180,13 @@ a check. For a valid header the log includes the tag and version. The return cod
 entry ran. Even then, a successful return says nothing about work the mod does later.
 A start with OK held and no update file skips the scan, so any log left on the card is from an earlier start.
 
-If a mod stops the camera from starting, hold OK at power-on with no update file on the card, then switch the mod off
-on the K pages or delete its file.
+If a card mod stops the camera from starting, start without the mod card and delete the mod's file on a computer. If the
+camera still doesn't start with the mod card out, go to [Recovery](../firmware/recovery.md). That failure doesn't show
+whether the mod was at fault. By the code, a quick off and on can [keep loaded mods in memory](../features/card-mods.md#limits), and a
+bad saved setting can outlast both the card and a reflash.
+
+L5 is also meant to skip card mods when OK is held with no update file on the card. We have seen that with
+an earlier version of the loader, on a camera that started, not on one that wouldn't.
 
 ## Further reading
 
@@ -181,3 +197,8 @@ on the K pages or delete its file.
 
 Sources include [L5 start-up](../features/card-mods.md#start-up), the [module format](../features/card-mods.md#module-file),
 the [shared tick](../features/card-mods.md#shared-tick) and the [mod examples](../features/card-mods.md#examples).
+
+## History
+
+- 2026-12-29: we gave the safe start as seen on L5. The camera check was on an earlier version of the loader. We also gave
+  the quick off and on as fact. It is read in the code and hasn't been tried.

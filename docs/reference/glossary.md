@@ -19,6 +19,7 @@
 | **CPU0..CPU3** | MN103 cores; OM-1 adds CPU3 (drives the DML) |
 | **DML** | deep-learning hardware block on OM-1 (`CLKDML`) |
 | **DSP / image engine / job** | our name for the engine that runs microcode "jobs" (job 11 = Live ND merge, ...) |
+| **image pipe** | the fixed hardware that develops a normal photo, separate from the image engine ([two engines](../firmware/still-develop.md#two-engines)) |
 | **bank 6 / resource 0x8007** | block-2 resource holding job programs |
 | **ISC** | Inter System Communication, Panasonic mailbox between MN103 and ARM |
 | **CA9** | the Cortex-A9 ARM core (`TSK_CA9PWR_MNGR`) |
@@ -26,7 +27,7 @@
 | **OSD** | on-screen display: the GUI layers drawn over live view, by a hardware draw engine at 0x9c100000 |
 | **LV / through image** | live view, the moving picture before a shot |
 | **IS / IBIS / bc** | image stabilisation (in-body); "bc" (Blurring Correction) is the main-program module that drives the IS sub-CPU |
-| **LUKE** | block 3 of the firmware file, very likely the IS sub-CPU's program |
+| **LUKE** | block 3 of the firmware file, very likely the IS sub-CPU's program. See [Stabiliser controller](../hardware/is-controller.md) |
 | **PDAF** | phase-detect autofocus using pixels on the sensor |
 | **S-AF / C-AF** | single and continuous autofocus |
 | **infinity pre-drive** | moving the lens to its stored infinity position before focusing |
@@ -58,7 +59,7 @@
 | **UAC** | USB Audio Class, the standard USB microphone and speaker interface |
 | **ETTR** | exposing to the right: as bright as possible without clipping highlights |
 | **doorbell** | a register write that raises an interrupt on another core |
-| **c3d** | the pair of firmware tasks that own the vector GPU |
+| **c3d** | the firmware's name for the tasks that drive the [vector GPU](../hardware/c3d-gpu.md) |
 | **fd1 / fd2** | the two pixel-defect map stores in flash. fd1 also holds the phase-detect AF tables |
 | **μITRON** | the RTOS on the MN103 |
 | **OXF / Rhapsody** | IBM Rhapsody framework generating the C++ state machines |
@@ -121,3 +122,7 @@
 ## Further reading
 
 - [Overview](../overview.md)
+
+## History
+
+- 2026-12-29: we said a pair of tasks owns the vector GPU. Three tasks drive it.

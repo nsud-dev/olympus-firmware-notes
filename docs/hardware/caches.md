@@ -210,7 +210,7 @@ Three rules follow from the sections above. Each one was learned the hard way or
 
 One question is answered. Five are still open, and most need a camera check or a trace of the monitor's hit path.
 
-- Answered. Lines of the **0x7xxxxxxx** view write back to the right place (STKC returned `5C000009`). The Doom
+- Answered. Lines of the **0x7xxxxxxx** view write back to the right place (a test returned `5C000009`). The Doom
   resets were a loader bss-clear bug, not the cache.[^cam4]
 
 - The instruction cache size and layout. No code touches its tags, so it is not visible from block 0.
@@ -274,7 +274,7 @@ work, and amber for a correction.
 [^inf1]: Inferred, 2026-11-22. Our reading of what the hardware does.
 [^cam1]: Seen on our E-M5 III.
 [^cam2]: Seen on our E-M5 III with test builds.
-[^cam4]: Seen on our E-M5 III, 2026-12-04, STKC probe. Readout.
+[^cam4]: Seen on our E-M5 III, 2026-12-04.
 [^cam3]: Seen on our E-M5 III. A card log written from an uncached buffer came out empty for another reason, see [gotchas](../reference/gotchas.md).
 
 

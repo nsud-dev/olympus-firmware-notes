@@ -3,11 +3,12 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 Autofocus is a chain of parts. The shooting sequence asks an AF sequencer to focus, the sequencer gives jobs to a focus
 task, and the focus task moves the lens. Beside that chain runs a tracker, which follows the subject by movement and
-colour with no idea what a bird or a car looks like. Anyone who wants to improve tracking, or to feed subject detection
+colour with no idea what a bird or a car looks like. It chooses where to focus. How sharp that spot is comes from
+separate phase and contrast readings. Anyone who wants to improve tracking, or to feed subject detection
 into it, needs to know where each of these parts decides what.
 
 The notes follow the autofocus (AF) system and continuous AF with tracking (C-AF+TR) in the OM-5 II 1.1 program, with
@@ -34,19 +35,20 @@ autofocus](starry-sky-af.md) and [lineage](../bodies/lineage.md) (setters the OM
   direction. Contrast AF reads three high-pass filter values per area per frame and scans the lens for the peak.[^fw1]
 - C-AF keeps a focus-position history and fits a curve to place the lens for the next frame. A lock-on setting with
   five levels decides how long, and how large a focus jump, C-AF ignores.[^fw1]
-- The tracker follows a patch of the picture. It has 339 named functions and uses two search blocks in the image
+- The tracker follows a patch of the picture. We could put names to 339 of its functions. It uses two search blocks in the image
   pipeline, one for block motion and one for colour and size, helped by faces and an input for subject detection. It
   also has a phase-detect depth tracker, but we haven't checked that it runs in C-AF+TR. A 274-value tuning table holds
   its thresholds.[^fw1]
 - The OM-5 II's tracker is a newer generation than the stock E-M5 III 1.7's. Its tuning table has 274 values against
   157, and the first 155 are identical apart from three chase-frame values.[^fw1]
 - Two tiny functions in the focus code decide whether a detected subject can set the AF point. They return 0 on the
-  OM-5 II and every OM-5-line body, and are real code only on the E-M1X.[^fw2]
+  OM-5 II and every OM-5-line body. Of the bodies we compared, only the E-M1X has real code there. The OM-1 wasn't part
+  of that comparison.[^fw2]
 - Without subject detection, the OM-5 II's tracker has no model of what the subject is. By default it starts searching
   after about half a second without trust and gives the target up about a second later.[^fw1][^inf1]
 - On our E-M5 III using XF2 test firmware, so running the OM-5 II's tracker, our own bird boxes steered the tracker and
-  the AF point. Fast subjects still lagged, and the tracker did not reliably pick up a bird that left the view and came
-  back.[^cam1][^cam2]
+  the AF point. The logs don't show how sharp the pictures were. Fast subjects still lagged, and the tracker did not
+  reliably pick up a bird that left the view and came back.[^cam1][^cam2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Older form on 16 cameras. The E-M1X has an older tracker with a 297-value tuning table instead of 274 and no phase-detect depth tracker strings. [All cameras](../bodies/cameras.md).*
 
@@ -333,7 +335,7 @@ the AF area. Our subject detection had to get past the first to set the AF point
 [subject list](#dl-input) needs neither.
 
 Two tiny functions right after `tracking_af_area_continue` return 0 (`clr d0; retf`) on the OM-5 II and in every
-OM-5-line body. They are real code only on the E-M1X.[^fw2] See also: [lineage](../bodies/lineage.md).
+OM-5-line body. Of the bodies we compared, only the E-M1X has real code there.[^fw2] See also: [lineage](../bodies/lineage.md).
 
 ### Gates in the OM-5 II AF flow
 
@@ -558,8 +560,8 @@ See also: [Motion search unit (EMS1)](../hardware/motion-unit.md), the EMS1 deep
     - The tracker stores the target's colour, balance and size (`take_color3/4`, `take_balance`, `take_size`). EMS2
       scores the search area against it.[^fw1]
     - `judge_trustworthy` and `mdet_laf_judge_trust_ems2` decide whether the match is good enough.[^fw1]
-- **Same hardware on three bodies.** The two register bases appear as literals in the stock E-M5 III, E-M1X 1.4 and
-  OM-5 II block0 alike, 4-6 and 7-8 times. The E-M1X runs its subject-detection tracking on the same EMS
+- **Same hardware on three bodies.** The two register bases appear in the stock E-M5 III, E-M1X and OM-5 II firmware (see
+  [Motion search unit](../hardware/motion-unit.md)). The E-M1X runs its subject-detection tracking on the same EMS
   blocks.[^fw1]
 - **Subject-detection stability logic already exists.**
     - With subject detection on (DL mode flag = 1), `get_lost_count_thr` takes a lost-count limit per subject class.
@@ -658,7 +660,7 @@ OM-5 II 1.1 block0 addresses (base `0x60021020`) unless the E-M5 III or E-M1X is
 
 | item | address |
 |---|---|
-| CPU0 static task table | `0x60038b68` |
+| CPU0 static task table, from its first record[^fix2] | `0x60038b5c` |
 | focus task `fcs` entry, E-M5 III (task 98) | `0x606d4467` |
 | focus task `fcs` entry, OM-5 II (task 99) | `0x607564c3` |
 | `FCS_ASTRO_END` | `0x60756bca` |
@@ -870,9 +872,16 @@ work, and amber for a correction.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
 [^fix1]: Corrected 2026-11-25. The focus task number and entry first given for the E-M5 III were the OM-5 II's.
+[^fix2]: Corrected 2026-12-29. `0x60038b68` is the entry field of the first record, 12 bytes in. See [CPU1 and
+    CPU2](../hardware/cpu1-cpu2.md#task-tables).
 
 ## History
 
+- 2026-12-29: the address reference gave the first record's entry field as the start of the task table.[^fix2]
+- 2026-12-29: we gave literal counts for the motion search registers and named E-M1X 1.4. The [Motion search
+  unit](../hardware/motion-unit.md) page counts them in E-M1X 2.4, so this page now links there. We also wrote that the
+  gate functions are real code only on the E-M1X. That holds for the bodies we compared, which didn't include the
+  OM-1.[^fw2]
 - 2026-12-23: this page still described feeding our detections into the tracker as untried, and said it needed an
   `fcs_dl`-style starter and both gates. We had run it on our camera on 2026-11-25, without the starter and without
   changing gate B. The limits and ideas now say what the camera runs showed.

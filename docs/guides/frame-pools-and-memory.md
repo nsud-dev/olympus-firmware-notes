@@ -110,16 +110,18 @@ Sources: [memory map: the small-object heap](../hardware/memory-map.md#the-small
 ## 4. Frame pools
 
 A **pool** groups equal-sized buffers, or slots, for a kind of image such as a raw still, a live-view frame or a display
-layer. The pool's class number selects an entry in a dispatch table. The caller asks for a slot with a key, the class
-number times 256 (class in the high byte). The pool marks a slot taken and returns an id, the key plus the one-based
-slot index. So id `0x0701` is slot 1 of class `0x07`. A bare class number as the key has 0 in the high byte, so it
-quietly asks the main still pool (class 0) instead.
+layer. Follow one buffer through its life.
 
-The caller hands the id to the pool interface to look up the address. The interface calls the address method of that
-pool object. For consecutive slots the address is base + (index − 1) × slot size. The main still pool has a gap and uses
-its own method (section 6). A caller can add a reference when a second user needs the frame. Each user releases its
-reference when done, and the slot becomes available again after the last release. A caller uses the address while it
-holds a reference. A reference reserves the slot only within its own pool (section 5).
+The caller asks for a slot with a key, the pool's class number times 256 (class in the high byte). The class number
+selects the pool from a dispatch table. A bare class number as the key has 0 in the high byte, so it quietly asks the
+main still pool (class 0) instead. The pool marks a slot taken and returns an id, the key plus the one-based slot index,
+so id `0x0701` is slot 1 of class `0x07`. The caller then hands that id back to the pool interface, which asks the pool
+object for the buffer's address. For consecutive slots the address is base + (index − 1) × slot size. The main still
+pool has a gap and uses its own method (section 6).
+
+The caller can use the address for as long as it holds a reference to the slot. When a second user needs the same frame,
+a second reference is added. Each user releases its own reference when done, and the slot becomes available again after
+the last release. A reference reserves the slot only within its own pool (section 5).
 
 <details><summary>Where in the firmware</summary>
 
@@ -275,5 +277,4 @@ Sources: [memory map](../hardware/memory-map.md).
 - [MN103 CPU](../hardware/mn103-cpu.md#address-aliases-cached-and-uncached) explains the cached and uncached views.
 - [Live ND](../features/live-nd.md) shows the main pool in use.
 - [Boot and sections](../firmware/boot-and-sections.md) explains when each section becomes ready.
-- Research gaps lists the open questions.
 

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-24.*
+*Last reviewed 2026-12-29.*
 
 Our program runs a whole bird detector (the network that finds a bird, its head and its eye in the frame) on the
 E-M5 III's image engine in 14.38 ms, about a quarter of the time the E-M1X's own detection job takes. We call it the
@@ -28,7 +28,7 @@ unit to do nothing), checked against atx's idle values.
 
 ## Speed steps
 
-The pass time came down in four steps, each measured on the camera. The detail of each step is in
+The pass time came down in three steps from the first whole-network run, each measured on the camera. The detail is in
 [Speed line](#speed-line).
 
 | step | change | time per pass |
@@ -157,14 +157,14 @@ There are four routines. They cover the first layer, depthwise layers, one-by-on
 
 *The four layer routines.[^fw1]*
 
-`sched.py` places loop bodies with a list scheduler. It respects unit, port, register (RAW, WAR, WAW) and lane-memory
+Our build places loop bodies with a list scheduler. It respects unit, port, register (RAW, WAR, WAW) and lane-memory
 hazards.[^fw1]
 
 ## Design notes
 
 Each note gives the problem, the trick and what it bought.[^fw1]
 
-**Amortised dispatch.** A job costs about 62 µs of ARM-side submit and completion, outside the engine.[^cam1] At 79 jobs
+**Amortised dispatch.** A job costs about 62 µs of submit and completion work on the main processors, outside the engine.[^cam1] At 79 jobs
 per pass that would be about 5 ms, a third of today's pass. The 79-job chain was only modelled.[^inf1] The sequencer
 turns the network into one job. Each step streams a small record into local memory and jumps to a shared routine.
 Dispatch is paid once. The cost is program space, since every routine lives in the same 8,192 words.
@@ -236,13 +236,13 @@ the remaining time is.
 
 ## Engine timing
 
-A card of 21 timing jobs (TIM1) measured the engine. These numbers went into our simulator, whose predicted pass time
-now matches the camera to within 2%.
+A card of 21 timing jobs (TIM1) measured the engine. These numbers went into our simulator, whose predicted pass times
+come within about 3% of the camera's in the [table below](#speed-line).
 
 | measure | value |
 |---|---|
 | clock | 3.471 ns per word |
-| job dispatch | 62 µs (ARM-side submit and completion) |
+| job dispatch | 62 µs (submit and completion on the main processors)[^fix11] |
 | first run of a word | about 33 ns extra |
 | lane-memory load | 196 ns per command + 4.35 bytes per ns |
 | lane-memory store | 265 ns per command + 3.75 bytes per ns |
@@ -266,6 +266,9 @@ OWN-1 at 480 × 480 needs 68.2 million multiply-adds per pass.
 
 *Pass time per program version, on our E-M5 III and in our simulator.[^cam2]*
 
+- The 14.38 and 12.82 ms passes ran the network without the step that turns the live-view picture into planes, which
+  adds about 1 ms. The 12.82 ms comes from a single timing run. For a frame budget use the longer [live-view
+  times](#live-view). Those are separate measurements on live pictures.[^cam2][^cam3][^cam5]
 - Every run's whole arena, all 30 buffers, equals the PC integer model byte for byte.[^cam2]
 - At SEQ4 the time splits into 1 × 1 about 8.1 ms, stem 3.2 ms and depthwise 2.6 ms. The stem is bound by the S3
   lane-shuffle unit, because the even and odd split is redone for every output channel.[^fw1]
@@ -343,9 +346,13 @@ work, and amber for a correction.
 [^inf1]: Inferred from the measurements above, not tested.
 [^fix9]: Read in the firmware, 2026-11-30. The causes named are inferred. Corrects an earlier reading (see [History](#history)).
 [^fix10]: Read in the firmware, 2026-12-23, OM-5 II 1.1. The task was matched by its name and structure. The slot our player uses is read from our own code. That one job can delay the other is inferred from the slot's queue. See [Image engine](../hardware/image-engine.md#how-the-worker-drives-the-engine).
+[^fix11]: Corrected 2026-12-29. The code that submits a job and handles its completion runs on the MN103 main processors.
+    See [Image engine](../hardware/image-engine.md#how-the-worker-drives-the-engine).
 
 ## History
 
+- 2026-12-29: two passages put the 62 µs job start-up on the ARM. It is main-processor work.[^fix11] We also gave the
+  simulator's error as within 2%, but the 12.82 ms pass was modelled at 12.41 ms, about 3% less.[^cam5]
 - 2026-12-24: we wrote that the engine isn't shared with live view. The task that handles live-view frames can run jobs
   1 and 10 on the slot our player uses.[^fix10]
 - 2026-11-27: we put the live-view stall under back-to-back passes down to the live-view job sharing the engine. We

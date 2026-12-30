@@ -27,8 +27,9 @@ Addresses are from the OM-5 II 1.1 firmware unless a body is named. Names come f
   three `TR` interrupts.[^fw1]
 - Tracking reads at most a 3 × 3 block grid in each of three areas per frame. The limit is in the tracker's data layout,
   not in the hardware.[^fw1][^inf1]
-- The subject-detection network runs on the image engine (`0x9d000000`), not on EMS1, so it doesn't compete with
-  tracking for EMS1.[^fw1]
+- On the E-M1X, and in our tests on the E-M5 III, the subject-detection network runs on the image engine
+  (`0x9d000000`), not on EMS1. So it doesn't compete with tracking for EMS1.[^fw1] The stock OM-5 II has [no
+  network](../features/subject-detection.md#middle-generation).
 - The motion search unit sits at the same base address, `0x9b500000`, in the stock E-M5 III 1.7, E-M1X 2.4 and OM-5 II
   firmware, where the literal appears 4, 6 and 4 times.[^fw4]
 
@@ -45,7 +46,7 @@ Many parts of the camera share the unit. Their jobs wait in one queue and run on
 | tracking autofocus | follows the subject's blocks from frame to frame |
 | camera-motion estimate | separates the subject's movement from the camera's |
 | motion autofocus helper | gives C-AF a sense of how the subject moves |
-| subject detection | a search step next to the network |
+| subject detection | a search step meant to run beside a network. The stock OM-5 II has the code but no network |
 | two image-pipeline and AF jobs | not identified yet |
 
 *Parts of the camera that use the motion search unit, read in the firmware.*
@@ -173,9 +174,11 @@ columns. A 24-byte summary record holds two halves of {9-bit value, flag, two by
 
 ## Result path, frame by frame
 
-The unit's results can help follow a subject between two passes of the subject-detection network. Our subject boxes can
-use these movements for that, and they also make up for the delay between the frame the network saw and the frame on
-screen. The raw results sit in buffers that change every frame, so the question is where a stable copy lives.
+The unit's results can help follow a subject between two passes of a subject-detection network. Our subject boxes could
+use these movements for that, and to make up for the delay between the frame the network saw and the frame on screen. We
+haven't used the raw movements yet. Some test builds moved the boxes by the [change in the tracker's
+position](../features/subject-detection-older-bodies.md#re-centring-and-re-acquiring) instead.
+The raw results sit in buffers that change every frame, so the question is where a stable copy lives.
 
 This section follows one tracking job from start to the tracker's own memory.[^fw2]
 
@@ -207,9 +210,11 @@ The live-view evaluation task keeps a client mask. Its start handler maps the bi
 - `0x01` scene detection (`iauto`).
 - `0x02`, `0x04` and `0x08` tracking (`mdet_laf_start`).
 - `0x10` motion AF (`mdet_mvaf_start`).
-- `0x40` a client that sets a flag, read by the tracking frame handler as a DL flag.
+- `0x40` a client that sets a flag, which the tracking frame handler reads. It may mean DL.[^inf1]
 
-The stop handler and the mask update use the same bits. Bit `0x20` has no case there.[^fw2]
+The stop handler and the mask update use the same bits. Bit `0x20` has no case there.[^fw2] The tracker's
+[detection mode](../features/subject-tracking.md#tracker-dl-mode) is taken from bit `0x20`, though, by a different
+route from the `0x40` flag. We haven't traced how the two are related.
 
 ### Per frame
 
@@ -253,7 +258,7 @@ These are at fixed addresses, so they are safe to read from added code.[^fw2]
 | `0xa273699a`, `0xa273699e` | s16 | the same for area B |
 | `0xa27369ae`, `0xa27369d6` | s16 × 10 rings | per-frame x and y of area A. Index `0xa27369a4`, length from tuning (`0xa2736ab7`) |
 | `0xa27366e6`, `0xa27366ea` | s16 | area A window position for the next frame (search-picture pixels) = old + motion |
-| `0xa2736997` | u8 | ring index, advances once per tracking frame |
+| `0xa2736997` | u8 | ring index. It hardly changed in our [camera log](#camera-log), so don't use it to count frames[^cam1] |
 | `0xa273429a`, `0xa273429c` | u16 | tracker position in the 640 × 480 frame, after fusion with colour, depth, faces and DL |
 
 *Tracker variables updated each frame.[^fw2]*
@@ -301,7 +306,7 @@ signal.
   running. The tracker's DL mode went to 1 at the same moment, so that code's hook may start it.[^inf2]
 - **C-AF+TR.** Mask `0x0002`, tracker state 1, kind 4.[^cam1]
 - **Motion AF.** Mask bit `0x10` never appeared, and the mvaf state stayed 0.[^cam1]
-- **Ring index.** The ring index stayed 0. The code wraps it at `0xa2736810`, so the ring length is most likely 1.[^inf2]
+- **Ring index.** The ring index was almost always 0. The code wraps it at `0xa2736810`, so the ring length is most likely 1.[^inf2]
   It is not a frame counter.
 - **Summary bias.** Summary bytes +3 and +4 carry a -32 bias. A still scene reads (-32, -32), so motion = value + 32,
   in window units.[^cam1]
@@ -313,32 +318,33 @@ signal.
 - **AF point.** The AF point block +16 and +20 equals the tracker position in many samples, so they use the same
   coordinates.[^cam1]
 
-Which modes run which client is not readable from the code. The mask comes from the AF side. A card log is needed, and the first one is summarised above (design in subject tracking plan "Motion between
-network passes").
+Which modes run which client is not readable from the code. The mask comes from the AF side. A card log is needed, and the first one is summarised above.
 
 ### Moving object detection
 
-The OM-1 has an "EMS1 reliability pause".[^fw3]
+On the OM-1 1.9, the routines we used to call the "EMS1 reliability pause" take in the list from
+[subject detection](../features/subject-tracking.md#one-detection-and-the-next-frame), not a list of moving
+objects.[^fw6]
 
-- It consumes a moving-object list of 8 objects (`0x110` bytes), made from a separate whole-frame EMS1 job with shake
-  removed (message id607).
-- It pauses when AF asks for tracking but the tracker engine is stopped.
-- It restarts at the saved start point when the AF mode turns on.
-- It can move the tracking area onto a moving object.
-- It stops no EMS1 job.
+- The list has 8 slots, each with three parts of a subject.
+- The pause flag is set when a tracker state byte is 0 and a saved copy of a byte from the focus side isn't. The test reads
+  neither a box score nor a motion vector.
+- One restart runs when the state byte is 1 and the saved copy goes from 0 to non-zero. It doesn't need an earlier pause.
+- A separate check in each tracker sequence can also restart it. Neither restart shows that the subject was found again.
 
-The OM-5 II has moving object detection (MOD) too.[^fix2]
+This doesn't tell us whether the OM-1 detects moving objects somewhere else.
+
+The OM-5 II has moving object detection (MOD).[^fix2]
 
 - The AF frame handler submits the whole-frame job whenever `take_mov` bits `0x02` to `0x08` are set.[^fw3] So it runs
-  in C-AF and C-AF+TR, going by the camera log's masks.[^inf2]
+  in C-AF and C-AF+TR, going by the camera log's masks. Our detection code was on the card throughout.[^inf2]
 - A CPU 2 message (`0x30020004`) leads to code that removes shake, labels moving blocks and writes up to 10 boxes into
   tracker RAM.[^fw3]
 - The moving-shield and moving-correction functions read the boxes.[^fw3]
 - It skips a frame whenever the stabiliser's gyro values say the camera is moving more than a set limit, or the zoom is
   changing. So it finds no moving objects while you pan.[^fw5] The step named after the gyro inside it uses the motion
   unit's whole-frame vector instead.[^fw5]
-- Only the OM-1's pause consumer is missing.[^fw3] The OM-5 II's moving object detection has not been seen on the
-  camera yet.
+- The OM-5 II's moving object detection has not been seen on the camera yet.
 
 | field | address | type |
 |---|---|---|
@@ -360,11 +366,14 @@ tracker can do.
 
 - Tracking gets at most one job per live-view frame, shared in a FIFO with the other clients. The real rate depends on
   the live-view mode and is not readable from the code. An on-camera log is needed.[^inf1]
-- The subject-detection network runs on the image engine, not on EMS1. Camera runs measured 57 to 65 ms per pass. Live
-  view stayed at about 47 or 55 fps, and boxes came at about 12 per second.[^cam2] See also:
-  [Chip overview](soc-overview.md) "E-M1X subject detection".
+- The E-M1X's subject-detection job runs on the image engine, not on EMS1. On our E-M5 III using XF2 test firmware it
+  took 57 to 65 ms per pass, and boxes came at about 12 per second. In one test the live-view picture address changed
+  about 47 times a second, against 55 without the job.[^cam2] See also [Chip
+  overview](soc-overview.md#e-m1x-subject-detection-the-second-chips-job-bank-and-network). [Our own
+  program](../features/subject-detection-older-bodies.md#detection-rate-during-af) is faster, at 14.4 ms idle and 16 to
+  25 ms in live tracking.
 - So a second network, for example a class-free tracker, would share the image engine with subject detection, not with
-  EMS1. Two networks at about 60 ms each would roughly halve each one's rate.[^inf1]
+  EMS1. Two networks as slow as the E-M1X job, at about 60 ms each, would roughly halve each one's rate.[^inf1]
 
 ## Tracking limits
 
@@ -383,13 +392,14 @@ unit for more blocks, or add a network on the image engine.
   +`0x2c0`.
 - The measured jobs per second for each client on the camera. A second log with a signature trigger is to measure the
   true rate.
-- Which of mask bits `0x01` to `0x40` are on in idle live view, S-AF, C-AF and C-AF+TR. The first camera log covers
-  these four modes.
+- What turns on mask bits `0x01`, `0x08`, `0x10`, `0x20` and `0x40`. The first camera log covered idle live view, S-AF,
+  C-AF and C-AF+TR, and showed only `0x02` and `0x04`.
+- Whether plain C-AF sets `0x04` without our detection code running.
 
 ## Further reading
 
 - [Autofocus and tracking AF](../features/autofocus.md) covers the tracker that uses the unit.
-- [Image engine](image-engine.md) covers the hardware that runs the subject-detection network.
+- [Image engine](image-engine.md) covers the hardware that runs the network on the E-M1X and in our tests.
 
 ## Address reference
 
@@ -446,7 +456,7 @@ OM-5 II 1.1 block0 addresses unless a body is named.
 | item | address |
 |---|---|
 | `take_mov` client mask | `0x620caa98` |
-| start handler, DL flag | `0x60596a16`, `0x620caba4` |
+| start handler, flag set by bit `0x40` | `0x60596a16`, `0x620caba4` |
 | stop handler, mask update | `0x602b2792`, `0x602b2af2`, `0x602b2907` |
 | AF frame handler, chain | `0x6059a8e9` → `0x6059a8f5`, then `0x602b4d1f` → `0x602b4dd1` → `0x602b50b2` |
 | tracking request block, control word, completion | `0x620cdd8c`, `0x620ce1d4`, `0x602b5186` |
@@ -465,14 +475,15 @@ OM-5 II 1.1 block0 addresses unless a body is named.
 
 | item | address |
 |---|---|
-| OM-1 1.9: reliability pause | `0x6085aefe`, `0x6085a954` |
-| OM-1 1.9: moving-object list | `0xa3376b58` |
-| OM-1 1.9: whole-frame job handler | `0x6082d053` |
-| whole-frame job submission | `0x6059a9de` |
-| MOD message path | `0x6064a462` → `0x606602d1` |
-| moving-shield and moving-correction functions | `0x60652c57` to `0x60653d79` |
+| OM-1 1.9: detection list intake and handling | `0x6085aefe`, `0x6085a954` |
+| OM-1 1.9: pause flag test, restart check | `0x6085ab68`, `0x6085ab8b` |
+| OM-1 1.9: detection list | `0xa3376b58` |
+| OM-1 1.9: detection command handler | `0x6082d053` |
+| OM-5 II 1.1: whole-frame job submission | `0x6059a9de` |
+| OM-5 II 1.1: MOD message path | `0x6064a462` → `0x606602d1` |
+| OM-5 II 1.1: moving-shield and moving-correction functions | `0x60652c57` to `0x60653d79` |
 
-*Moving object detection.*
+*Moving object detection on the OM-5 II, and the detection list on the OM-1.*
 
 ## Sources and dates
 
@@ -485,6 +496,7 @@ work, and amber for a correction.
 [^fw3]: Read in the OM-1 1.9 and OM-5 II 1.1 firmware, 2026-11-26.
 [^fw4]: Counted in the E-M5 III 1.7, E-M1X 2.4 and OM-5 II block0, 2026-11-25.
 [^fw5]: Read in the OM-5 II 1.1 firmware, 2026-11-30.
+[^fw6]: Read in the OM-1 1.9 firmware, 2026-12-29.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred from the first camera log, 2026-11-26.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26, first card log of the client mask and the tracker variables.
@@ -497,4 +509,13 @@ work, and amber for a correction.
 - 2026-11-25 · The tracker's per-set 4-bit value was first read the other way round. Non-zero means not usable.
 - 2026-11-26 · Moving object detection was first thought missing in the OM-5 II firmware. It is there, and only the OM-1's
   pause consumer is missing.
+- 2026-12-30 · We had taken the OM-1 1.9's "EMS1 reliability pause" for a consumer of moving objects. Its list comes from
+  subject detection, and the pause doesn't test motion data. We've withdrawn that description and the comparison with the
+  OM-5 II.[^fw6]
+- 2026-12-30 · The table of tracker variables said the ring index advances once per tracking frame. It hardly changed in our
+  log.[^cam1]
+- 2026-12-30 · We gave 57 to 65 ms per pass without saying whose network it was. It was the E-M1X's job, running on our
+  E-M5 III.[^cam2]
+- 2026-12-30 · We said our boxes use the measured movements between passes. We haven't tried the raw movements. Some test
+  builds used the change in the tracker's position.
 

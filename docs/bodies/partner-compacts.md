@@ -7,8 +7,7 @@
 
 The XZ-2 of 2012 followed the XZ-1 as Olympus's premium compact. From the outside it looks like a successor, with art
 filters and Olympus branding. Inside, it is a different camera. It runs a partner's camera platform on an ARM
-processor, shared with the XZ-10 and the SZ and SP zoom compacts, and none of them shares code with Olympus's own
-cameras.
+processor, shared with the XZ-10 and the SZ and SP zoom compacts.
 
 We compared the XZ-2 firmware (version 1.3) with the other partner-built compacts and with Olympus's own MN103 cameras,
 as a companion to [Firmware history](firmware-history.md).
@@ -21,9 +20,9 @@ All of it is a desk reading of firmware files from the manufacturer's update ser
   Olympus's own bodies, including the XZ-1, are MN103.[^fw1]
 - The XZ-2 shares its container, header, real-time system and libraries with the SZ, SP and XZ-10 compacts filed under
   the server's second maker code. 75% of its 32-byte chunks are identical to the XZ-10.[^fw1]
-- The XZ-2 firmware contains no Olympus code. No source or class names from Olympus's framework, no µITRON and no
+- We found no Olympus framework code in the XZ-2 firmware. No source or class names from Olympus's framework, no µITRON and no
   Olympus image pipeline names appear in it.[^fw1]
-- The XZ-2 shares data with Olympus bodies, not code. A 2,359,264-byte table is byte-identical in the XZ-2, XZ-1, Stylus
+- The XZ-2 shares data with Olympus bodies. A 2,359,264-byte table is byte-identical in the XZ-2, XZ-1, Stylus
   1, E-M5 and E-M5 III.[^fw1] The menu and help text in all languages is Olympus's own. About 10,000 of the XZ-2's
   18,800 UI strings are word for word the same as in the E-M5, stored in a different table layout.[^fw2]
 - Using the partner platform looks like a choice rather than a limit. The XZ-1 before it and the Stylus 1 beside it run
@@ -107,7 +106,7 @@ with the older partner compacts and only data with Olympus's own bodies.
 
 *Share of the XZ-2's 32-byte chunks (12 or more distinct byte values) found anywhere in the other body's firmware.*
 
-The overlap with Olympus bodies is data, not code.[^fw1]
+The byte matches we found with Olympus bodies are in the data.[^fw1]
 
 - **The 2 MB table.** 2,359,264 bytes of values from 0 to 63, with no correlation between neighbours at any distance
   tested. In Olympus bodies it opens the resource block. A noise or film-grain texture fits.[^fw1][^inf1]
@@ -147,7 +146,7 @@ Reading:
 - In 2011 and 2012 Olympus's MN103 firmware team was carrying the E-M5, E-P5 and E-M1, including the large framework
   growth of the E-M1.[^inf1]
 - The partner was most likely Sanyo's camera business, renamed Xacti in May 2013. The maker code and the shared
-  platform point there. No file names Sanyo.[^inf1][^ext1] The partner line ends with the XZ-10 and XZ-2.
+  platform point there. No file names Sanyo.[^inf1][^ext1] This generation of the partner platform ends with the XZ-10 and XZ-2.
 
 ## Open questions
 
@@ -183,12 +182,14 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the last firmware of the XZ-2 (1.3), XZ-10, SZ-12, SZ-14, SZ-20, SP-600UZ, µ-7000 and TG-Tracker, and of the XZ-1, Stylus 1, E-M5, E-M5 III and TG-2, from the manufacturer's update server, 2026-12-06.
-[^ext1]: Xacti company history (rename in May 2013), read 2026-12-06.
+[^ext1]: Wikipedia, Xacti (rename in May 2013), read 2026-12-06.
 [^inf1]: Inferred, 2026-12-06.
 [^fw2]: Read in the XZ-2 1.3 and E-M5 2.3 firmware, 2026-12-07.
 [^inf2]: Inferred from the shared text and messages and from the absence of MN103 code, 2026-12-07.
 
 ## History
+
+- 2026-12-29: limited the comparison to the framework code we looked for and the end date to that platform generation.
 
 - Our notes of 2026-12-04 called the partner files unreadable. They use a different container and read normally once
   converted.

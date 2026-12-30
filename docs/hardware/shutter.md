@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has a mechanical focal-plane shutter. A motor winds it, magnets hold the curtains, and sensors report where
 the parts are. A firmware driver called "mec" controls the shutter registers, keeps a release count and blocks shutter
@@ -19,13 +19,17 @@ addresses (base `0x60021020`) unless the OM-5 1.2 or OM-5 II 1.1 is named. OM-5 
 - A photo can use the mechanical shutter, an electronic first curtain (EFS) with a mechanical second curtain, or no
   mechanical shutter at all. A burst can switch between EFS and mechanical frames.[^fw1][^inf1]
 - The shutter count, called R on the hidden maintenance page, goes up when the mechanical shutter driver posts one of
-  four flagged request types out of 111. R is kept in its own 64 KB flash store with two banks.[^fw1]
+  four flagged request types out of 111. R is kept in a 64 KB [counter store](../firmware/maintenance.md), separate from
+  the user settings, which it shares with other counts, the Pixel Mapping lists and the working level calibration.[^fw1]
 - The damage state is normal, error or disabled. Fifteen mec fault codes set error, and every request entry refuses to
   run while the state is not normal.[^fw1]
 - The OM-5 and OM-5 II use the same steps. Their step table is one group of 8 shorter, and that group is an unused
   duplicate in the E-M5 III table.[^fw1][^inf2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 6 other cameras. Mostly the same on the E-P5. The E-P5 has no request descriptor table, no damage state and no release counter. [All cameras](../bodies/cameras.md).*
+
+"Mostly the same" on the E-P5 leaves out the shutter count and the damage state. The E-PL7 has both, but counts in a
+different place. See [E-PL7 and E-P5](#e-pl7-and-e-p5).
 
 ## Layers
 
@@ -225,7 +229,7 @@ requests](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 R is the mechanical shutter driver's release count. It is one of seven counters in the maintenance report, named R, S,
 C, U, V, B and L. At start-up the driver reads R into memory. Posting a request flagged for counting adds one to that
-copy and updates the saved-counter property. The counter has its own flash store, separate from the user settings, and
+copy and updates the saved-counter property. The counter store is separate from the user settings, and
 the all-stores save writes it to flash.[^fw1]
 
 ### Where they are read
@@ -292,7 +296,9 @@ The post routine adds one to R after posting a request whose descriptor has the 
 
 ### OM-5 and OM-5 II
 
-- **Same counting.** They use the same property ids and the same increment code.[^fw1]
+- **Same counting method.** They use the same property ids and count in the same way.[^fw1] Some details moved. The
+  OM-5 has three senders of the counted request, not four, and the OM-5 II keeps the request's type byte at +8, not
+  +4.[^fw2]
 - **Store id.** The OM-5 II keeps the counters in a store with **id `0x4a` (74)**. Its registry has 93 properties up to
   `0x8344`, 24 more than the E-M5 III's 69, inserted ahead of R.[^fw1]
 - **Same banks.** It uses the **same flash banks `0x402c0000` / `0x402e0000`**.[^fw1]
@@ -349,6 +355,21 @@ table across bodies shows whether a newer program drives this shutter differentl
 - **Other strings.** The OM-5 and OM-5 II add the condition SHUTTER_MOTOR_CLOSE_CHARGE_CONDITION_B and a
   `DelayInt MEC : CH3` print. The E-M5 III alone has `OBJ_NAME_E_MEC_ADJUST TIMEOUT`. All three have
   `rs ultra (Digital ND)`.[^fw1]
+
+### E-PL7 and E-P5
+
+These two older bodies depart most from the E-M5 III among the six we [read by
+hand](../bodies/cameras.md#what-the-words-mean).[^fw2]
+
+- **E-PL7.** The release count uses the same property, `0x8344`, but the shooting sequence code raises it and the mec
+  driver doesn't. The damage state has the same three values. Five fault codes set the error state, not fifteen, and the
+  system damage-code list has 72 codes, not 342. We haven't found a request descriptor table there.
+- **E-P5.** The mec driver sits on a smaller hardware block at `0x9a300000`, with about 122 direct operands. It picks a
+  request through a 21-way jump table. In that driver we found no request descriptor table, no damage state and no release
+  counter, so [when R counts](#when-r-counts) and the driver's [damage state](#damage-state) don't apply to it. The
+  firmware does have a damage report elsewhere, and we haven't traced its counter store. Its life-test count is setting
+  4015.
+- The `mec` shell command and the two-channel `lsnc` pulse generator are on both.
 
 ## Open questions
 
@@ -483,6 +504,7 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Desk research, no camera runs.
+[^fw2]: Read in the firmware of the bodies named, 2026-12-07. Desk check, no camera runs.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred with high confidence, 2026-11-25.
 [^fix1]: Corrected 2026-11-25. The older reading is in [History](#history).
@@ -493,4 +515,6 @@ work, and amber for a correction.
   unused duplicate group.
 - 2026-11-25: open questions answered the same day. The eight E-M5 III-only steps are an unused duplicate group,
   `lsnc` drives lens sync, L is the life-test count, and R counts group 104 with types 0, 2, 3 and 4.
+- 2026-12-29: corrected. We had written that R has a flash store of its own. The counter store also holds the other
+  counters and the Pixel Mapping lists.
 

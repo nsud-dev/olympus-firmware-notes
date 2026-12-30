@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has 128 MB of flash and about 1 GB of RAM. Image memory comes from pools of fixed-size buffers ("frame
 pools"), and our own code lives mostly in spare space after the main program's sections. The guide [Frame pools and
@@ -18,7 +18,7 @@ memory](../guides/frame-pools-and-memory.md) is a gentler introduction.
 
 ## Summary
 
-- The E-M5 III's image buffers span 924 MB, which puts it in the 1 GB class. The OM-5 and OM-5 II use the same span,
+- The E-M5 III's image buffers cover about 924 MB of a 945 MB range, which puts it in the 1 GB class. The OM-5 and OM-5 II use the same range,
   while the E-M1 III and OM-1 need about 2 GB. So the OM-5 1.2 is the memory model for ports.[^fw1][^inf1][^pol1]
 - The E-M5 III has 128 MB of flash. Its 1.7 firmware checks [four data windows](#write-guard) in normal use. A write anywhere else
   trips a guard that resets the camera.[^fw2][^fw3]
@@ -39,7 +39,7 @@ The firmware sets out its image buffers in a fixed map, which tells us roughly h
 
 | body | buffer map | class |
 |---|---|---|
-| E-M5 III 1.7 | `0xa3f25540`-`0xdf02e000` (924 MB), inside the uncached window `0xa0000000`-`0xdfffffff` | **1 GB** |
+| E-M5 III 1.7 | `0xa3f25540`-`0xdf02e000` (945 MB range, about 924 MB covered), inside the uncached window `0xa0000000`-`0xdfffffff` | **1 GB** |
 | OM-5 1.2 | same start and end, laid out differently (frees `0xc0000000`-`0xc4000000`, adds 21 MB at `0x9ca3b000`) | 1 GB |
 | OM-5 II 1.1 | same as OM-5 | 1 GB |
 | E-M1 III 1.6 | `0x84000000`-`0xfbbf9000` (about 1.8 GB) | 2 GB |
@@ -47,7 +47,7 @@ The firmware sets out its image buffers in a fixed map, which tells us roughly h
 
 *Buffer maps by body. The maps are read in the firmware.[^fw1] The class (physical DRAM size) is inferred.[^inf1]*
 
-This is why we port from the OM-5. It has the same 1 GB layout, so **the OM-5 1.2 is the memory model for
+This is why we port from the OM-5. It has the same size class and address range, so **the OM-5 1.2 is the memory model for
 ports**.[^pol1] The E-M1 III and OM-1 buffer designs need twice the memory and don't fit.
 
 ## Flash layout (E-M5 III)
@@ -103,7 +103,9 @@ the range.[^fw2] See also: [Memory and storage controllers](memory-and-storage.m
   100,000 erase cycles per block (with ECC).[^inf2]
 - A card update erases each written component range once, then programs and reads it back. Only the BOOT kind compares
   and skips equal data, and our files have no BOOT part. So one full flash costs one erase cycle on each block of USR,
-  OSD, RESCOM and PIC.[^fw5] The boot-area stage-2 updater used by hold-OK is assumed to do the same.[^inf3]
+  OSD, RESCOM and PIC.[^fw5] The boot-area updater, the one an OK-held start runs, also
+  erases, programs and reads back, but it [doesn't compare what it reads](../firmware/recovery.md#stage-2). We assume
+  that its wear is the same.[^inf3]
 - So the chip should take tens of thousands of full flashes. Wear is not a practical limit. A power cut while block0 is
   written is the real risk.[^inf3]
 - The OM-5 rotates its settings banks after 40,000 writes. That hints that Olympus budgets at least that many cycles per
@@ -137,7 +139,7 @@ that explain each one.
 | `0x6207cf40` / `0x6253c580` / `0x62559480` | kernel data of CPU0 / CPU1 / CPU2 (about 81 / 52 / 29 KB) |
 | `0x620a2000`-`0x62527100` | BSS cleared by CPU1 at its reset. CPU0 clears `0x61f22900`-`0x61f27670` and `0x62527100`-`0x626b0888` |
 | `0xa1483000`-`0xa1484800` | 6 KB core library staged by CPU0, copied by every core into its local page `0x47000800` at start. Keep a margin from it |
-| `0x47000000`-`0x47001800` | each core's local page: early stack below `0x47000800`, library above |
+| `0x47000000`-`0x47002000` | each core's local page: early stack below `0x47000800`, library above |
 | `0x99200000` / `0x99300000` / `0x99b00000` | per-core SoC interrupt controller. One word per line (182 lines, bit = level), pending line per level at `+0x300` + 4L[^fw2] ([interrupts](interrupts-timers-dma.md)) |
 | `0x98900000` | timer block, 28 channels. `+0x14c` free-running counter[^fw2] ([interrupts, timers](interrupts-timers-dma.md#timers)) |
 | `0xa0000000`-`0xdfffffff` | uncached image window (cached alias `0x6xxxxxxx` for the low parts) |
@@ -224,7 +226,7 @@ class, base, slot size, count, flags and constructor site.[^fw6]
     - The OM-5 ring is constructed at every boot and only used while the preview runs. There is no runtime layout
       switch for it.
 - **Counts.** The E-M5 III's constructors build 64 pools, the OM-5's 87. The E-M5 III pools add up to about 4.4 GB of
-  slots in a 924 MB buffer area. So most memory belongs to several pools at once, as alternative layouts for different
+  slots in about 924 MB of buffer space. So most memory belongs to several pools at once, as alternative layouts for different
   modes.[^fw8]
 - **Free entries.** The free (null) entries in the E-M5 III pool table are `0x10`-`0x13`, `0x1a`-`0x21`, `0x44`-`0x47`
   and `0x4a`. The limit 87 is an immediate in at least 10 places of the buffer module, so new ids must reuse null
@@ -434,6 +436,13 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: the local memory range stopped at `0x47001800`. The library starts at `0x47000800` and occupies
+  `0x1800` bytes, so the range in use extends to `0x47002000` (exclusive).
+
+- 2026-12-29: 924 MB was given as the span of the image buffers. The range is 945 MB, and 924 MB is the part covered. The
+  OM-5 uses the same range but lays it out differently.
+- 2026-12-29: the wear note assumed that the boot-area updater works like the main program's. It doesn't compare what it
+  reads back.
 - 2026-12-16: the section-5 editor row still said the test had not run. The 2026-11-19 camera run confirmed
   the raised end at `0x60bfb000`, but the editor was blank. The side-bar editor worked on 2026-11-20.[^cam2][^cam3]
 - 2026-12-16: separated the stock gap scan from later uses. The 2026-11-17 dev page result did not establish

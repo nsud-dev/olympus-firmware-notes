@@ -3,30 +3,30 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-15.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III keeps a set of service data next to its settings: its factory calibration, its maps of defective pixels,
-a short fault history and a few counters. This is the data a service centre works with, and it says a lot about a
-camera's health. It is also data that a careless write could damage, so it is worth knowing where it is and what
+a short fault history, a few counters and the working copy of its level calibration. This is the data a service centre
+works with, and it says a lot about a camera's health. It is also data that a careless write could damage, so it is worth knowing where it is and what
 touches it.
 
 Two factory routines are dangerous to run. Self-adjust rewrites the factory calibration,[^inf1] and the life tests run
-parts over and over until they wear out. Everything here is desk research, with no camera runs, and we wrote nothing to
-flash.[^fw1] A read-only tool, `health.py`, reads out every store below from a flash dump.
+parts over and over until they wear out. The findings here come from reading the firmware, apart from one emulator check
+and some owner reports about the language lock.[^fw1] Our script for reading the stores from a flash backup isn't published.
 
 ## Summary
 
-- The factory calibration, two pixel-defect maps (fd1 and fd2), the user settings and a counter store fill the flash
-  window that holds maintenance and settings data.[^fw1]
+- The factory calibration, two pixel-defect maps (fd1 and fd2), the user settings and a counter store fill the service
+  data area in flash.[^fw1]
 - The defect maps are rewritten on every adjust-group save. Their saves do not compare first. Nothing in ordinary
   shooting or power-off writes them.[^fix1][^fw1]
 - The firmware knows 342 fault codes. It records 290 of them silently, and the other 52 are fatal and turn the camera
   off. The history keeps the last five codes and is saved with the user settings.[^fw1][^fw3]
 - Self-adjust has 45 items, and running them rewrites calibration. The life tests are factory endurance runs that wear
   parts out. Don't run either on a camera you want to keep.[^fw1][^inf1]
-- Read-only checks are safe. A flash backup decoded with `health.py`, or the shell command `damage get`, read the data
-  without writing flash or settings.[^fw1]
-- The OM-5 II works the same way. Its fault lists differ by one extra silent code.[^fw1]
+- By our reading of the code, the shell command `damage get` only prints the fault history.[^fw1] We haven't run it on a
+  camera.
+- The OM-5 II records faults the same way, with one extra silent code.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7, E-P5 and 10 other cameras. [All cameras](../bodies/cameras.md).*
 
@@ -40,8 +40,8 @@ short version. The full layouts follow under [Maintenance stores](#maintenance-s
 | Calibration | Serial numbers, sensor black levels and gains, white balance, stabiliser centre, accelerometer, eye sensor, audio trims |
 | Defect map 1 | The factory list of defective pixels, defective focus pixels, sensor saturation levels and the phase-detect AF tables |
 | Defect map 2 | Twelve more defect lists and a vertical-line correction |
-| User settings | Every menu setting, and the fault history |
-| Counters | The shutter count and six other counters (see [Shutter](../hardware/shutter.md)) |
+| User settings | The saved user settings, and the fault history |
+| Counters | The shutter count and four other counts (see [Shutter](../hardware/shutter.md)), the Pixel Mapping lists and the working level calibration |
 
 *The five service data stores in flash and what each holds.[^fw1]*
 
@@ -65,19 +65,24 @@ All maintenance stores are property stores with a get and a set function.[^fw1] 
 | adjust (factory calibration) | 17 (`0x11`) | 128 KB | tagged records | serials, sensor OB and gains, WB, IS centre, accelerometer, eye sensor, audio |
 | **fd1** (first defects) | 2 | 384 KB (`0x60000`) | packed | pixel-defect list 1, phase-detect pixel defects, saturation levels, on-sensor AF tables |
 | **fd2** (defects 2-13) | 1 | 1.375 MB (`0x160000`) | packed | pixel-defect lists 2-13, vertical-defect compensation |
-| user settings | 50 (`0x32`) | 256 KB | packed | every menu setting, and the **damage history** (below) |
-| counters | 63 (`0x3f`) | 64 KB | packed | shutter count R, counters S, U, B, and the pixel mapping lists |
+| user settings | 50 (`0x32`) | 256 KB | packed | the saved user settings, and the **damage history** (below) |
+| counters | 63 (`0x3f`) | 64 KB | packed | shutter count R, counters S, U, B and L, the pixel mapping lists and the working level calibration |
 
 *The maintenance stores. Flash banks, set-up functions and RAM copies are in the address reference.[^fw1]*
 
 See also: [where R is stored](../hardware/shutter.md#where-r-is-stored).
+
+The level calibration is kept twice. The factory copy is in store 17 and the working copy is in store 63. The camera
+corrects its accelerometer readings with the working copy if the factory copy looks calibrated.[^fw6] See also:
+[accelerometer](../hardware/small-devices.md#accelerometer).
 
 Packed means values in registry order without ids. Each value is aligned to its own size (u16 on 2, u32 on 4).[^fw1]
 
 - The defect registries are plain `{u16 prop, u16 count}` lists with no defaults. The store-50 and store-63
   registries are not like that.[^fw1]
 - Two more registries and a 56-byte store have no flash bank.[^fw1]
-- So flash window A is entirely maintenance and settings data.[^fw1]
+- The service data area, `0x40060000` to `0x40300000`, is entirely maintenance and settings data. The write-guard
+  window around it is larger and ends at `0x40780000`.[^fw1]
 
 ### fd1 and fd2 contents
 
@@ -133,7 +138,7 @@ Power-down, the record path and the settings saves do **not** set +4.[^fw1] Type
 function resets all stores and restarts.[^fw1] So nothing in ordinary shooting or power-off writes the defect
 maps.[^fw1]
 
-The flash guard allows window A while the camera runs normally.[^fw1] See also:
+The flash guard allows the service data area while the camera runs normally.[^fw1] See also:
 [Recovery](recovery.md).
 
 ## Damage (fault) history
@@ -369,12 +374,14 @@ body's code, because an update doesn't rewrite the calibration area.[^inf5]
 
 ## Read-only health checks
 
-These are safe ways to read the camera's health. None of them write flash or settings.[^fw1]
+Decoding a flash backup happens on a computer and doesn't touch the camera. Our script reads stores 17, fd1, fd2, 50
+(damage history) and 63 that way. Making the backup is a separate step, and even a flash read can make the firmware
+[move a worn block](../hardware/memory-and-storage.md#read-path-and-ecc).
 
-- From a flash dump (FDMP `FL0.BIN`), `health.py` decodes stores 17, fd1, fd2, 50 (damage history) and 63.
-- Over the Wi-Fi debug shell, use `damage get` (history). The shell page's [safe
-  list](../features/wifi-debug-shell.md#which-commands-are-safe) has the exact line. `sdk dbgall` prints the maintenance
-  page counters, but it isn't on that list, because it can switch external flash control on and off.
+Over the Wi-Fi debug shell, `damage get` prints the fault history. By our reading of the code it doesn't write flash or
+settings.[^fw1] We haven't run it on a camera. The shell page's [safe
+list](../features/wifi-debug-shell.md#which-commands-are-safe) has the exact line. `sdk dbgall` prints the maintenance
+page counters, but it isn't on that list, because it can switch external flash control on and off.
 
 > [!WARNING]
 > Avoid `mec dmgclear/dmgset`, any self-adjust item, the life tests and the `flash` commands.
@@ -415,7 +422,7 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless the OM-5 II 1.1 is name
 | registries without a flash bank | `0x60079310` at `0xa263785c`, `0x60090164` at `0xa2637860` |
 | 56-byte store without a flash bank | `0x60079294` |
 | registry holding properties `0x7261` and `0xc222` | `0x60090164`, installed at `0xa2637860` |
-| flash window A | `0x40060000` to `0x40300000` |
+| service data area | `0x40060000` to `0x40300000` |
 | adjust CSV index | `0x613a929a` |
 | defect debug name strings | `0x613a4fb6` to `0x613a500e` |
 | fd1 load / fd2 load at boot | `0x600455e5` / `0x60045652` |
@@ -527,6 +534,7 @@ work, and amber for a correction.
 [^inf3]: Inferred, 2026-11-25. The API was not traced to the property.
 [^fw4]: Read in the firmware (E-M5 III 1.7 and OM-5 II 1.1), 2026-12-14.
 [^fw5]: Read in the E-M5 III 1.7 firmware, 2026-12-24. Not tested on a camera. The steps from the menu item to the scan are inferred from matching OM-5 II code.
+[^fw6]: Read in the E-M5 III 1.7 firmware, 2026-12-25.
 
 [^inf5]: Inferred, 2026-12-14. Owner reports on a forum, and parts not traced to the end.
 [^srv1]: Asked of the update server, 2026-12-14. A Japanese and an English request returned the same filename and size.
@@ -534,6 +542,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: corrected. The counter store has four other counts besides the shutter count, not six, and it also holds the
+  working level calibration. Two of the seven letters on the maintenance page aren't used on this body.
+- 2026-12-29: we called reading a flash backup safe without saying that a flash read can move a worn block.
 - 2026-12-24: corrected. Pixel mapping keeps its own lists in the counter store. We had inferred that it wrote to fd1
   and fd2.
 - 2026-12-14: added the destination code section to explain the language restriction on Japanese OM-5 II bodies.

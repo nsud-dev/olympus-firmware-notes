@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
 The camera's main processor runs firmware written mostly in C and C++. Until recently our own additions to it were
 written in assembly, one instruction at a time, which is slow to write and hard to review. A small kit now lets us write
@@ -33,7 +33,7 @@ research, not a download. The kit's camera-independent core may be published sep
   back.[^fw3][^emu2]
 - Doom runs on our E-M5 III using test firmware.[^cam1] The self-test passes 45 of 45 in the simulator and in the om-emu
   camera emulator.[^fw3][^emu1] C mods, including one with two hooks, run on our E-M5 III with the stock 1.7
-  firmware.[^cam2]
+  firmware plus our mod loader.[^cam2]
 
 ## Toolchain
 
@@ -148,7 +148,8 @@ then carries on as before.
 
 For the loader described on [card mods](card-mods.md), a resident mod is linked at its own fixed slot with the loader's
 64-byte module header, the same contract as an assembly mod. Start code clears bss and calls `mod_entry(slot, api)`. The
-kit adds a task macro, a shared-tick gate and hooks.[^fw3]
+kit adds a task macro, a shared-tick gate and hooks.[^fw3] The C mods in the test table ran on the camera with a later
+version of that loader.[^cam2]
 
 A hook site gets a 5-byte `jmp` to a trampoline. The trampoline does five things.[^fw3]
 
@@ -207,8 +208,8 @@ gave us the card-loader pattern. fovea, a fenykl fork, builds C plugins with gen
 and E-M10 II. om-startrack builds C patches for the OM-1. Magic Lantern and CHDK did the same for other brands long
 before. The kit uses GCC, binutils, newlib and the GDB simulator, each under its own licence.
 
-What our kit adds is reach and a full C library. Its bridges cover tens of thousands of firmware functions, it runs
-standard C programs such as Doom, and it targets the E-M5 III.
+Our kit targets the E-M5 III and includes a full C library, so it can run standard C programs such as Doom. Its bridges
+cover tens of thousands of firmware functions.
 
 ## Further reading
 
@@ -225,13 +226,14 @@ work, and amber for a correction.
 [^fw2]: Generated from our function map of the firmware, 2026-12-05.
 [^fw3]: Read in our C kit's source and build scripts, 2026-12-04 and 2026-12-05.
 [^emu1]: Seen in om-emu, 2026-12-04 and 2026-12-05.
-[^emu2]: Seen in om-emu, 2026-12-05. Not yet run on a camera.
+[^emu2]: Seen in om-emu, 2026-12-05. Later camera runs are listed separately.
 [^emu3]: Checked in the GDB MN10300 simulator, 2026-12-05.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
-[^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and the card mod loader, 2026-12-06.
+[^cam2]: Seen on our E-M5 III with the stock 1.7 firmware and a later version of the card mod loader than the one on [Card mods](card-mods.md), 2026-12-06.
 
 ## History
 
+- 2026-12-29: a note still said that C mods hadn't run on a camera. They ran on 2026-12-06.[^cam2]
 - The first kit had only hand-written firmware shims. The generated bridges replaced them on 2026-12-05 with identical
   output.
 

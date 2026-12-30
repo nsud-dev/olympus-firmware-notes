@@ -3,8 +3,8 @@
 <!-- house style -->
 
 Turn the dial in Color Creator on the E-M5 III and the cursor moves around a colour wheel. The camera draws the wheel on
-a separate layer over live view. The E-M5 III has a small vector graphics processor (GPU) for this, separate from the
-engine that draws the GUI. It can draw both pictures and shapes made of lines and curves, and the wheel uses both.
+a separate layer over live view. The E-M5 III has a small vector graphics processor (GPU) for this and a few other
+screens, such as Art Filter selection. It is separate from the engine that draws the GUI. It can draw both pictures and shapes made of lines and curves, and the wheel uses both.
 Digital Media Professionals (DMP) designed the GPU and supplied its library. OpenVG is the graphics library that turns
 drawing requests into commands for the GPU.
 
@@ -12,7 +12,7 @@ drawing requests into commands for the GPU.
 
 - The graphical user interface (GUI) asks the camera's drawing software, c3d, to redraw the wheel and waits
   for a reply.
-- The GPU draws into one of two buffers. The display controller shows that buffer over live view and beneath
+- Each finished frame goes into one of two buffers. The display controller shows that buffer over live view and beneath
   the GUI layers.
 - Our Color and Mono Profile editors used c3d on our E-M5 III with test firmware based on stock 1.7. In the emulator,
   our own renderer drew a panel, dot and arc through the camera's OpenVG calls, shown by a stand-in for the GPU.
@@ -36,8 +36,8 @@ one another.
    and passes the drawing work to `c3d_exe`.
 2. The execution task runs the renderer. It owns the **surface**, the area to draw into, and the **context**,
    the drawing settings that OpenVG uses. The companion library EGL manages the surface and context.
-3. The library sends work to the render manager, `DMP_RD_MGR`. This driver task starts the GPU, which draws
-   into one of two areas of memory called draw buffers.
+3. The library sends work to the render manager, `DMP_RD_MGR`. This driver task starts the GPU, and the
+   finished frame goes into one of two areas of memory called draw buffers.
 4. On the display side, c3d tells the display task where the finished picture goes. The display controller
    shows that buffer on its second image plane (IMG2), above live view and below the GUI layers. Each pixel has
    its own transparency, so live view can show through around the wheel.
@@ -66,8 +66,9 @@ layer](../hardware/c3d-gpu.md#layer-on-the-screen).
 
 ## 2. The Olympus driver
 
-The driver has nine **draw kinds**, each with its own surface size, screen position and renderer. Only one kind
-can be active at a time. Three messages describe the life of the Color Creator wheel.
+On the E-M5 III the driver has nine **draw kinds**, each with its own surface size, screen position and renderer. Five
+of them draw something in the stock firmware. The OM-5 and OM-5 II accept only those five. Only one kind can be active
+at a time. Three messages describe the life of the Color Creator wheel.
 
 - **Start.** When the editor opens, c3d reserves working memory, sets up the surface and loads a sheet of artwork.
 - **Update.** As the selection changes, the renderer draws the wheel and cursor. A **sprite** is a rectangle
@@ -90,7 +91,7 @@ square surface to a wider rectangle.
 | Scene top | 720 × 480 | full screen | sheet 2 | 4 bytes |
 | Select shooting | 720 × 480 | full screen | sheet 2 | 30 bytes |
 
-*The nine draw kinds. Positions are on the rear screen.*
+*The nine draw kinds of the E-M5 III. Positions are on the rear screen.*
 
 Four kinds have no artwork and their stock renderers draw nothing. They are Color Creator 2, Monochrome Creator,
 Shading Creator and Tough Gear. Our Color and Mono Profile editors used the first two on the camera. The driver
@@ -169,8 +170,9 @@ pairs each shape in one list with its colour in the other.
 For a check, we made a pair of lists for a green rectangle using a captured frame as a template. The pixel list
 matched the library's word for word. The geometry list differed in the addresses of the path buffers and in the
 description of the edges. Our lines used absolute positions. The library used horizontal and vertical distances
-from the previous point. The comparison tells us how the library describes that rectangle. The emulator has
-no GPU model to turn those lists into pixels.
+from the previous point. The comparison tells us how the library describes that rectangle. The emulator
+we used in November 2026 had no model of the GPU to turn those lists into pixels. It has one now, and we haven't run the
+rectangle on it.
 
 <details><summary>Where in the firmware</summary>
 
@@ -189,14 +191,21 @@ Sources: [list format](../hardware/c3d-gpu.md#raw-command-lists), [stages](../ha
 
 ## 5. Emulator testing
 
-We used a patched version of om-emu that runs the camera's c3d tasks. Its **compositor**, the part that
-combines the screen layers, can show IMG2. The two test modes tell us different things.
+In November 2026 we used a patched version of om-emu that runs the camera's c3d tasks. Its **compositor**, the part that
+combines the screen layers, can show IMG2. The two test modes tell us different things. Neither one draws the command
+lists.
 
 - In **stand-in mode**, a JavaScript implementation draws the result of OpenVG calls. It showed the panel, dot
   and arc. It supports DMP tiled images and ordinary red, green, blue and alpha images, with normal blending.
   Gradients, dashed lines, masks and other blend modes are outside this test.
 - In **native mode**, the camera's library runs. The emulator captures its requests before they reach the render
   manager. That gave us the lists for comparison.
+
+Since late December om-emu has had [its own model of the GPU](../hardware/c3d-gpu.md#the-gpu-model-in-om-emu), as an
+option. It reads the firmware's command lists and draws from them. Color Creator's wheel draws this way with E-M5 III,
+OM-5 and OM-5 II firmware. Color Creator is the only screen om-emu's notes list as checked. The model refuses
+the lists for Art Filter selection.
+How the model rounds, filters and smooths is assumed, so the picture isn't evidence of what the real GPU draws.
 
 <p class="shots">
 <a href="../images/stock-color-creator.webp"><img src="../images/stock-color-creator.webp" alt="The stock Color Creator wheel" width="360"></a>
@@ -230,9 +239,9 @@ The E-M1 III, OM-1, OM-1 II and PEN-F entries are inferred from their firmware.
 |---|---|---|---|---|---|---|---|
 | GPU core | SMAPH-F | SMAPH-F | SMAPH-F | SMAPH-F | K3000 | K3000 | SMAPH-H, also OpenGL ES 1.1 |
 | vgDrawPath in the name table | present | 0x613884f3 | 0x613dacf3 | 0x613dacf3 | 0x617a0910 | 0x617aa910 | no name table |
-| c3d draw kinds | all 9 | all 9 | 5 | 5 | all 9 | 5 | older c3d |
+| c3d draw kinds that draw | 5 of 9 | 9 | 5 | 5 | 9 | 10 | older c3d |
 | own renderer in the emulator | confirmed | not checked | not checked | not checked | not checked | not checked | not checked |
-| command lists | partly decoded from emulator captures | not checked | not checked | not checked | not checked | not checked | not checked |
+| command lists | partly decoded from emulator captures, Color Creator's lists drawn by om-emu's GPU model | not checked | Color Creator's lists drawn by om-emu's GPU model | Color Creator's lists drawn by om-emu's GPU model | not checked | not checked | not checked |
 
 *GPU cores and draw kinds from the firmware, with the scope of the emulator tests.*
 
@@ -241,10 +250,16 @@ Sources: [other cameras](../hardware/c3d-gpu.md#other-cameras), [library address
 ## Credits
 
 The om-emu contributors publish their emulator under the MIT licence. We added c3d support and command-list
-capture. The OpenVG and EGL function definitions come from the Khronos specifications.
+capture. om-emu's own GPU option includes work adapted from xulfr's fork. The OpenVG and EGL function definitions come
+from the Khronos specifications.
 
 ## Further reading
 
 - [Vector GPU](../hardware/c3d-gpu.md) gives the register map and the results of the drawing experiments.
 - [Drawing to the screen](drawing-to-the-screen.md) explains where the GPU's picture goes on screen.
 - [Drawing your own graphics](drawing-your-own.md) covers the other drawing engine.
+
+## History
+
+- 2026-12-29: corrected. The guide said the emulator had no GPU model, which was true of the November version we used.
+  It also gave the E-M5 III's nine draw kinds without saying that the OM-5 and OM-5 II accept five.

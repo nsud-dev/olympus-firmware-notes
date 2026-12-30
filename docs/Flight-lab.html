@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight lab · Motion prediction</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#0b161c;color:#f3f3e9;font:15px/1.5 system-ui,sans-serif;--muted:#b0c3c9;--mint:#73efc0;--gold:#ffbe69;color-scheme:dark}
+main{max-width:1140px;margin:auto;padding:24px 22px}header,nav,.bar,.row,.play{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}
+h1{letter-spacing:-.04em;font-size:clamp(26px,4vw,40px);line-height:1.2;margin:6px 0 15px}small,.tag{color:var(--muted);font-size:12px}.tag{font-weight:700;text-transform:uppercase;letter-spacing:.15em;color:var(--mint)}
+button,select,.upload{font:inherit;color:inherit;border:1px solid #39535f;background:#142830;padding:8px 13px;border-radius:9px;cursor:pointer}button:hover,.upload:hover{border-color:var(--mint)}button[aria-pressed=true],#play{background:var(--mint);color:#122b2d;font-weight:650}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid white;outline-offset:4px}
+nav{margin-bottom:18px}.grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(270px,1fr);gap:18px}
+aside,.box,details{background:#102229;padding:18px;border-radius:16px;border:1px solid #243c44}
+.box{padding:12px}.view{border-radius:10px;overflow:hidden;background:#142d37;position:relative}canvas{width:100%;display:block}#screen{touch-action:manipulation}
+#plot{margin:12px 0 3px}#seek{flex:1;min-width:80px}input[type=range]{accent-color:var(--mint);width:100%;cursor:pointer;margin:8px 0}select{max-width:100%;font-size:14px}
+h2{font-size:20px;margin:0 0 6px}p{margin:8px 0;color:#c6d6d8}aside p{font-size:14px}.play{margin-top:12px;font-variant-numeric:tabular-nums}.play button{padding:7px 11px;min-width:38px}#time{font:13px monospace;min-width:82px;text-align:right}
+.data{padding:10px 0;border-bottom:1px solid #2a404b;font-variant-numeric:tabular-nums}.data b{font-size:19px}.data span{font-size:14px}#b,.mint{color:var(--mint)}#a,.gold{color:var(--gold)}
+#controls{margin-top:15px}label{display:block;font-size:14px;margin:6px 0}#source{padding:10px 4px 0;font-size:13px;color:var(--muted)}.numbers{font-family:monospace}summary{cursor:pointer;font-weight:650}details{margin-top:16px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}td,th{padding:8px 3px;border-bottom:1px solid #314952}td:first-child,th:first-child{text-align:left}#sub{max-width:98%;margin:0 0 12px}#video{display:none}#chartLabel{font-size:12px;color:var(--muted);margin:13px 0 -7px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}main{padding:15px 10px}.box{padding:9px}nav{gap:6px}button{font-size:14px}aside{padding:14px}}
+</style></head><body><main>
+<header><div><div class="tag">Motion prediction</div><h1>Flight lab</h1></div><small>Offline · 640 × 480 coordinates · No lens measurements</small></header>
+<p>By the time you’ve worked out where a bird is, it’s moved. How much does it help to aim a little ahead? Try <strong>Steady flight</strong>, then see what happens when the bird suddenly stops.</p>
+<p>We’re comparing positions in a drawing. This doesn’t tell us whether a camera would get the bird in focus.</p>
+<p id="boot" role="status">Starting the demo. If this message stays on screen, open the HTML file in a current browser with JavaScript and Canvas enabled.</p>
+<nav aria-label="Experiment"><button id="flight">Generated flight</button><button id="clip">Your video</button></nav>
+<div class="grid"><section class="box">
+<div class="view"><canvas width="1080" height="620" id="screen" aria-label="Bird with estimated positions"></canvas></div>
+<div class="play"><button id="play" aria-label="Play or pause the main view">Play</button><button id="back" aria-label="Previous sample">‹</button><button id="next" aria-label="Next sample">›</button><input type="range" id="seek" min="0" max="59" value="0" aria-label="Sample"><output id="time"></output></div>
+<div id="chartLabel"></div><canvas width="1080" height="132" id="plot" aria-label="Distance from the target across samples"></canvas>
+<div id="source"></div>
+</section>
+<aside><div class="tag" id="type"></div><h2 id="heading"></h2><select id="sub" aria-label="Scenario"></select>
+<div class="row data gold"><span id="labelA"></span><b id="a"></b></div>
+<div class="row data mint"><span id="labelB"></span><b id="b"></b></div>
+<div class="row data"><span id="labelT"></span><b id="truth"></b></div>
+<p id="key"></p><p id="note"></p>
+<div id="controls"><small>Halfway is our reference. Each new measurement pulls the circle halfway towards it, unless the jump is large enough to start again.</small>
+<label for="method">Compare with</label><select id="method"><option value="lead">Four-point prediction</option><option value="guard">Bounded prediction</option><option value="fit">Three-point line</option><option value="raw">Raw observation</option></select>
+<div id="adjust">
+<label class="row" for="speed">Speed scale <output id="velocity"></output></label><input type="range" min="1" max="6" value="4" id="speed">
+<label class="row" for="noise">Measurement noise <output id="jitter"></output></label><input type="range" id="noise" min="0" max="8" value="1">
+<label class="row" for="lead">Look ahead <output id="lag"></output></label><input id="lead" type="range" min="0" max="3" value="1">
+<button id="flip">Mirror direction</button>
+</div></div>
+<div id="local" hidden><label>Choose a video on this device <input type="file" accept="video/*" id="file" style="max-width:100%"></label><video playsinline muted id="video"></video><p>Pause on a bird and tap a textured detail. Play to track it. Tap again after a loss. Seeking resets the selection.</p><small>Muted local playback. Nothing is uploaded. Use a short clip your browser can play.</small></div>
+</aside></div>
+<details id="trial" open><summary>Can the matcher follow a bird from pixels alone?</summary>
+<p>Here we give the tracker one starting point on a drawn bird. After that it gets only the pixels, just as it does in <strong>Your video</strong>. Watch the square as the bird reverses without turning round. It disappears for two pictures under short cover or six under long cover. Try short cover, then long cover.</p>
+<canvas id="practice" width="640" height="240" aria-label="Moving kingfisher with estimated centre marked by a square" style="border-radius:10px"></canvas>
+<div class="play"><button id="tryPixels" aria-label="Play or pause the pixel trial">Play</button><button id="resetPixels">Reset</button><input type="range" id="sample" aria-label="Picture in the pixel tracking trial" min="0" max="119" value="0" style="flex:1;min-width:100px"><select id="cover" aria-label="Length of disappearance"><option value="2">Short cover</option><option value="6">Long cover</option></select></div>
+<p id="matchStatus"></p>
+<small>Generated images · The square marks the match. The cross marks the known centre while the bird is visible. Four misses in a row end the track. The fixed template cannot tell whether a similar bird is the same individual. This example uses the browser matcher only.</small></details>
+<details id="results" open><summary>How did the methods compare?</summary><p>These are results from a fixed set of generated flights. The sliders and your video don’t change them.</p><p id="benchText"></p>
+<select id="group" aria-label="Benchmark scenario"></select><div style="overflow:auto"><table><thead><tr><th>Method</th><th>Mean (px)</th><th>95% within (px)</th><th>Worst (px)</th><th>Outside (count)</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<p id="summary"></p><small>Each method gets the same observations. Distances are measured in a straight line from the known centre. The 95% column gives the distance that covers at least 95% of the estimates. We count an estimate as outside if it misses by more than 20 pixels horizontally or 15 vertically. That’s a rectangle, independent of the size of the drawing.</small></details>
+<details><summary>Methods and limits</summary>
+<p>Halfway moves halfway from its previous estimate to the latest measurement, rounding down on each axis. It starts again on large jumps. The three-point line extrapolates a least-squares fit. The four-point prediction blends Halfway with a time-based estimate from three or four samples. The gain depends on estimated travel. Its time lead is capped at about 51 ms. Bounded prediction uses up to five observations and looks ahead at most 34 ms. It allows less movement when the observations disagree. Halfway, the three-point line and bounded prediction start again after a gap of more than 55 ms. At 15 frames a second the last two won’t have enough consecutive observations to predict. The generated trials reset on a known change of bird or a missing observation. Jump checks use the latest centre or the smoothed position, depending on the method. </p>
+<p>The synthetic benchmark varies sampling time, direction, noise, speed and delay. In Change of bird, the generator tells the methods when a new bird appears in the observations. It cannot establish identity through a crossing or prove that a camera will focus. </p>
+<p>Video mode runs a separate browser tracker. It searches for a fixed patch around your selection using normalized correlation. It can lose a turning or zooming subject, or match the wrong bird. It has no automatic bird detector or ground truth.</p>
+<p>This is a browser experiment. Illustrations represent positions, with size and surrounding scenery chosen for visibility.</p>
+</details>
+<footer style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:20px"><small id="health"></small><small>All processing stays in this tab</small></footer>
+</main><script>
+"use strict";
+// All centres are in the 640 x 480 measurement plane. Time is in ms.
+const pt=(x,y)=>({x,y}), axes=["x","y"];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+const pixel=p=>pt(clamp(Math.round(p.x),0,639),clamp(Math.round(p.y),0,479));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const widths={x:20,y:15};
+function observe(){
+  let h=[],prev=null;
+  return function update(p,t,lead,reset=false){
+    if(!Number.isFinite(t)||!Number.isFinite(lead)||lead<0) throw Error("Invalid clock");
+    if(reset||!p){prev=null; h=[]}
+    if(!p)return null;
+    if(!Number.isInteger(p.x)||!Number.isInteger(p.y)||dist(pixel(p),p)>0)throw Error("Invalid centre");
+    const last=h.at(-1);
+    const fresh=!prev || !last || t<=last.t || t-last.t>55 ||
+      axes.some(k=>Math.abs(p[k]-prev[k])>widths[k]);
+    if(fresh){h=[];prev=pt(p.x,p.y)}
+    else for(const k of axes)prev[k]=Math.floor((prev[k]+p[k])/2);
+    h.push({...p,t}); if(h.length>5)h.shift();
+    // Fit the observations themselves. No predicted centre is fed back.
+    const fit=(a,k)=>{
+      const m=a.reduce((v,u)=>v+(u.t-t)/a.length,0);
+      const b=a.reduce((v,u)=>v+u[k]/a.length,0);
+      const s=a.reduce((v,u)=>v+(u.t-t-m)**2,0);
+      if(s<1)return {now:p[k],v:0};
+      const v=a.reduce((z,u)=>z+(u[k]-b)*(u.t-t-m),0)/s;
+      return {now:b-v*m,v};
+    };
+    let line={...p},guard={...p};
+    if(h.length>=3)for(const k of axes){
+      const f=fit(h.slice(-3),k);
+      line[k]=f.now+lead*f.v;
+      const g=fit(h,k);
+      const travel=Math.abs(p[k]-h[0][k]);
+      const length=h.slice(1).reduce((v,u,i)=>v+Math.abs(u[k]-h[i][k]),0);
+      const consistency=length?travel/length:0;
+      const d=p[k]-h.at(-2)[k];
+      // Stop extending a track when the latest step stalls or reverses.
+      const strength=clamp((consistency-0.45)/0.4,0,1)*clamp((travel-2)/4,0,1);
+      const still=h.reduce((s,u)=>s+u[k],0)/h.length;
+      const moving=d*g.v<=0?p[k]:g.now+g.v*Math.min(lead,34);
+      const v=still+strength*(moving-still);
+      guard[k]=p[k]+clamp(v-p[k],-widths[k]/2,widths[k]/2);
+    }
+    return {half:{...prev},raw:{...p},fit:pixel(line),guard:pixel(guard),n:h.length};
+  }
+}
+function rng(seed){
+  let a=seed>>>0;
+  return ()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296}
+}
+const methods=['half','raw','fit','guard'];
+function stats(rows){
+  const valid=rows.filter(r=>r.out&&r.truth);
+  if(!valid.length)throw Error('No matched observations');
+  const info={count:valid.length,total:rows.length};
+  for(const m of methods){
+    const errors=valid.map(r=>dist(r.out[m],r.truth)).sort((a,b)=>a-b);
+    info[m]={mean:errors.reduce((a,b)=>a+b,0)/errors.length,p95:errors[Math.ceil(.95*errors.length)-1],
+      max:errors.at(-1),outside:valid.filter(r=>axes.some(k=>Math.abs(r.out[m][k]-r.truth[k])>widths[k])).length};
+  } return info;
+}
+function simulate(path,speed,noise,lead,seed,period=1000/60,irregular=false){
+  const rand=rng(seed),poll=observe(),rows=[];
+  const direction=seed%2?-1:1,vert=seed%3===0;
+  const centre=u=>{
+    let d=0,v=0;
+    switch(path){
+      case "still":break;
+      case "glide": d=u;break;
+      case "stop":d=Math.min(28,u);break;
+      case "turn":d=u<=29?u:58-u;break;
+      case "arc":d=u;v=7*Math.sin(u/8);break;
+      case "surge":d=u*u/66;break;
+      case "gap":d=u;break;
+      case "retake":d=u<30?u:65-u;v=u<30?0:3;break;
+      default:throw Error("Unknown path");
+    }
+    return pixel(vert?pt(320+v*speed,240+direction*(d-30)*speed):pt(320+direction*(d-30)*speed,240+v*speed));
+  };
+  let t=0;
+  for(let i=0;i<60;i++){
+    const u=t/period,a=centre(u);
+    const miss=path==='gap'&&i>=25&&i<30;
+    const p=miss?null:pixel(pt(a.x+noise*(rand()*2-1),a.y+noise*(rand()*2-1)));
+    const out=poll(p,t,lead,path==='retake'&&u>=30&&rows.at(-1).t/period<30);
+    rows.push({t,seq:i+1,out,truth:centre(u+lead/period),sample:a});
+    t+=period*(irregular?.78+.44*rand():1);
+  }
+  return rows;
+}
+
+// Fixed template for a user-selected region. 640 x 480 RGBA input, no labels or motion data.
+function patchTracker(image,x,y){
+  const size=640*480*4;
+  if(image.length!==size)throw Error('Expected 640 × 480 pixels');
+  let cx=clamp(Math.round(x),20,619),cy=clamp(Math.round(y),16,463);
+  const template=[],offsets=[];
+  function value(img,i){return img[i]+2*img[i+1]+img[i+2]}
+  for(let j=-14;j<=14;j+=2)for(let i=-18;i<=18;i+=2){
+    const off=4*(j*640+i);offsets.push(off);
+    template.push(value(image,4*(cy*640+cx)+off));
+  }
+  const n=template.length,mean=template.reduce((a,b)=>a+b)/n;
+  let ss=0;
+  for(let i=0;i<n;i++){template[i]-=mean;ss+=template[i]**2}
+  if(ss<16*16*n)return null;
+  let dx=0,dy=0,miss=0;
+  return function next(img){
+    if(img.length!==size)throw Error('Expected 640 × 480 pixels');
+    let best=-2,bx=cx,by=cy,second=-2;
+    const tests=[];
+    function probe(x,y,coarse){
+      if(x<20||x>619||y<16||y>463)return;
+      const off=(y*640+x)*4;
+      let s=0,sq=0,num=0;
+      for(let i=0;i<n;i++){
+        const a=value(img,off+offsets[i]);
+        s+=a;sq+=a*a;num+=template[i]*a;
+      }
+      const v=sq-s*s/n;if(v<16*16*n)return;
+      const score=num/Math.sqrt(ss*v);
+      if(coarse)tests.push([score,x,y]);
+      if(score>best){best=score;bx=x;by=y}
+    }
+    if(miss>=4)return null;
+    const ox=cx+dx,oy=cy+dy;
+    for(let j=-24;j<=24;j+=2)for(let i=-32;i<=32;i+=2)probe(ox+i,oy+j,true);
+    const a=bx,b=by;
+    for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)probe(a+i,b+j,false);
+    for(const [s,x,y] of tests)if(Math.abs(bx-x)>12||Math.abs(by-y)>10)second=Math.max(second,s);
+    if(best<.65||best-second<.035){miss++;dx=dy=0;return null}
+    dx=clamp(bx-cx,-16,16);dy=clamp(by-cy,-12,12);cx=bx;cy=by;miss=0;
+    return {x:cx,y:cy,score:Math.min(1,best)};
+  }
+}
+
+// Independent calculation for the four-observation, integer-weight candidate.
+// Use pairwise differences for covariance. u is negative for older samples.
+function fourPoint(){
+  let h=[];
+  const elapsed=(a,b)=>((a-b)&0x3fffffff)>>>9;
+  return (pos,sm,t,now,reset=false,drift=false)=>{
+    if(reset||!pos)h=[];
+    if(!pos)return null;
+    const last=h.at(-1);
+    if(last&&(!elapsed(t,last.t)||elapsed(t,last.t)>250||axes.some(k=>Math.abs(last[k]-pos[k])>widths[k])))h=[];
+    h.push({x:pos.x,y:pos.y,t});if(h.length>4)h.shift();
+    const age=elapsed(now,t),n=h.length;
+    if(n<3||age>250||drift)return {...sm};
+    const u=h.map(o=>-elapsed(t,o.t)),projected={...sm};
+    for(const k of axes){
+      let cov=0,den=0,dt=0,dp=0;
+      for(let i=0;i<n;i++){
+        dt+=Math.min(age,100)-u[i];dp+=h[i][k]-pos[k];
+        for(let j=0;j<i;j++){
+          const d=u[i]-u[j];den+=d*d;cov+=d*(h[i][k]-h[j][k]);
+        }
+      }
+      if(!den)continue;
+      const weight=clamp(Math.floor(Math.abs(cov*u[0])/den)-2,0,8);
+      const cap=Math.floor(widths[k]/2);
+      const change=clamp(Math.trunc((dp*den+cov*dt)/(n*den)),-cap,cap);
+      projected[k]=sm[k]+Math.trunc((pos[k]+change-sm[k])*weight/8);
+    }
+    return pixel(projected);
+  };
+}
+const clock=t=>Math.trunc(t*1007.6)&0x3fffffff;
+function extend(rows,lag){
+  const calc=fourPoint();
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i],o=r.out;
+    const result=calc(o?.raw,o?.half,clock(r.t),clock(r.t+lag),!!r.newTake);
+    if(o)o.lead=result;
+  }
+  return rows;
+}
+
+methods.push('lead');
+const split={"before":{"n":4170,"half":82,"raw":0,"fit":2,"guard":5,"lead":1},"straddles":{"n":234,"half":115,"raw":104,"fit":77,"guard":75,"lead":78},"after":{"n":4236,"half":100,"raw":0,"fit":1,"guard":11,"lead":0}},bench={"sequences":1152,"overall":{"count":68400,"total":69120,"half":{"mean":7.304251498011224,"p95":16.1245154965971,"max":44.271887242357316,"outside":1759},"raw":{"mean":5.087306980697531,"p95":12.041594578792294,"max":39.84971769034255,"outside":235},"fit":{"mean":3.628283219583632,"p95":11.180339887498947,"max":34.66987164671943,"outside":174},"guard":{"mean":3.0561698575529106,"p95":9.219544457292889,"max":38.62641583165593,"outside":200},"lead":{"mean":3.344385309152695,"p95":8.06225774829855,"max":36.6742416417845,"outside":96}},"byPath":{"still":{"count":8640,"total":8640,"half":{"mean":1.1298001415776633,"p95":3.1622776601683795,"max":6.4031242374328485,"outside":0},"raw":{"mean":1.8025988453652677,"p95":5.385164807134505,"max":7.0710678118654755,"outside":0},"fit":{"mean":3.2476366690173313,"p95":10.77032961426901,"max":20.248456731316587,"outside":6},"guard":{"mean":0.9698593293127824,"p95":3.1622776601683795,"max":14.317821063276352,"outside":0},"lead":{"mean":1.365303239788497,"p95":4.47213595499958,"max":11.6619037896906,"outside":0}},"glide":{"count":8640,"total":8640,"half":{"mean":8.671652415917134,"p95":16,"max":19.235384061671347,"outside":174},"raw":{"mean":5.669571866529269,"p95":11.045361017187261,"max":15.811388300841898,"outside":0},"fit":{"mean":3.4387590078456154,"p95":10.77032961426901,"max":19.4164878389476,"outside":6},"guard":{"mean":3.005176782527941,"p95":9,"max":20.024984394500787,"outside":8},"lead":{"mean":3.3751069368937285,"p95":7.615773105863909,"max":17.26267650163207,"outside":1}},"stop":{"count":8640,"total":8640,"half":{"mean":4.725739022391636,"p95":15,"max":20.024984394500787,"outside":93},"raw":{"mean":3.594523308760808,"p95":10,"max":15.811388300841898,"outside":0},"fit":{"mean":3.5595817604531836,"p95":10.816653826391969,"max":19.1049731745428,"outside":1},"guard":{"mean":2.1478415766874037,"p95":8,"max":20.024984394500787,"outside":2},"lead":{"mean":2.605914675762624,"p95":7.0710678118654755,"max":17.08800749063506,"outside":2}},"turn":{"count":8640,"total":8640,"half":{"mean":8.366608307938169,"p95":16,"max":20.223748416156685,"outside":161},"raw":{"mean":5.6420769242368785,"p95":11.045361017187261,"max":15.811388300841898,"outside":0},"fit":{"mean":3.6635552620770957,"p95":11.313708498984761,"max":25.495097567963924,"outside":19},"guard":{"mean":3.3835957589715844,"p95":10,"max":24.083189157584588,"outside":18},"lead":{"mean":3.6321263810497495,"p95":8.54400374531753,"max":21.095023109728984,"outside":9}},"arc":{"count":8640,"total":8640,"half":{"mean":10.19765932305338,"p95":19.209372712298546,"max":24.207436873820413,"outside":188},"raw":{"mean":6.620792464852006,"p95":13.453624047073712,"max":19.849433241279208,"outside":0},"fit":{"mean":3.8772080144302814,"p95":11.40175425099138,"max":21.18962010041709,"outside":8},"guard":{"mean":4.529011456940872,"p95":11.313708498984761,"max":23.3452350598575,"outside":17},"lead":{"mean":4.636447824633407,"p95":9.486832980505138,"max":19.723082923316017,"outside":3}},"surge":{"count":8640,"total":8640,"half":{"mean":7.876387465341324,"p95":21,"max":30.06659275674582,"outside":654},"raw":{"mean":5.526688259406659,"p95":15,"max":23.345235059857504,"outside":131},"fit":{"mean":3.5881444620259004,"p95":11.180339887498947,"max":22.360679774997894,"outside":50},"guard":{"mean":3.501862966331009,"p95":10.04987562112089,"max":22.360679774997894,"outside":55},"lead":{"mean":3.5057246635912898,"p95":8.246211251235321,"max":18.248287590894655,"outside":1}},"gap":{"count":7920,"total":8640,"half":{"mean":8.541868838874473,"p95":16,"max":20,"outside":192},"raw":{"mean":5.721020818805857,"p95":11.180339887498947,"max":15.811388300841898,"outside":0},"fit":{"mean":3.630555430561241,"p95":10.816653826391969,"max":18.02775637731995,"outside":4},"guard":{"mean":3.230088287081951,"p95":9.219544457292889,"max":21.023796041628636,"outside":9},"lead":{"mean":3.6236666774101196,"p95":8.246211251235321,"max":18.027756377319946,"outside":1}},"retake":{"count":8640,"total":8640,"half":{"mean":9.027431247396498,"p95":16.0312195418814,"max":44.271887242357316,"outside":297},"raw":{"mean":6.173992844132861,"p95":12.165525060596437,"max":39.84971769034255,"outside":104},"fit":{"mean":4.021014501172168,"p95":12.08304597359457,"max":34.66987164671943,"outside":80},"guard":{"mean":3.696415905029706,"p95":11.045361017187261,"max":38.62641583165593,"outside":91},"lead":{"mean":4.034065521441806,"p95":10,"max":36.6742416417845,"outside":79}}}};
+const $=id=>document.getElementById(id),screenEl=$('screen'),c=screenEl.getContext('2d'),plot=$('plot').getContext('2d');
+const gold='#ffbe69',mint='#73efc0',ice='#eafaff',dark='#0a1b26';
+const names={half:'Halfway',lead:'Four-point prediction',guard:'Bounded prediction',fit:'Three-point line',raw:'Raw observation'};
+const paths={glide:'Steady flight',still:'Stationary bird',stop:'Sudden stop',turn:'Reverse direction',arc:'Banking turn',surge:'Acceleration',gap:'Five missed pictures',retake:'Change of bird'};
+
+function options(el,values){el.replaceChildren(...Object.entries(values).map(([k,v])=>new Option(v,k)));el.value=Object.keys(values)[0]}
+const say=(id,s)=>{$(id).textContent=String(s)};
+const xy=p=>p?Math.round(p.x)+', '+Math.round(p.y):'—';
+const err=(r,k)=>r.out?dist(r.out[k],r.truth).toFixed(1)+' px':'—';
+function line(g,x,y,u,v,color,width=2){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+function circle(x,y,r,color){c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
+function label(s,x,y,color=ice){c.font='bold 21px monospace';c.fillStyle=color;c.fillText(s,x,y)}
+function sky(){
+  const g=c.createLinearGradient(0,0,0,620);g.addColorStop(0,'#143842');g.addColorStop(.7,'#527d7e');g.addColorStop(1,'#234956');
+  c.fillStyle=g;c.fillRect(0,0,1080,620);
+  circle(877,118,57,'#ffefd64a');circle(877,118,42,'#ffefd638');
+  for(let i=0;i<3;i++){
+    c.beginPath();c.moveTo(0,620);
+    for(let x=0;x<=1080;x+=6)c.lineTo(x,453+i*46+28*Math.sin(.008*x+i*5)+12*Math.cos(.023*x+i));
+    c.lineTo(1080,620);c.fillStyle=['#36616c','#284f5a','#1f424b'][i];c.fill();
+  }
+  for(let j=1;j<6;j++)line(c,0,j*103,1080,j*103,'#f1faff12',1);
+  for(let j=1;j<10;j++)line(c,j*108,0,j*108,620,'#f1faff12',1);
+}
+function bird(x,y,scale,dir,phase){
+  c.save();c.translate(x,y);c.scale(dir*scale,scale);
+  const fill=(path,color)=>{c.fillStyle=color;c.fill(new Path2D(path))};
+  fill('M-7 -3L-30 -2L-22 2L-30 4L-6 4Z','#062e41');
+  fill('M-10 -4Q-16 -16 -27 -19Q-16 -22 6 -7Z','#1e5769');
+  fill('M-22 0Q-6 -14 7 -9C10 -15 23 -12 21 -4Q16 1 10 5Q0 12 -15 4Z','#092e42');
+  fill('M-18 2C-7 6 3 -2 12 -4L19 -2Q9 15 -10 6Z','#db6d37');
+  fill('M6 -9Q11 -17 20 -9L16 -8L10 -7Z','#62c7cc');
+  fill('M9 -5L14 -3L19 -5Q18 1 11 1Z','#fff4cd');
+  fill('M19 -7L34 -5L19 -4Z','#112938');
+  fill('M19 -5L30 -5L20 -4Z','#f59856');circle(16,-7,1.7,'#0b1115');circle(16.4,-7.4,.6,'white');
+  c.save();c.translate(5,-4);c.rotate(Math.sin(phase)*.56);
+  fill('M0 0C-6 -8 -9 -16 -30 -19L-23 -14L-27 -15L-17 -6L-22 -8Q-11 4 0 0Z','#0c455b');
+  fill('M0 0Q-7 -13 -24 -17L-12 -8L-18 -9Q-9 -2 0 0Z','#20839b');
+  fill('M0 0Q-3 -6 -14 -8L-9 -4L-14 -5L-6 -1Z','#55d4d1');c.restore();c.restore();
+}
+function marker(x,y,k){
+  for(const w of [7,3]){
+    const col=w===7?'#091721cc':k==='a'?gold:k==='b'?mint:ice;
+    if(k==='a'){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.stroke()}
+    else if(k==='b'){c.strokeStyle=col;c.lineWidth=w;c.strokeRect(x-13,y-13,26,26)}
+    else{line(c,x-7,y,x+7,y,col,w);line(c,x,y-7,x,y+7,col,w)}
+  }
+}
+function overlay(title,caption){
+  c.fillStyle='#071923dc';c.fillRect(0,0,1080,54);c.fillRect(0,566,1080,54);
+  label(title,23,35);label(caption,23,601);
+}
+let mode='flight',idx=0,rows=[],timer=0,flip=1,zoom,mid,method='guard';
+const switches=['flight','clip'];
+function scene(){
+  const key=$('sub').value;
+  method=$('method').value;
+  if(mode==='flight'){
+    const speed=+$('speed').value,noise=+$('noise').value,lead=+$('lead').value;
+    say('velocity',speed+'×');say('jitter','±'+noise+' px');say('lag',lead+(lead===1?' picture':' pictures'));
+    rows=simulate(key,speed,noise,lead*1000/60,70);
+    if(flip<0)for(const r of rows)for(const p of [r.truth,r.sample,...methods.map(k=>r.out?.[k])])if(p)p.x=640-p.x;
+    if(flip<0){
+      const update=observe();
+      for(const r of rows)r.out=update(r.out?.raw,r.t,lead*1000/60,key==='retake'&&r.t/(1000/60)>=30&&rows[r.seq-2].t/(1000/60)<30);
+    }
+    if(key==='retake')rows.find(r=>r.t/(1000/60)>=30).newTake=true;
+    extend(rows,lead*1000/60);
+    say('source','Generated at 60 pictures a second, played slowly. The cross shows where the bird is '+(lead?'after the selected delay':'at the measurement')+'. The gold line shows Halfway’s error. The dashed line shows the method you chose.');
+  }else return;
+  const pts=rows.flatMap(r=>[r.truth,...(r.out?methods.map(m=>r.out[m]):[])]);
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  mid=pt((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2);
+  zoom=Math.min(7,800/Math.max(1,Math.max(...xs)-Math.min(...xs)),305/Math.max(1,Math.max(...ys)-Math.min(...ys)));
+  $('seek').max=rows.length-1;idx=Math.min(rows.length-1,idx);render();
+}
+function chart(){
+
+  const values=rows.map(r=>r.out?[dist(r.out.half,r.truth),dist(r.out[method],r.truth)]:null);
+  const max=Math.max(1,...values.flat().filter(Number.isFinite));
+  plot.clearRect(0,0,1080,132);
+  const x=i=>10+1060*i/(values.length-1);
+  for(let j=0;j<=2;j++)line(plot,10,12+j*52,1070,12+j*52,'#345660',1);
+  values.forEach((v,i)=>{if(!v){plot.fillStyle='#92aec72b';plot.fillRect(x(i)-9,0,18,132)}});
+  for(let j=0;j<2;j++){
+    plot.setLineDash(j?[9,4]:[]);
+    for(let i=1;i<values.length;i++)if(values[i-1]&&values[i])line(plot,x(i-1),116-104*values[i-1][j]/max,x(i),116-104*values[i][j]/max,j?mint:gold,j?4:6);
+  }
+  plot.setLineDash([]);line(plot,x(idx),0,x(idx),132,ice,2);
+  say('chartLabel','Centre error · 0 to '+max.toFixed(1)+' px · lower is better');
+}
+function render(){
+  const r=rows[idx];$('seek').value=idx;
+  const pos=p=>pt(540+(p.x-mid.x)*zoom,310+(p.y-mid.y)*zoom);
+  const mark=(p,k)=>{let v=pos(p);marker(v.x,v.y,k)};
+  const a=r.out?.half,b=r.out?.[method];
+  sky();say('time',('Picture ')+r.seq);
+  {
+    let v=pos(r.truth),dir=Math.sign(r.truth.x-(rows[idx-1]?.truth.x??r.truth.x))||flip;
+    for(let j=Math.max(0,idx-12);j<idx;j++){let u=pos(rows[j].truth);circle(u.x,u.y,3,'#efffffa0')}
+    bird(v.x,v.y,Math.min(zoom,5.4),dir,idx*.55);
+    say('a',err(r,'half'));say('b',err(r,method));say('truth',xy(r.truth));
+    const m=stats(rows);
+    say('note',r.out?'Measured at '+xy(r.out.raw)+'. Mean error over '+m.count+' pictures with measurements is '+m.half.mean.toFixed(1)+' px for Halfway and '+m[method].mean.toFixed(1)+' px for '+names[method]+'.':'No measurement for this picture. Neither method gives an estimate. We leave these gaps out of the average.');
+  }
+  if(mode==='flight'&&$('sub').value==='retake'&&r.t/(1000/60)<30&&r.t/(1000/60)+Number($('lead').value)>=30){
+    say('note','The bird changes during the prediction interval. The predictor still has only the previous bird’s observations.');
+  }
+  if(a)mark(a,'a');if(b)mark(b,'b');mark(r.truth,'truth');
+  overlay('PICTURE '+r.seq+'    /    '+(r.out?'ESTIMATES':'NO OBSERVATION'),a?'Circle '+xy(a)+'    /    Square '+xy(b)+'    /    Cross '+xy(r.truth):'Cross '+xy(r.truth));
+  chart();
+}
+function pause(){
+  clearInterval(timer);timer=0;if(!video.paused)video.pause();say('play','Play');
+}
+function goTo(i){idx=clamp(i,0,rows.length-1);render()}
+function change(k){
+  pause();mode=k;idx=17;
+  for(const s of switches)$(s).setAttribute('aria-pressed',s===mode);
+  const isClip=k==='clip';$('play').disabled=false;
+  $('local').hidden=!isClip;$('adjust').hidden=k!=='flight';
+  $('sub').hidden=isClip;$('plot').hidden=isClip;$('chartLabel').hidden=isClip;
+  $('back').hidden=isClip;$('next').hidden=isClip;
+  $('screen').style.cursor=isClip?'crosshair':'default';
+  $('seek').disabled=isClip&&!Number.isFinite(video.duration);
+  $('seek').step=isClip?'0.01':'1';
+  options($('sub'),paths);
+  say('heading',({flight:'Follow a moving bird',clip:'Track a selected detail'})[k]);
+  say('type',isClip?'Browser tracker':'Generated motion');
+  say('labelA','○ Halfway');say('labelB','□ '+names[$('method').value]);say('labelT',isClip?'+ Match score':'+ Bird centre · x, y');
+  say('key',isClip?'Circle and square show positions (x, y) in pixels. The cross marks a patch match. A score near 1 means the patch looks similar, even if it’s the wrong bird.':'Circle and square show estimates. The numbers beside them are errors in pixels. The cross is the bird’s known centre.');
+  screenEl.setAttribute('aria-label',isClip?'Local video. Select a detail to track.':'Bird and estimated positions');
+  if(isClip)enterVideo();else scene();
+}
+for(const id of switches)$(id).onclick=()=>change(id);
+$('sub').onchange=()=>{pause();idx=mode==='flight'&&$('sub').value==='gap'?26:28;scene()};
+for(const id of ['speed','noise','lead'])$(id).oninput=scene;
+$('method').onchange=()=>{method=$('method').value;say('labelB','□ '+names[method]);if(mode==='clip')showVideo();else scene()};
+$('flip').onclick=()=>{flip*=-1;scene()};
+$('back').onclick=()=>{pause();goTo(idx-1)};$('next').onclick=()=>{pause();goTo(idx+1)};
+$('seek').oninput=()=>{pause();if(mode==='clip'){clearTrack();if(!$('seek').disabled)video.currentTime=+$('seek').value}else goTo(+$('seek').value)};
+$('play').onclick=()=>{
+  if(timer||!video.paused)return pause();
+  if(mode==='clip'){if(clipReady())video.play().catch(()=>say('note','This clip could not play. Try another local video.'));return}
+  if(idx>=rows.length-1)goTo(0);
+  say('play','Pause');timer=setInterval(()=>{goTo(idx+1);if(idx===rows.length-1)pause()},100)
+};
+let missed=0;
+const video=$('video'),frame=document.createElement('canvas');
+frame.width=640;frame.height=480;
+const ctx=frame.getContext('2d',{willReadFrequently:true});
+let tracker=null,update,leadCalc,videoOut=null,match=0,lastT=-1,localURL='',generation=0;
+function clearTrack(){missed=0;tracker=null;update=observe();leadCalc=fourPoint();videoOut=null;match=0;lastT=-1}
+function clipReady(){
+  return !!localURL&&video.currentSrc===localURL&&!video.error&&video.readyState>=2&&video.videoWidth>0;
+}
+function syncClip(){
+  if(mode!=='clip')return;
+  const ready=clipReady(),seekable=ready&&Number.isFinite(video.duration)&&video.duration>0;
+  $('play').disabled=!ready;
+  $('seek').disabled=!seekable;
+  $('seek').max=seekable?video.duration:1;
+  $('seek').value=seekable?video.currentTime:0;
+}
+function enterVideo(){
+  clearTrack();syncClip();
+  say('source','We don’t know the true position in your video, so we can’t measure the error. Raw observation shows the match itself. Predictions use the time between processed pictures to look ahead by up to 34 ms.');
+  if(!video.requestVideoFrameCallback)say('source',$('source').textContent+' This browser samples at display refresh, so it may count a picture twice.');
+  showVideo();
+}
+function showVideo(t=null){
+  if(mode!=='clip')return;
+  const ready=clipReady();
+  c.fillStyle=dark;c.fillRect(0,0,1080,620);
+  if(ready){
+    const scale=Math.min(640/video.videoWidth,480/video.videoHeight);
+    const w=video.videoWidth*scale,h=video.videoHeight*scale;
+    ctx.fillStyle='#000';ctx.fillRect(0,0,640,480);
+    ctx.drawImage(video,(640-w)/2,(480-h)/2,w,h);
+    c.drawImage(frame,150,17.5,780,585);
+    if(tracker&&t!==null&&t>lastT+.01){
+      const p=tracker(ctx.getImageData(0,0,640,480).data);
+      const lag=Math.min(34,t-lastT);
+      videoOut=update(p,t,lag);
+      const pred=leadCalc(p,videoOut?.half,clock(t),clock(t+lag));
+      if(videoOut)videoOut.lead=pred;
+      lastT=t;match=p?.score||0;missed=p?0:missed+1;
+    }
+    if(videoOut){
+      const draw=(p,k)=>marker(150+780*p.x/640,17.5+585*p.y/480,k);
+      draw(videoOut.half,'a');draw(videoOut[method],'b');draw(videoOut.raw,'truth');
+    }
+    if(!$('seek').disabled)$('seek').value=video.currentTime;
+  }else{ctx.clearRect(0,0,640,480);sky();overlay('LOCAL VIDEO',video.error?'Cannot open video':localURL?'Loading video…':'Choose a clip to begin')}
+  const note=video.error?'This format could not be opened. Choose another clip.':!ready?(localURL?'Loading video…':'Choose a local video.'):!tracker?'Tap a detail to follow it.':videoOut?'The cross marks the image match.':missed>=4?'Track ended. Pause and tap again to pick up the bird.':'Searching for the patch…';
+  say('time',(ready?video.currentTime:0).toFixed(2)+' s');say('a',xy(videoOut?.half));say('b',xy(videoOut?.[method]));say('truth',videoOut?match.toFixed(2):'—');say('note',note);
+}
+screenEl.onclick=e=>{
+  if(mode!=='clip'||!clipReady()||video.seeking)return;
+  const box=screenEl.getBoundingClientRect();
+  const x=((e.clientX-box.left)/box.width*1080-150)*640/780,y=((e.clientY-box.top)/box.height*620-17.5)*480/585;
+  if(x<20||x>619||y<16||y>463){say('note','Select a point away from the very edge.');return}
+  clearTrack();tracker=patchTracker(ctx.getImageData(0,0,640,480).data,x,y);
+  showVideo(video.currentTime*1000);if(!tracker)say('note','Select a patch with more contrast.');
+};
+let firstFrame=null;
+$('file').onchange=()=>{
+  const file=$('file').files[0];if(!file)return;
+  pause();clearTrack();generation++;
+  if(localURL)URL.revokeObjectURL(localURL);
+  $('play').disabled=true;$('seek').disabled=true;
+  const url=localURL=URL.createObjectURL(file);
+  // Ask for the first presented frame before loading a paused, hidden video.
+  if(firstFrame!==null)video.cancelVideoFrameCallback?.(firstFrame);
+  if(video.requestVideoFrameCallback)firstFrame=video.requestVideoFrameCallback(()=>{
+    if(url!==localURL)return;
+    firstFrame=null;
+    if(mode==='clip'&&clipReady()&&video.paused){syncClip();showVideo()}
+  });
+  video.src=url;video.load();enterVideo();$('file').value='';
+};
+video.ondurationchange=syncClip;
+video.onloadeddata=video.oncanplay=()=>{if(mode==='clip'){syncClip();showVideo()}};
+video.onseeked=()=>{clearTrack();syncClip();showVideo()};
+video.onended=video.onpause=()=>{generation++;if(mode==='clip'){say('play','Play');showVideo()}};
+video.onerror=()=>{clearTrack();if(mode==='clip'){pause();enterVideo()}};
+video.onplay=()=>{
+  const run=++generation;say('play','Pause');
+  const step=(_,meta)=>{
+    if(run!==generation||mode!=='clip'||video.paused)return;
+    showVideo((meta?.mediaTime??video.currentTime)*1000);
+    if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(step);else requestAnimationFrame(step)
+  };
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(step);else requestAnimationFrame(step);
+};
+function checkCoordinates(){
+  const f=observe(),a=f(pt(100,100),0,16),b=f(pt(103,100),16,16);
+  if(a.half.x!==100||b.half.x!==101)throw Error('Coordinate check failed');
+}
+function checkPixels(){
+  const tmp=document.createElement('canvas');tmp.width=640;tmp.height=480;
+  const g=tmp.getContext('2d');
+  function paint(x){
+    g.fillStyle='#101010';g.fillRect(0,0,640,480);g.fillStyle='#eee';g.fillRect(x-11,234,20,14);
+    g.fillStyle='#999';g.fillRect(x+2,226,9,12);
+    return g.getImageData(0,0,640,480).data;
+  }
+  const follow=patchTracker(paint(320),320,240);
+  const hit=follow&&follow(paint(328));
+  if(!hit||hit.x!==328||hit.y!==240)throw Error('Pixel motion check failed');
+}
+options($('group'),{overall:'All motion tests',...paths});
+$('group').onchange=()=>{
+  const choice=$('group').value,block=choice==='overall'?bench.overall:bench.byPath[choice];
+  say('benchText',bench.sequences.toLocaleString('en')+' synthetic sequences in the full set. This selection scores '+block.count.toLocaleString('en')+' paired positions and excludes '+(block.total-block.count)+' missing observations.');
+  $('metrics').innerHTML=methods.map(k=>'<tr><td>'+names[k]+'</td>'+['mean','p95','max','outside'].map(s=>'<td>'+block[k][s].toFixed(s==='outside'?0:2)+'</td>').join('')+'</tr>').join('');
+  say('summary','Lowest mean error here comes from '+names[methods.reduce((a,b)=>block[a].mean<=block[b].mean?a:b)]+'. Fewest points outside the target come from '+methods.filter(k=>block[k].outside===Math.min(...methods.map(m=>block[m].outside))).map(k=>names[k]).join(' and ')+'.'+(choice==='retake'?' Of the four-point prediction’s '+block.lead.outside+' misses here, '+split.straddles.lead+' occurred when the bird changed after observation and before scoring. All misses remain in the totals.':''));
+
+};
+function startLab(){
+  try{checkCoordinates()}catch(e){
+    say('boot','The coordinate check failed. The position comparisons are unavailable.');
+    for(const el of document.querySelectorAll('nav,.grid,#results'))el.hidden=true;
+    return;
+  }
+  $('group').onchange();change('flight');
+  $('boot').hidden=true;
+}
+
+// A portable pixel sequence. The only inputs to the matcher after setup are RGBA buffers.
+function practiceFrames(cover){
+  const buf=new Uint8ClampedArray(640*480*4);
+  const base=new Uint8ClampedArray(buf.length);
+  function dot(img,x,y,r,g,b){
+    const i=(y*640+x)*4;
+    img[i]=r;img[i+1]=g;img[i+2]=b;img[i+3]=255;
+  }
+  for(let y=120;y<360;y++)for(let x=0;x<640;x++){
+    const z=13*Math.sin(.013*x+.021*y)+7*Math.sin(.04*x-.011*y)+(y>308?6*Math.sin(.25*y):0);
+    const land=y>310+11*Math.sin(x*.024);
+    dot(base,x,y,land?29+z:89+z,land?80+z:139+z,land?78+z:148+z);
+  }
+  function paint(i){
+    buf.set(base);
+    const x=i<60?100+7*i:520-5*(i-60),y=236+Math.round(38*Math.sin(i*.072));
+    const visible=i<85||i>=85+cover;
+    if(visible)for(let v=-22;v<=16;v++)for(let u=-49;u<=50;u++){
+      let rgb;
+      if(u<-14&&v>-3&&v<6&&(u>-39||v<1))rgb=[12,55,73];
+      if((u+5)**2/590+v*v/200<=1)rgb=v<0?[9,48,70]:[247,146,59];
+      if((u-13)**2+(v+7)**2<=147)rgb=v<-13?[35,210,209]:[6,42,69];
+      if((u+9)**2/318+(v+4)**2/80<1)rgb=v<-4?[17,177,199]:[7,93,143];
+      if((u-9)**2+(v-2)**2<40)rgb=[250,244,217];
+      if((u-17)**2+(v+7)**2<14)rgb=[239,238,172];
+      if((u-18)**2+(v+7)**2<8)rgb=[5,23,29];
+      if(u>=23&&Math.abs(v+6)<(51-u)*.13)rgb=[23,35,45];
+      if(rgb)dot(buf,x+u,y+v,...rgb);
+    }
+    // Fully cover the bird for the selected duration.
+    if(!visible)for(let v=120;v<360;v++)for(let u=303;u<=450;u++){
+      const shade=15*Math.sin(u*.22+v*.01);
+      dot(buf,u,v,41+shade,79+shade,59+shade);
+    }
+    return {x,y,visible};
+  }
+  const first=paint(0),match=patchTracker(buf,first.x,first.y);
+  const cache=[];let misses=0;
+  function at(i){
+    while(cache.length<=i){
+      const truth=paint(cache.length);
+      const point=match(buf);misses=point?0:misses+1;cache.push({truth,point,ended:misses>=4});
+    }
+    paint(i);
+    return {...cache[i],rgba:buf.subarray(640*120*4,640*360*4)};
+  }
+  return at;
+}
+function pixelTrial(){
+  const ctx=$('practice').getContext('2d'),control=$('sample');
+  let frameAt,interval=null;
+  function draw(){
+    if(!frameAt)frameAt=practiceFrames(Number($('cover').value));
+    const {truth,point,rgba,ended}=frameAt(+control.value);
+    ctx.putImageData(new ImageData(rgba,640,240),0,0);
+    if(point){
+      ctx.lineWidth=2;ctx.strokeStyle=mint;
+      ctx.strokeRect(point.x-20,point.y-135,40,30);
+    }
+    if(truth.visible){
+      line(ctx,truth.x-6,truth.y-120,truth.x+6,truth.y-120,ice);
+      line(ctx,truth.x,truth.y-126,truth.x,truth.y-114,ice);
+    }
+    const s=!truth.visible?(point?'False match under cover':'Hidden · no match'):
+      point?'Matched · '+dist(point,truth).toFixed(1)+' px from centre':'Visible · no match';
+    say('matchStatus','Picture '+(+control.value+1)+' of 120 · '+(ended?'Track ended after four misses. Reset to try again.':s));
+  }
+  function stop(){clearInterval(interval);interval=null;say('tryPixels','Play')}
+  $('tryPixels').onclick=()=>{
+    if(interval!==null)return stop();
+    if(+control.value>=119)control.value=0;
+    draw();say('tryPixels','Pause');
+    interval=setInterval(()=>{control.value=+control.value+1;draw();if(+control.value>=119)stop()},65);
+  };
+  $('resetPixels').onclick=()=>{stop();control.value=0;draw()};
+  control.oninput=()=>{stop();draw()};
+  $('cover').onchange=()=>{stop();frameAt=null;control.value=75;draw()};
+  draw();
+}
+startLab();
+try{checkPixels();pixelTrial();if($('boot').hidden)say('health','Coordinate and pixel checks passed')}catch(e){
+  $('trial').hidden=true;$('clip').disabled=true;
+  say('health','The pixel check failed. Video and the pixel trial are unavailable.');
+}
+
+</script></body></html>

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The camera measures how bright the scene is, picks a shutter speed, an ISO and an aperture, and decides how warm or cool
 the colours should be. On the E-M5 III live view updates exposure every frame, and still shooting meters at half-press.
@@ -17,9 +17,10 @@ E-M5 III 1.7 block0 addresses unless the OM-5 II 1.1 is named.
 ## Summary
 
 - One task, EXP_MOVIE, meters every live-view frame and picks the next exposure. Another, TAKE_EXPOSE, meters at
-  half-press and fixes the exposure for the photo. One function copies about 40 settings into one AE input record.[^fw1]
+  half-press and works out the exposure for the photo. One function copies about 40 settings into one AE input record.[^fw1]
 - The camera meters on an 18 × 18 grid. Fixed weight maps give centre blocks about three times the weight of edge
-  blocks. A cell over 3 EV brighter than the reference weighs about 3 times a centre cell, so bright areas pull the
+  blocks. An edge cell more than 3 EV brighter than the reference counts about as much as a normal centre cell, so bright
+  areas pull the
   exposure down.[^fw1][^inf1]
 - Live view walks fixed tables (program lines) that set shutter, ISO and frame rate. The common table runs from ISO 200
   to ISO 25600 at 1/30 s, at 240, 120 or 60 frames a second.[^fw1]
@@ -126,7 +127,8 @@ uses seven 18 × 18 byte maps, 324 B each, all symmetric.[^fw1]
 - The result is sum(cell × weight) / sum(weight).[^fw1]
 - The brightness term is the cell Bv minus a reference Bv, looked up in thresholds (+3.2, +3.0, +2.8, +2.5, +2.2,
     +2.0, −2.0, −2.5, −2.8, −3.1 EV). It adds +10, +8, +6, +4, +2, +1, 0, −1, −2.5, −3.3 or −3.6.[^fw1]
-- Within ±2 EV nothing changes. A cell over 3 EV brighter than the reference weighs about 3 times a centre
+- Within ±2 EV nothing changes. An edge cell more than 3 EV brighter than the reference goes from 4 to between 12 and
+    14, about as much as a normal centre
     cell.[^fw1] So bright areas pull the exposure down (highlight protection).[^inf1]
 - Map 1 (flat) is used when input flag +0x1f is set.[^fw1]
 - When flag +0xc is set and +0xe is over 100, a picker chooses a set by window width. 18 cells wide gives maps 3, 5
@@ -238,7 +240,7 @@ The still exposure context is reached through a RAM pointer. Its blocks come fro
 
 *Blocks of the still exposure context.[^fw1]*
 
-Full offsets are in our working notes. `dev` is the exposure deviation shown in M mode, and `over` / `over_exp` are the
+`dev` is the exposure deviation shown in M mode, and `over` / `over_exp` are the
 over-range flags. Both readings come from the names.[^inf1]
 
 ### Still program line
@@ -363,14 +365,14 @@ The chain is read in the firmware.[^fw1]
 - It runs the auto estimator for WB mode 0 or 4 (auto), or a second estimator for mode 2. Then a third function writes
     the gains.[^fw1]
 - The parameter builder keeps two gain pairs per mode, one set for auto and one for mode 4.[^fw1]
-- The estimator is about 15 KB of code that has no Ghidra C yet. It calls math helpers and reads 5-short records and
+- The estimator is about 15 KB of code that we haven't decompiled yet. It calls math helpers and reads 5-short records and
     small tables.[^fw1]
 - On the OM-5 II the library entry points keep their shape. The init, the estimator and the WB_MOV glue
     changed.[^fw1]
 
 ### Auto estimator
 
-The steps were decoded from a cloud Ghidra export.[^fw3] The meanings are inferred.[^inf1]
+The steps were read from decompiled code.[^fw3] The meanings are inferred.[^inf1]
 
 1. It rotates the reference white points (work +0x6a4, from 13-point sets) by about 43 degrees. One axis then follows
    the colour-temperature locus and the other is green-magenta.
@@ -392,7 +394,7 @@ Which light source each reference point stands for is still open.
 AF and face areas and `stb_ae_ratio`, and they set the flash WB gain (`stb_expose_get_wb_gain`).[^fw1]
 
 They run in task STB_SEQ, next to STB_CHARGE and STB_EXTERNAL. So **STB_SEQ is the strobe (flash) sequencer, not a
-standby sequencer**.[^fix1] This corrects [OS and framework](os-and-framework.md) and [Boot, a walk-through](../guides/boot.md).
+standby sequencer**.[^fix1]
 
 See also: [Flash and hot shoe](../hardware/flash.md#a-flash-shot).
 
@@ -408,7 +410,8 @@ The help text of these read-only printers suggests they change nothing. We haven
 
 ## OM-5 II comparison
 
-The OM-5 II adds two low ISO settings, L64 and L100. This section explains where they come from and why the sensor
+The OM-5 II lists two low ISO settings, L64 and L100. L64 is the E-M5 III's LOW under a new name, and L100 is new.
+This section explains where they come from and why the sensor
 needs no change for them.
 
 - **Low ISO, L64 and L100.** The OM-5 II ISO list (setting 6 `MODE_ISO`, also 1701 `MODE_ISO_STILL`) starts
@@ -421,7 +424,8 @@ needs no change for them.
   the image down in processing. That matches the manual's "L64 and L100 reduce dynamic range".[^l64a][^l64b] Nothing new
   in the sensor or engine is needed, so it should be correct on our test firmware. A camera A/B (same scene at L64, L100 and 200 in A
   mode: shutter about 1.6 EV and 1 EV slower, same brightness) would confirm it.[^l64b]
-The OM-5 II uses the same tasks and the same live-view tables. About half of the exposure code was changed, which the
+
+The OM-5 II uses the same tasks and the same live-view tables. More than half of the exposure code was changed, which the
 strings and code shapes show. What the new parts do is our reading of their names.
 
 - The OM-5 II has the same tasks: EXP_MOVIE, TAKE_EXPOSE, EXP_MOVIE2 (CPU2), WB_MOV (CPU2) and STB_SEQ.[^fw1]
@@ -564,6 +568,10 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: this page said a cell over 3 EV brighter weighs about 3 times a centre cell. The weight is capped at 15 and a
+  centre cell already has 13, so a bright edge cell only about matches it.
+- 2026-12-29: the summary said half-press fixes the exposure. The shot takes its copy later, at StlRdy1.
+- 2026-12-29: the OM-5 II section opened by saying the OM-5 II adds both L64 and L100. Only L100 is new.
 - 2026-11-25: older notes, including [OS and framework](os-and-framework.md) and [Boot, a walk-through](../guides/boot.md), called
   STB_SEQ a standby sequencer. It is the strobe (flash) sequencer.
 

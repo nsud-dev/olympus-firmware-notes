@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has a hidden debug console, the user shell, with the prompt `USR>`. Most of its commands only print
 information. Others write to the camera's flash memory, move parts or change its state, so use only the
@@ -92,7 +92,7 @@ the state of that part or switch its debug log on and off. The table lists the c
 |---|---|---|---|
 | `echo` | prints its arguments | | none |
 | `help` | prints the command list (`help X` reprints it too) | | none |
-| `lens` | lens communication ([lens](../hardware/lens-communication.md)) | set reset aperture still focus askdata ctrl data pow mtdet llpsw polling firmup | hw (focus/aperture), flash on the lens (`firmup`) |
+| `lens` | lens communication ([lens](../hardware/lens-communication.md)) | set reset aperture still focus askdata ctrl data pow mtdet llpsw polling firmup | hw (focus/aperture). `firmup` only prints, as read in the code, but hasn't been run ([below](#safety-summary)) |
 | `aud` | audio codec and audio log ([audio](../hardware/audio.md)) | read_reg, ic, log | RAM / codec registers |
 | `cam` | sensor and camera driver | poweron poweroff still movie mode lvpd af_clip number exp exp2 sss ... | hw |
 | `bas` | **BASIC script engine** (see [Script engine](#script-engine-bas)) | load del stop list | **flash** (`load`, `del`) |
@@ -287,7 +287,7 @@ The OM-5 II 1.1 adds five commands.
 
 *Commands new in the OM-5 II 1.1 firmware. Handler addresses are in the address reference.*
 
-In the OM-5 II firmware, `sys mdump` and `sys od tsk` work straight from the Wi-Fi shell, with no `:` route.[^fw1] `mem_put*`,
+In the OM-5 II code, `sys mdump` and `sys od tsk` can be reached straight from the Wi-Fi shell, with no `:` route.[^fw1] `mem_put*`,
 `chgpri`, the `Oly*` calls and `flash` change state. Never run those.[^fw1]
 
 Other OM-5 II changes come from comparing the two command tables.[^fw2]
@@ -315,7 +315,9 @@ firmware. To type something into your own camera, use the short
 
 - **Never run.**[^fw1] [^inf1]
     - `flash` (any word), `bas load|del`, `res write|erase`, `prm setval|setstr|clear` and `mec dmgclear|dmgset`.
-    - `file rm|rmdir|format|chmod` and `lens firmup`.
+    - `file rm|rmdir|format|chmod`.
+    - `lens firmup`. On the E-M5 III 1.7 its handler only prints the state of the last lens update, as read in the
+      code.[^fw3] We have no record of anyone running it and haven't read it on another body, so it stays on this list.
     - `take exec|ps|pe` and `take func exec`, which drive the shooting sequence directly.
     - `dbg test|dmyp|dmyw|nmip|nmiw`, which raise warnings and interrupts on purpose.
     - A line that is only `:`, which opens the system shell and its memory-write commands.
@@ -324,6 +326,7 @@ firmware. To type something into your own camera, use the short
     - `sdk dbgall`. It prints reports, but it can switch external flash control on and off, and we haven't traced
       all its requests ([more](wifi-debug-shell.md#which-commands-are-safe)).
     - On the OM-5 II, `sys mem_put*|flash|chgpri|Oly*` and the new `dbg` words.
+    - Leave the rest of `lens` alone too. Some commands move the lens, and we haven't traced them all.
 - **Changes the camera state but not flash.** The Wi-Fi debug shell page says not to run these on your own
   camera.[^inf1]
     - `cam`, `mec motor|shutter|test`, `zoom exec`, `stbd con` and `pwr chg_*`.
@@ -333,7 +336,8 @@ firmware. To type something into your own camera, use the short
   own camera.[^inf1]
     - `sdk macro rec`, `olis set_*|remove|cancel*`, `albm add|dela|init` and `pos save`.
     - `spc write_*`, `fcs set 2` and `c3d test`.
-- **Read-only as far as we can tell.** Most of these haven't been run.[^inf1]
+- **Read-only as far as we can tell.** Most of these haven't been run.[^inf1] This group isn't the safe list. The Wi-Fi
+  debug shell page says to leave alone every `sdk` line except `sdk power_info`, and anything else its table doesn't name.
     - `help`, `echo`, `sc heapshow|heaplist`, `sdk dbgstate|power_info|media|showtimer` and `buff`.
     - `sync`, `movp`, `move`, `mvr dbginfo`, `avm history`, `syscall`, `damage get` and `take dbginfo`.
     - `bas list`, `olis print|num` and `albm geta`.
@@ -343,8 +347,7 @@ firmware. To type something into your own camera, use the short
 
 - Where `bas load` puts the script (resource kind and NAND address), and whether any boot path runs a stored script.
 - What the OM-5 II ICT log records and where it is saved.
-- The exact sub-command lists for `cam`, `per` and `lens` beyond the words above. The tables print in full with our
-  lister.
+- What the remaining `cam`, `per` and `lens` commands do. Our unpublished script lists their names.
 
 ## Further reading
 
@@ -437,11 +440,16 @@ green for seen on our camera, blue for read in the firmware, grey for inferred, 
 work, and amber for a correction.
 
 [^fw1]: Read in the firmware, 2026-11-25. Desk research only, nothing was run on the camera.
-[^fw2]: Read in the firmware, 2026-11-25, by comparing the stock and OM-5 II 1.1 command tables with our lister.
+[^fw2]: Read in the firmware, 2026-11-25, by comparing the stock and OM-5 II 1.1 command tables with a script of our own.
+[^fw3]: Read in the E-M5 III 1.7 firmware, 2026-12-09. See [the failure record](../firmware/accessory-updates.md#failure-record). Not run on a camera.
 [^inf1]: Inferred from names and strings, not traced to the end, 2026-11-25.
 
 ## History
 
+- 2026-12-29: we said `sys mdump` and `sys od tsk` work from the Wi-Fi shell. That is a reading of the OM-5 II code, not
+  a run. We've also made the warning about lens movement explicit.
+- 2026-12-29: we said `lens firmup` writes the lens's own flash, from an earlier reading. The 9 December reading of its
+  1.7 code found that it only prints. We have no record of anyone running it, so it stays under Never run.
 - 2026-12-23: we said the OM-5 II added the `dbg` words `nmiw`, `nmip` and `dmyp`. The E-M5 III 1.7 has them
   too, and its `flash` command already has `erase`, `dump` and `running`. The
   Never run list now includes them, the `take` words that post commands and the `:` line.

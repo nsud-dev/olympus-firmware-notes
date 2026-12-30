@@ -3,13 +3,13 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 Each of the main chip's three MN103 cores has its own interrupt controller, one timer block gives each of them a regular
 heartbeat, probably every 1 ms, and each block that moves a lot of data has its own copy engine (DMA). Anyone who hooks
 a driver or adds a timer has to follow strict rules for interrupt handlers and copy engines. All of this comes from
-reading the firmware, and nothing was run on the camera. The OM-5 II 1.1 program was checked for the same structures
-(see [OM-5 II 1.1 program](#om-5-ii-11-program)).
+reading the firmware, apart from one image request engine job seen in an emulator, and we haven't checked it on a camera. The OM-5 II 1.1
+program was read for the same structures (see [OM-5 II 1.1 program](#om-5-ii-11-program)).
 
 Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is named. Function and table addresses
 are in the [address reference](#address-reference). Related pages are [CPU1 and CPU2](cpu1-cpu2.md)
@@ -20,7 +20,7 @@ are in the [address reference](#address-reference). Related pages are [CPU1 and 
 
 - Each of the main chip's three cores has its own interrupt controller with 182 lines and seven priority levels, 0 to 6.
   Lower numbers are more urgent, and a more urgent interrupt can break into a less urgent handler.[^fw1]
-- About 100 of the lines are in use, at levels 1 to 5, and most hardware sits at levels 2 to 5.[^fw1]
+- About 100 of the lines are in use. Most sit at levels 2 to 5, and three use level 0, the most urgent.[^fw1][^fw4]
 - The timer block's 28 channels give each core a 1 ms heartbeat and the firmware a microsecond clock. The 1 MHz count
   rate behind both is inferred, not measured.[^fw1][^inf1]
 - Most firmware timers are not hardware channels. They share one software pool that is checked every 2 ms, so a card mod
@@ -52,14 +52,14 @@ still guesses or unknown, and the [line table](#line-table) marks each one.
 | serial ports (8 channels) | 100-121 |
 | USB | 124 |
 | SD card | 125-129 |
-| movie recording and video units | 133-152 |
+| image request engines, image pipe, and H.264, RAW and JPEG codecs | 133, 136-152 |
 | tracking units | 134, 135 |
 | on-screen drawing | 158 |
 | analogue inputs | 163 |
 | buttons | 165 |
 | power and wake block | 166, 167 |
-| messages between cores | 168, 169, 170 |
-| RAW decoder | 145 |
+| messages from the ARM helper, and fault reports | 168 |
+| messages between the MN103 cores | 169, 170 |
 | the ARM helper's watchdog | 171 |
 
 *Interrupt lines by hardware. Read in the firmware.[^fw1]*
@@ -82,7 +82,7 @@ section sums up how the layers, the timers and DMA fit together. The sections af
 - **Level handlers.** A μITRON static table (12 bytes per entry: number, attribute, handler) installs the seven level
   handlers. They re-enable interrupts (`or 0x800,psw`), so a higher level can nest. Each calls the per-line handler
   from its core's handler table for every pending line, then rewrites its GxICR.[^fw1]
-- **About 100 lines** are registered in stock 1.7, at levels 1-5 (see [Line table](#line-table)). Most hardware sits at
+- **About 100 lines** are registered in stock 1.7, at levels 0-5 (see [Line table](#line-table)). Most hardware sits at
   level 2-5.[^fw1]
 - **Timers.** One 28-channel timer block at `0x98900000`. Channels 1-3 are the kernel tick of CPU0-2, with reload 999.
   That is 1 ms if the block counts at 1 MHz.[^inf1] Channel 27 is the free-running counter `hw_tick_read`. Channels
@@ -231,12 +231,12 @@ passed in by the caller. Owners marked "open" are not known yet.[^fw1]
 | 91-97 | 5 | `0x98900010`.. | timer channels 4-10 |
 | 98 | 5 | `0x98900160` | timer channels 11-18 (shared, status word `0x98900160`) |
 | 99 | 5 | `0x98900164` | timer channels 19-26 (shared) |
-| 100-121 | 5 | `0x98200000` .. `0x9a200000` | serial ports, 3 lines each (see [Serial ports](#serial-ports)) |
+| 100-121 | 5 | `0x98200000` .. `0x9a200000` | serial ports, up to 3 lines each (see [Serial ports](#serial-ports)) |
 | 124 | 5 | `0x98f0c000` | USB 3 device controller (DWC3) |
 | 125, 127, 129 | 3 | SD host | SD card (`sd_asic` / `sd_mount` area)[^inf1] |
 | 126 | 3 | | SD file test path (open) |
 | 132 | 5 | | display (TFT) driver, registered by display init, not the flash ([flash](flash.md#open-questions)) |
-| 133, 136, 137, 147, 152 | 5 | `0x9cc00000`, `0x9cf00000`, `0x9cd00000`, `0x9ca00000`, `0x9cb00000` | image request engine units, all cores[^fix1] |
+| 133, 136, 137, 147, 152 | 5, but 147 is 4[^fw4] | `0x9cc00000`, `0x9cf00000`, `0x9cd00000`, `0x9ca00000`, `0x9cb00000` | image request engine units, all cores[^fix1] |
 | 146 | 5 | `0x99901000` | JPEG codec, all cores ([still image back end](../firmware/still-backend.md#jpeg)) |
 | 148-151 | 4, 5 | `0x9f000000` / `0x9f80a000` | image pipe, all cores, same set-up as lines 133 to 152 |
 | 134 | 5 | `0x9b500000` | motion search unit EMS1 |
@@ -249,10 +249,10 @@ passed in by the caller. Owners marked "open" are not known yet.[^fw1]
 | 163 | arg | `0x98c00000` | A/D converter (`PER_ADCONV`) |
 | 165 | 5 | `0x9bd00000` | key-line edge interrupts (buttons) |
 | 166, 167 | 5 | `0x98e00000` | always-on power block, alarms / wake |
-| 168 | 4 | `0x99x00400` | cross-core fault reports ("[SYS WANA]" reboot requests, ARM exceptions), all cores |
+| 168 | 4 | `0x99x00400` | messages and start or stop signals from the ARM ([ARM link](isc-link.md#doorbells-and-interrupts)), and fault reports ("[SYS WANA]" reboot requests, ARM exceptions), all cores[^fw4] |
 | 169 | 2 | `0x99x00408` | cross-core event-flag doorbell (`iset_flg`), all cores |
 | 170 | 0 | `0x99x00410` / `0x99x00414` | cross-core kick, all cores (see [Line 170](#line-170)) |
-| 171 | ? | | ARM co-processor watchdog ("ARM WDT!!!"), CPU0 |
+| 171 | 0 | | ARM co-processor watchdog, CPU0 only. The handler prints "ARM WDT!!!" and then loops for good[^fw4] |
 
 *Registered interrupt lines, levels and owners. Handlers and set-up are in the [address reference](#address-reference).*
 
@@ -272,12 +272,12 @@ started at `0x60364d05`.[^emu1]
 One driver serves 8 channel slots. It has register tables at `0x5c` bytes per channel and three line tables (level,
 line, handler).[^fw1]
 
-| ch | base | lines |
+| port | base | interrupt lines |
 |---:|---|---|
 | 0 | `0x9a200000` | 115, 116, 117 |
 | 1 | `0x98200000` | 100, 101 |
 | 2 | `0x98500000` | 103, 104, 105 |
-| 3 | `0x98600000` | 106, 107, 108 (SPI control line of the audio codec, 4 MHz, [audio](audio.md)) |
+| 3 | `0x98600000` | 106, 107, 108 |
 | 4 | `0x98400000` | none registered |
 | 5 | `0x98700000` (debug UART) | 120, 121 |
 | 6 | `0x98300000` | 109, 110, 111 |
@@ -286,7 +286,8 @@ line, handler).[^fw1]
 *Serial port channels, bases and interrupt lines.[^fw1]*
 
 Callers do not use these port numbers. They pass a logical channel (1-13) that a channel map turns into a port.[^fw1]
-See also: [small devices](small-devices.md#serial-channels).
+For example, the [audio codec](audio.md) uses logical channel 3. Its 4 MHz SPI control line is on port 1,
+at `0x98200000`. See [the channel map](small-devices.md#serial-channels).
 
 The first two lines of a channel go to the common handler. The third goes through a per-channel function
 table.[^fw1]
@@ -308,6 +309,10 @@ There are two kinds of raiser.[^fw1]
 - Two core-library routines. They store a command (`0x20001` or `0x20002`) in a mailbox word (`0x8ff00070` for CPU1,
   `0x8ff00098` for CPU2). They kick line 170 for `0x20002`, then poll an answer word (`0x8ff00078` / `0x8ff000a0`).
 
+The mailbox belongs to [standby](../firmware/sleep-and-power-off.md#standby-loop). `0x20001` parks CPU1 and CPU2 and
+`0x20002` wakes them. Each core's idle command loop reads its own mailbox word. It locks the core's kernel for the first
+command and unlocks it for the second.[^fw4]
+
 The empty handler suggests the kick only wakes the core from idle, so it reads the mailbox.[^inf1]
 
 ## Timers
@@ -326,16 +331,18 @@ and status word. The driver has set, start, stop and attach-interrupt functions.
 | `+0xe0` + 4 ch | current count |
 | `+0x150` / `+0x154` / `+0x158` | interrupt enable bits for channels 1-10 / 11-18 / 19-26 (bit = ch − first) |
 | `+0x15c` / `+0x160` / `+0x164` | interrupt status, write 1 to clear, same grouping |
-| `+0x14c` | channel 27 counter, free-running. `hw_tick_read` returns `0x3fffffff` − value. |
+| `+0x14c` | channel 27 counter, free-running, read as a 32-bit word. `hw_tick_read` returns `0x3fffffff` − value. |
 
 *Timer block registers.[^fw1]*
 
 - **Lines.** Channel 0 has no interrupt. Channels 1-10 have their own line (88-97). Channels 11-18 share line 98 and
   19-26 share line 99. The shared handlers read the status word and call each set channel.[^fw1]
 - **Period.** The driver takes a period in µs, and the timer API passes ms × 1000. Above 65535 it loads 65534 and keeps
-  the rest. So the reload register is 16 bits wide and long periods are chained.[^fw1]
+  the rest. So the driver works in 16-bit periods and chains longer ones.[^fw1]
 - **Count rate.** That one count is 1 µs (1 MHz clock) is inferred from the ms × 1000 scaling and the 999 tick
   reload.[^inf1]
+- **Free-running counter.** Channel 27 is loaded with `0x3fffffff`, so it counts over 30 bits.[^fw4] At 1 MHz it would
+  wrap after about 18 minutes.[^inf1]
 - **One-shot.** Bit 12 (`0x1000`) of the mode selects one-shot.[^fw1]
 - **Channel numbers.** Driver channel numbers are 1-26. Channels 0 and 27 are not handed out.[^fw1]
 
@@ -419,15 +426,6 @@ with counts and a name where known.[^fw1]
   channel table.
 - Data tables of register addresses (the serial and timer tables) cover part of that gap.
 
-## Read-only camera check
-
-A check anyone can run over the Wi-Fi shell. It only reads, it changes nothing, and nothing is flashed.
-
-1. Read the kernel system time (milliseconds) twice, 60 s apart by a stopwatch. The tick channels reload at 999, so
-   the two agree only if the block counts at 1 MHz. The free-running counter `0x9890014c` is 16 bits and wraps every
-   65.5 ms at 1 MHz, too fast to time by hand.
-2. Read `0x61a026a4` to `0x61a026f4` (mem_get4). Non-zero words are the core DMA register addresses per channel.
-
 ## Notes for mods
 
 These rules follow from the sections above. They apply to any code we add that runs in an interrupt or hands data to
@@ -441,12 +439,10 @@ hardware.
 
 ## Open questions
 
-- Register addresses of the core DMA. The pointer table is RAM filled at run time and has no static source, so it needs
-  a camera RAM read.
+- Register addresses of the core DMA. The pointer table is RAM filled at run time and has no static source.
 - What core DMA slots 0 and 1 are kept for.
 - Owners of the image pipeline blocks `0x9b100000` to `0x9b400000`, `0x9c500000` and `0x9c900000` (lines 8-19 and 21).
   Names would come from the OM-1 or E-M1X strings.
-- Who reads the line 170 mailbox and what commands `0x20001` / `0x20002` mean.
 - Timer clock speed on the camera.
 
 ## Further reading
@@ -508,6 +504,9 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 | 145 | `play_cic_decode_raw` (`0x612ad059`) → driver `0x60c22b6a` |
 | 170 | set-up `0x6002409b`. Handlers `0x6019e4a3` / `0x6019e4ae` / `0x6019e4b9`. |
 | 170 raisers | kernel kick routines `0x600300a1` / `0x600300c3` / `0x600300e5`, core-library routines `0x61483000` and `0x61483057` |
+| 170 mailbox readers | idle command loops, CPU1 `0x60057cbc` and CPU2 `0x60058072` |
+| 168 | set-up `0x60058634`. Handlers `0x600584ee` / `0x6005859a` / `0x600585e7`. |
+| 171 | set-up `0x600584cd`, handler `0x600584ba` |
 
 *Interrupt line handlers and set-up functions.*
 
@@ -525,7 +524,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 |---|---|
 | timer block, channel table | `0x98900000`, `0x600c420c` |
 | timer driver: set, start, stop, attach interrupt | `0x600736db`, `0x60073706`, `0x6007372a`, `0x600736ac` |
-| `hw_tick_read`, free-running counter | `0x60022e5c`, `0x9890014c` |
+| `hw_tick_read`, free-running counter, its reload register and set-up | `0x60022e5c`, `0x9890014c`, `0x989000dc`, `0x60024042` |
 | shared channel handlers (lines 98, 99) | `0x60073a3d`, `0x60073a52` |
 | kernel tick set-up CPU0, CPU1, CPU2 | `0x600557fd`, `0x6005588b`, `0x600558e9` |
 | kernel tick, `irot_rdq`, queue rotation | `0x60031f39`, `0x60031dfc`, `0x60033dfa` |
@@ -558,6 +557,7 @@ work, and amber for a correction.
 [^fw2]: Read in the OM-5 II 1.1 firmware, 2026-11-25.
 [^inf1]: Inferred, 2026-11-25.
 [^fw3]: Read in the E-M5 III 1.7 firmware, 2026-12-16.
+[^fw4]: Read in the E-M5 III 1.7 firmware's decompiled code, 2026-12-29.
 [^emu1]: Seen in om-emu on our shooting-path work, 2026-12-16.
 
 [^fix1]: Read in the firmware, 2026-11-25. Corrects an earlier reading (see [History](#history)).
@@ -565,6 +565,14 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: the audio codec's SPI line was listed on port 3. It is logical channel 3, which uses port 1,
+  `0x98200000`.
+- 2026-12-29: the free-running counter was given as 16 bits, wrapping every 65.5 ms. The firmware loads it with a 30-bit
+  value.
+- 2026-12-29: the lines were said to sit at levels 1 to 5. Lines 1, 170 and 171 are at level 0. Line 147 was listed at
+  level 5 and is at level 4.
+- 2026-12-29: line 168 also carries the ARM's messages. The two line 170 commands were listed as unknown. They park and
+  wake CPU1 and CPU2 for standby.
 - 2026-11-25: lines 153 and 154 were listed as an open `api_user` area. They are the image engine's slot 0 and slot 1
   completion interrupts. Corrected 2026-11-30.
 - 2026-11-25: line 7's unit was first guessed as `0x9c800100`. It is the sensor serial command unit at `0x9b000200`.

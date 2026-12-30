@@ -15,8 +15,8 @@ viewfinder or HDMI.
   overlays.
 - The graphical user interface (GUI) queues drawing commands for the 2D engine, which fills three indexed overlay
   layers.
-- The c3d task uses a vector graphics processor (GPU) for the Color Creator wheel. When enabled, its output occupies
-  the second image plane.
+- The c3d task uses a vector graphics processor (GPU) for Color Creator, Art Filter selection, Part Color and the scene screens on
+  the E-M5 III, OM-5 and OM-5 II. When enabled, its output occupies the second image plane.
 - Our Color and Mono Profile editors, running as test firmware on the E-M5 III, use both drawing systems.
 
 ## Overview
@@ -25,7 +25,7 @@ viewfinder or HDMI.
 flowchart TD
   GUI["GUI screens and widgets"] -- "draw requests" --> ENG["2D draw engine"]
   ENG --> GL[("three 8-bit GUI layers")]
-  C3D["c3d task, OpenVG library, vector GPU"] --> CL[("256 × 256 colour layer")]
+  C3D["c3d task, OpenVG library, vector GPU"] --> CL[("c3d colour layer")]
   LV[("live-view picture from the image pipeline")]
   GL -- "OSD1–3" --> DC["display controller"]
   CL -- "IMG2 when enabled" --> DC
@@ -153,9 +153,11 @@ extensions from the GPU maker, DMP.
 2. c3d takes a work buffer, loads the kind's **texture sheets** (its artwork) and sets up the surface. The c3d
    execution task owns that surface and its OpenVG context.
 3. When the editor sends new values, the renderer draws into one of two 256 × 256 buffers for the wheel. Each pixel
-   stores alpha first, followed by three colour bytes.
+   stores alpha first, followed by three colour bytes. Art Filter selection and the scene screens use a surface of
+   720 × 480 instead.
 4. The c3d execution task passes the buffer and layout to the display task, which positions the wheel on IMG2, the
-   second image plane. A frame-done message lets c3d answer the GUI after a draw.
+   second image plane. [Layer on the screen](../hardware/c3d-gpu.md#layer-on-the-screen) follows that hand-off. A
+   frame-done message lets c3d answer the GUI after a draw.
 5. When the editor closes, the GUI sends an end request and c3d releases the work buffer.
 
 The GUI waits for c3d's reply before it can handle the next input. [Using the vector GPU](vector-gpu.md) covers the
@@ -167,12 +169,12 @@ drawing context and the parts of the GPU command format that remain open.
 |---|---|---|
 | OpenVG + EGL library | 95 `vg*` names, DMP extensions, no shader names | [code] |
 | start / update / end | background controller API 0x10308 / 0x10301 / 0x10313 → c3d mailbox 0x60041054 | [code] |
-| draw dispatcher | 0x60c25ed9, nine draw kinds | [code] |
-| work buffer | by draw kind (table 0x60e55a94); wheels need 10-12 MB | [camera] |
+| draw dispatcher | 0x60c25ed9, nine draw kinds, five with stock drawing code | [code] |
+| work buffer | by draw kind (table 0x60e55a94); our profile wheels need 10-12 MB | [camera] |
 | texture sheets | block 2 graphics groups, loaded at start (0x60c27449); pixel order is the GPU's own, copied as bytes | [code] |
 | draw buffers | 256 × 256 × 4 bytes, alpha first | [camera] |
 | debug | user shell `c3d dbginfo` / `c3d dbgall` | [camera] |
-| the GPU's registers and command format | DMP SMAPH-F at 0x9c200000, command lists at +0x10d0; opcodes not decoded ([c3d GPU](../hardware/c3d-gpu.md)) | [code] |
+| the GPU's registers and command format | DMP SMAPH-F at 0x9c200000, command lists at +0x10d0; [list format](../hardware/c3d-gpu.md#list-format) read, register meanings partly inferred | [code] + [inferred] |
 
 *The c3d layer in the firmware.*
 
@@ -201,7 +203,9 @@ memory while IMG2 stays off.
 Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 </details>
 
-## 7. Proven methods
+<span id="7-proven-methods"></span>
+
+## 7. Methods tried
 
 | goal | way | status |
 |---|---|---|
@@ -231,9 +235,10 @@ kinds that stock screens never request. Enabling that setup let IMG2 show the wh
 The labels and slider digits use picture widgets. A widget caches up to eight pictures, one per state. When a digit
 widget with twelve states reached the ninth value, the camera reset. The emulator read zeros and kept running.
 
-The emulator runs the GUI and the 2D engine well. Our patched version also shows the wheel's plane and draws it with a
-stand-in for the GPU, but anything that depends on the real GPU or live view still needs the camera. [Graphics
-pipeline](../hardware/graphics-pipeline.md#showing-the-c3d-layer-in-om-emu) lists the test modes.
+The emulator runs the GUI and the 2D engine well. For these editors we used a patched version that shows the wheel's
+plane and draws it with a stand-in for the GPU. om-emu now has [its own model of the
+GPU](../hardware/c3d-gpu.md#the-gpu-model-in-om-emu), checked with stock Color Creator only. Anything that depends on the
+real GPU or live view still needs the camera.
 
 <details><summary>Where in the firmware</summary>
 
@@ -271,11 +276,15 @@ Sources: [profile editor](../features/pen-f-profiles.md#on-camera-editor).
 | OpenVG library | 95 names | name found (94) | name found (94) | name found (94) | name found (95) | **different**: 8 names, older | — |
 | profile wheel renderers | placeholders | **different**: none | yes, but no stock screen found that reaches them | **different**: none | close relatives | older version | — |
 | profile editor screens | none | none | none | not checked | not checked | **yes**, the only one found in this comparison | — |
-| wheel artwork (texture sheets) | none | not checked | placeholders | not checked | not checked | yes | — |
+| profile wheel artwork (texture sheets) | none | not checked | placeholders | not checked | not checked | yes | — |
 
 *Each step checked on other bodies' firmware.*
 
-In the first three rows, "name found" means the name is in that firmware. The code itself was not compared.
+In the first three rows, "name found" means the name is in that firmware. The code itself was not compared for this table.
+
+The last three rows are about the Color and Mono Profile editors. Stock Color Creator is on the OM-5 and OM-5 II too,
+and draws there in om-emu ([draw kinds by camera](../hardware/c3d-gpu.md#other-cameras)).
+
 Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor](../features/pen-f-profiles.md#on-camera-editor),
 [body comparison](../bodies/comparison.md).
 
@@ -285,4 +294,9 @@ Sources: [graphics pipeline](../hardware/graphics-pipeline.md), [profile editor]
 - [Using the vector GPU](vector-gpu.md) covers the c3d layer's processor in depth.
 - [Drawing your own graphics](drawing-your-own.md) shows how to draw boxes, text and pictures on the GUI layers.
 - [Profile editor](../features/pen-f-profiles.md#on-camera-editor) describes the editors built in section 8.
+
+## History
+
+- 2026-12-29: corrected. The guide said the GPU's commands weren't decoded. We can read the list format, and some
+  register meanings are inferred. The 10 to 12 MB work buffer is for our profile wheels.
 

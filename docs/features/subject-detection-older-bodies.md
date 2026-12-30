@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III ships without subject detection. On our E-M5 III using XF2 test firmware, we can now feed detections
 to autofocus and the tracker. XF2 is the OM-5 II 1.1 software running on the E-M5 III. All camera results here
@@ -30,7 +30,8 @@ How the cameras that have detection do it is on [Subject detection](subject-dete
   E-M1X network's. It scores higher on heads and eyes, but some of those test answers come from rules fitted to the
   E-M1X network's own boxes, so that comparison is less certain.[^fw2][^pol1]
 - In continuous AF (C-AF) the AF point moves to the detected body, and in C-AF with tracking (C-AF+TR) the camera's own
-  tracker follows the boxes our model draws around the subject. Fast subjects and re-finding a lost subject still need work.[^cam4][^tcam1][^tcam2]
+  tracker follows the boxes our model draws around the subject. We logged where the camera was told to focus, not how
+  sharp the pictures were. Fast subjects and re-finding a lost subject still need work.[^cam4][^tcam1][^tcam2]
 
 ## Benchmark
 
@@ -180,8 +181,9 @@ integer arithmetic and the same decode.[^fw2]
 
 ### More subjects
 
-- One net for birds, cats and dogs reaches bird AP 0.60, which is 0.04 below the bird-only net, with half its false
-  birds. Cat AP is 0.36 and dog AP 0.46.[^fw2]
+- One net for birds, cats and dogs reaches bird AP 0.60. In a separate comparison from the table above, the
+  [bird-only net scored 0.64](model-training.md). So the shared net is 0.04 behind, with half the false birds.
+  Cat AP is 0.36 and dog AP 0.46.[^fw2]
 - The plan is one net per subject group, as the OM-1 offers one menu entry per group.[^inf1]
 - People (COCO) reach body 0.35 and head 0.36.[^fw2]
 
@@ -192,16 +194,20 @@ crop accuracy a lot, body 0.71 to 0.94 on CUB. It costs 0.01 on the full frame.[
 
 ## Autofocus
 
-The focus point has to follow the detected subject, or detection only draws boxes. We copy the OM-1's behaviour at
-each step before tuning anything, so the camera feels the same.[^cam4]
+The focus point has to follow the detected subject, or detection only draws boxes. We used our reading of
+the OM-1 1.9 firmware as a guide before tuning anything.[^cam4] Part of that reading [has since
+changed](subject-tracking.md#history), so the rules we tested aren't a copy of what the OM-1 does. The OM-1 II 1.3
+[appears to keep the same design](subject-tracking.md#tracker-lineage).
 
 - The AF point moves to the detected body in C-AF.
 - A bird outside the chosen AF area is ignored, and the camera focuses normally.
-- The display follows the OM-1. One white body frame turns green on focus, and a small square marks the eye.
+- The display is meant to follow the OM-1, where one body frame turns green on focus and a small square marks the eye
+  ([how the OM-1 looks](subject-tracking.md#display)). That is the aim, not a result from our camera.
 - C-AF with tracking follows the bird, through the camera's own tracker ([Tracking](#tracking)).
 
-Between network passes, the camera's own motion estimator could shift a box. We have read it but not used it
-yet.[^fw1]
+Between network passes, the camera's own motion estimator could shift a box. We have read how it works but
+haven't used its raw movements yet.[^fw1] Some test builds shifted boxes by the tracker's own movement
+[instead](#re-centring-and-re-acquiring).
 
 ## Tracking
 
@@ -225,12 +231,13 @@ the source and gate bytes decide whether the tracker reads the subject list, and
   path ran there too (case 8, centre area).[^tcam1]
 - Limiting that hand-over to tracking fixed it. C-AF+TR used the tracker point on our bird (case 6), and plain C-AF our
   DL point (case 7). It felt good, just a little slow.[^tcam1]
-- Following the OM-1 pathway, the case-6 step in C-AF+TR ran about 28 times a second, and we called the DL body setter
-  in 656 of 658 visits, as on the OM-1. That counts our own calls. It doesn't show that AF used our box, and in this run
-  it mostly didn't. The log showed the tracker's point on 25 of 26 C-AF+TR lines and our box on one.[^tcam2]
+- In a build that followed one AF route we had read in the OM-1, the case-6 step in C-AF+TR ran about 28 times a second,
+  and we called the DL body setter in 656 of 658 visits. That counts our own calls. It doesn't show that AF used our
+  box, and in this run it mostly didn't. The log showed the tracker's point on 25 of 26 C-AF+TR lines and our box on
+  one.[^tcam2]
 - In a later build we also took over the setter for the tracker's point (kind 4). It ran 243 times in 50 s and kept AF
-  on our body box (kind 10), with no more flips between the two. Tracking still ends while the half-press is held, and
-  the C-AF+TR steps are then not called.[^tcam2]
+  on our body box (kind 10), with no more flips between the two. In that run tracking ended while the half-press
+  was still held, and the C-AF+TR steps were then not called.[^tcam2]
 
 ### Re-centring and re-acquiring
 
@@ -244,9 +251,11 @@ the source and gate bytes decide whether the tracker reads the subject list, and
 *Tracker rules tested on our E-M5 III using test firmware.[^tcam1][^tcam2]*
 
 - With the box shift, tracking felt pretty good, but re-acquiring a lost bird needed a second half-press.[^tcam2]
-- A restart when the tracker stopped never fired. The tracker flags stayed `0x21` and the chase result 2 through a loss.
-  The tracking AF point drifted to the top-left corner and lagged a pass behind the tracker when the bird
-  returned.[^tcam2] So this tracker keeps searching instead of stopping.[^tinf2]
+- In an earlier build we added a restart for when the tracker stopped, and it never fired. The tracker flags stayed
+  `0x21` and the chase result 2 through a loss. The tracking AF point drifted to the top-left corner. When the bird
+  returned, one log sample had the tracker back on it and the AF point still in the corner. By the next, a second later,
+  the AF point was on the bird too.[^tcam2] So in that run the tracker seems to have kept searching instead of
+  stopping.[^tinf2] We don't know why it stopped in the later build and not in this one.
 - A restart when our detection picks a new subject put the tracker back on the bird. The
   native tracker frame stays hidden afterwards, because the restart skips `start_notify`.[^tcam2][^tfw2]
 
@@ -261,7 +270,10 @@ the source and gate bytes decide whether the tracker reads the subject list, and
 - During AF holds our pass rate dropped from 4 to 8 a second to 1 to 2. The cause was our own per-second log line,
   written as about 90 small card writes, which stall during AF. One buffered write gave about 10.6 passes a second in
   holds and 11.7 idle.[^tcam1]
-- No AF-side code submits image-engine jobs.[^tfw1]
+- Autofocus uses the image engine too. In the OM-5 II program the focus task runs job 18 for S-AF on slot 0, the slot
+  our network uses, and job 0 on slot 1. A job waits its turn in its slot's
+  [queue](../hardware/image-engine.md#how-the-worker-drives-the-engine), so S-AF and a network pass could delay each
+  other. We haven't measured that.[^tfix1]
 - With our own engine program the live rate is 35 to 41 passes a second. On the OM-1 pathway it ran 34 a second, with
   16 to 25 ms of engine time per pass (mean 21 ms, against 14.4 ms idle).[^tcam2]
 
@@ -270,7 +282,8 @@ Never write the card in small pieces from a mod loop. Buffer per line or per sec
 
 ### Display
 
-- Our body, head and eye boxes are always green. The camera's own white tracker frame shows inside the body box.[^tcam2]
+- In one test on 26 November, our body, head and eye boxes were green, and the camera's own white tracker frame showed
+  inside the body box. This describes that test only.[^tcam2]
 - In C-AF+TR the half-press hid our boxes, through the mask rebuild described under [box layer in tracking](subject-tracking.md#box-layer-in-tracking). Re-setting the layer bit on each draw keeps
   them.[^tcam1][^tfw1]
 - In one test the rear screen showed roughly the middle 81% of the network picture's width, a 1.23× zoom
@@ -278,8 +291,7 @@ Never write the card in small pieces from a mod loop. Buffer per line or per sec
   towards the bird's tail.[^tmap]
   In [two later tests](../hardware/display.md) the display window took in the whole live-view picture.
   If the settings matched the first test, the crop happened before the picture reached the display.
-  We haven't located that step. For the first test's framing, a mod needs to apply the measured crop
-  when placing the boxes.[^tmap2]
+  We haven't located that step. The first test suggests allowing for the crop when placing the boxes.[^tmap2]
 
 ### Face Priority's face point
 
@@ -325,9 +337,9 @@ Three lessons from this work apply to anyone adding detection to a body of this 
 |---|---|
 | body accuracy above the E-M1X network | 0.03 behind |
 | tracking parity with the OM-1 | in progress |
-| tracking that ends while the half-press is held | a restart from our side works, the native tracker frame stays hidden |
+| tracking that ends in some runs while the half-press is held | a restart from our side works, the native tracker frame stays hidden |
 | a part preference setting (body, head or eye), defaulting to body as on the OM-1 | proposed |
-| cats, dogs and people as their own nets | training |
+| animal and people models | [First versions trained](model-training.md#benchmark). Cats and dogs share one model. |
 
 *Work still open.*
 
@@ -363,9 +375,11 @@ work, and amber for a correction.
 [^tcam1]: Seen on our E-M5 III using test firmware, 2026-11-25.
 [^tcam2]: Seen on our E-M5 III using test firmware, 2026-11-26.
 [^tinf2]: Inferred, not tested, 2026-11-26.
+[^tfix1]: Corrected 2026-12-29 from readings of the OM-5 II 1.1 firmware on 2026-11-30 and 2026-12-23. The slot our
+    network uses is read from our own code. That the jobs could delay each other is inferred from the queue.
 [^tface]: Read in the firmware, 2026-12-10, OM-5 II 1.1 program, and seen in logs on our E-M5 III using test firmware.
 [^tmap]: Seen on our E-M5 III using test firmware, 2026-12-09.
-[^tmap2]: Read in the firmware and seen in logs on our E-M5 III using test firmware, 2026-12-12. The fix is not yet checked on the camera.
+[^tmap2]: Read in the firmware and seen in logs on our E-M5 III using test firmware, 2026-12-12. Those logs don't establish whether allowing for the crop puts the boxes in the right place.
 [^tbox]: Seen in logs on our E-M5 III using test firmware, 2026-12-10.
 
 The image engine's instruction set is the work of atx, fenykl `feat-dsp` (https://github.com/atx/fenykl) and
@@ -373,6 +387,23 @@ https://m.atx.name/dsp.html. Our engine program is built on it.
 
 ## History
 
+- 2026-12-30: we said we hadn't used the camera's motion estimator to shift a box. Some test builds did shift boxes, using
+  the tracker's movement. We still haven't used the estimator's own results directly.[^tcam2]
+- 2026-12-30: we said both that tracking ends during a half-press and that the tracker never stops. They came from
+  different test builds.[^tcam2]
+- 2026-12-30: we said these tests copied the OM-1's behaviour at each step. They followed our reading at the time, that a
+  detection moved the OM-1's tracker only when the chosen part was new. We've since
+  [corrected that](subject-tracking.md#history). The rule described below as "after the OM-1" came from the same reading.
+  The test results haven't changed.
+- 2026-12-30: we said the tracking AF point lagged a pass behind the tracker when the bird returned. The log took one
+  sample a second, so it can't show a delay that short.[^tcam2]
+- 2026-12-29: we said a mod needed to apply the measured crop. The logs we cited don't show whether that would
+  put the boxes in the right place.
+
+- 2026-12-29: we wrote on 2026-11-25 that no autofocus code submits image-engine jobs. The OM-5 II's focus task runs
+  jobs 0 and 18.[^tfix1]
+- 2026-12-29: we wrote that our boxes are always green. That came from one test, so the line now says so. The OM-1 look is
+  now given as our aim.[^tcam2]
 - 2026-12-23: three readings of the tracking logs were corrected. A zero target kind was taken to mean the lens used the
   normal area. A count of our own setter calls was given as how often our box held the AF point. The restart that put the
   tracker back on the bird was the one for a new subject.

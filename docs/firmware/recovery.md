@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 An E-M5 III with changed firmware can fail to start, or crash and restart on every start, which is called a bootloop.
 A small loader at the start of flash memory, the boot area, has its own card updater. Holding OK at power-on can run it
@@ -150,7 +150,7 @@ itself has no card rescue. Recovery after a power cut while the main program is 
 | Damage to the boot-area loader itself | no card rescue. A service centre or a flash programmer might help. We have tried neither.[^inf5] |
 | Power cut while the update writes USR (block0, last) | block0 can be left incomplete. The boot-area updater does not need block0, but recovery from this exact failure has not been tested.[^fw1][^inf1][^fw6] |
 | Power cut during the earlier blocks | block0 is intact, but boot reads those blocks, so it may still fail[^inf1] |
-| Bad persistent state (settings value, trigger file on card) | survives a reflash. Remove card files, reset settings from the menu.[^inf1] |
+| Bad persistent state (settings value, trigger file on card) | survives a reflash. Remove card files, reset settings from the menu.[^inf1] A menu reset may not clear values that a mod keeps in the [unused tail of the settings](../features/saved-settings-and-menu-rows.md#where-the-values-live). |
 
 *Failure kinds and the way back from each. Older readings of three rows are in [History](#history).*
 
@@ -161,8 +161,9 @@ The **watchdog** is a timer that resets the camera if the software stops "kickin
 
 - The main program's own updater checks the outer blocks before it writes anything. In om-emu its validator refused a
   flipped byte, a wrong-model file and a truncated file, with 0 flash writes in each case.[^fw1][^fw2]
-- Holding OK at power-on runs a card updater in the boot-area loader, below the main program. It works even when the
-  main program can't start, as long as the boot area is intact and bit 9 of an always-on control word is clear. The main
+- Holding OK at power-on can run a card updater in the boot-area loader, below the main program. It doesn't need the
+  main program, but the boot area must be intact, bit 9 of an always-on control word must be clear, and the updater must
+  be able to read the card and find a file it knows. The main
   program sets that bit in one power-off path.[^fw4][^cam2]
 - Only a boot-area update writes the boot area, and our files never contain one. The updater doesn't write the settings
   or the adjustment data directly.[^fw1] The software that starts afterwards can still reset the settings.[^cam7]
@@ -170,8 +171,14 @@ The **watchdog** is a timer that resets the camera if the software stops "kickin
   A stalled task can leave the camera frozen while the watchdog task keeps running.[^fw1][^cam1]
 - The main program is written last. A power cut while it is being written can leave it incomplete, which makes that the
   most dangerous moment. Recovery from that exact failure has not been tested.[^fw1][^inf1]
-- Our test builds go through a pre-flash check script of about 90 s before they go on a camera. They keep everything we
-  add switched off during boot, and a card with the stock firmware stays at hand.[^fw1][^pol1]
+- Our test builds go through a pre-flash check script of about 90 s before they go on a camera. They are meant to keep
+  everything we add switched off during boot, and a card with the stock firmware stays at hand.[^fw1][^pol1] That is no
+  guarantee. Several Live ND builds
+  [restarted the camera once at every power-on](../features/live-nd.md#power-on-restart), even when nobody had switched
+  Live ND on.
+
+The line below is about similar loader and update code found in other firmware. We haven't tried a rescue on those
+cameras.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X and E-PL7. [All cameras](../bodies/cameras.md).*
 
@@ -364,6 +371,9 @@ start can run the boot-area loader's own updater instead, as described in [The b
   checksum fixed, passes with `0x0` in modes 2, 1 and 0. Only "... Gets" is printed per component. So this validator misses
   that error, and the pre-flash self-test's `subblock-sum` case can't show F3 failing. A flipped byte,
   where the outer checksum is wrong, still gives `0x3211`.[^emu1]
+- **Read-back.** This updater's flash write mode reads the data back and compares it.[^fw10] The boot-area updater
+  [compares nothing](#stage-2). We haven't traced what this one does when the comparison fails, so its lamp isn't proof
+  of a good write either.
 - **Lamp.** Solid while working (255). Slow blink is the updater reporting success (250), and fast blink is it reporting a failure (100). Then it waits
   for power off.[^fw1] The solid lamp and the blink were seen on the camera.[^cam1]
   [What the lamp means](#what-the-lamp-means) has the table and its limits.
@@ -397,6 +407,8 @@ The NMI message "NMI_INT Hassei" is in all six. "COMMON Reboot" is in all but th
 Every test build we make goes through a pre-flash check script before it goes on a camera. It takes the stock file, the build
 and an output folder, with an optional manifest. It runs all the checks below in about 90 s and writes `REPORT.md`.
 **A build goes on the camera only with a PASS report, with any warnings listed.**[^fw1][^pol1]
+
+This is the version we use ourselves. Our public `preflash-mn103` has fewer checks and a different self-test.
 
 | check | what it checks |
 |---|---|
@@ -450,7 +462,8 @@ beyond a diff.[^fw1]
 
 ## Safety rules for our builds
 
-These rules were proposed for every build we make.[^pol4]
+These rules were proposed for every build we make.[^pol4] The scripts and CSV files named in the first two rules
+aren't published with these notes.
 
 1. **Pre-flight with the camera's own validator** (preflash F3). `fupcheck.mjs EMU FILE 2` in om-emu must return
    `0x0` with exactly USR, OSD, RESCOM, LUKE and PIC. A build never contains a BOOT or extra component.[^fw1]
@@ -465,8 +478,10 @@ These rules were proposed for every build we make.[^pol4]
    boot.
 5. **A safe-mode key**, held at power-on so all hooks stay off, and later a boot counter in sub-CPU backup words. The
    OMKit project reports a pattern that works on its owner's OM-5 II. Its loader asks the key-state routine whether OK
-   is held and skips all added code.[^ext1] The E-M5 III key-state routine has not been looked up. Both ideas need
-   research, the key reader address and free backup words.[^inf1]
+   is held and skips all added code.[^ext1] On the E-M5 III 1.7 our
+   [L5 card mod loader](../features/card-mods.md#safe-start) reads OK this way, but only late in start-up and only to
+   skip card mods. It can't switch off a hook flashed into the firmware or help with a crash before it runs. A key that
+   could do that, and the boot counter, still need research.[^inf1]
 6. **A hang-to-reboot watchdog only while armed**, never at boot. At boot it would turn a boot hang into a bootloop.
 
 ## Open questions
@@ -570,6 +585,7 @@ work, and amber for a correction.
 [^fw5]: Read in the firmware, 2026-11-23.
 [^fw6]: Read from the same flash backup, 2026-11-30, with the run addresses of each part and the other bodies' main programs for the file names.
 [^fw9]: Read in the firmware, 2026-11-30, from the [OM-5 II settings map](../bodies/settings-map-om5ii.md).
+[^fw10]: Read in the E-M5 III 1.7 main program, 2026-11-25. See [Memory and storage](../hardware/memory-and-storage.md#flash-stores-on-top).
 [^inf1]: Inferred, 2026-11-07.
 [^sleep]: Inferred from the [sleep path](sleep-and-power-off.md#control-bit-9), 2026-11-30, and the boot-area loader, 2026-11-23.
 [^inf2]: Inferred, 2026-11-23.
@@ -605,6 +621,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: the summary said the card updater works even when the main program can't start. It now lists what else has
+  to be true. The page also said the E-M5 III key-state routine hadn't been looked up. Our card mod loader has used it
+  since November.
 - 2026-12-24: the first steps could be read as taking the battery out during an update, and the page warned about lost
   settings only after the flash. Both now come first.
 - 2026-12-23: the page did not say that both recorded rescues of a camera that would not start used one of our test

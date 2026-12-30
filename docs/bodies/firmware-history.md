@@ -24,7 +24,8 @@ desk reading of firmware files, and nothing was run on a camera.
 - The component framework that the E-M5 III runs (`Cap*`, `Cmp*`, `OlyHfw*` source files) began in a compact. It first
   appears in the XZ-1 (January 2011), then the E-P3 (June 2011). The E-M1 (2013) took the source count from about 380 to
   about 940, and the E-M1 II (2016) added the AV framework `CAvfw*`.[^fw1]
-- 66% of E-M5 III functions are byte-identical, after address masking, to a function in an older body. About 30% belong
+- Of the E-M5 III functions with four or more instructions, 82% are byte-identical to a function in an older body
+  after address masking. They account for 65% of the instructions in the functions compared. About 30% of functions belong
   to families that go back to the E-M5 (Mark I) and 29% to families that start with the E-M1 II.[^fw1]
 - The firmware server holds only each body's last firmware, and most 2012 to 2016 bodies got a last build in 2018. Every
   "first seen" below means "in that body's last firmware".[^fw1]
@@ -45,7 +46,7 @@ by camera group. The full table, with identical shares, is under [Code origin of
 | E-M5 II and PEN-F, 2015 to 2016 | 3% |
 | E-M1 II, 2016 | 29% |
 | E-M1X and other 2017 to 2019 bodies | 5% |
-| none, new in the E-M5 III | 6% |
+| none, new or unmatched | 6% |
 
 *Where E-M5 III code comes from. Related code means the same function family, not identical bytes.[^fw1]*
 
@@ -270,6 +271,8 @@ work, and amber for a correction.
 [^inf1]: Inferred, 2026-12-06.
 
 ## History
+
+- 2026-12-29: corrected 66% to 82% for identical functions. Those functions contain 65% of the instructions compared.
 
 - Old E-System block 0s were first thought to be packed. They are dense MN103 code with few strings.
 - 2026-12-07: archived E-300, E-500 and E-330 firmware showed MN103 back to 2004. The title changed from "2007 to 2025".

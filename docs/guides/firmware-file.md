@@ -105,8 +105,9 @@ block 4, resources, graphics and the main program. An update that includes a boo
 before the others. Stage 2 reads back after a write without comparing the data, and once writing starts its lamp result
 reflects the status of the last write. A file that fails its checks also gives the failure blink.
 
-The AF lamp is steady while the updater works. A slow blink reports success and a fast blink reports failure. Neither
-blink tells you which blocks were written correctly.
+The AF lamp is steady while the updater writes. It may stay dark before that, because the updater seems to
+[read the whole file first](../firmware/recovery.md#if-the-lamp-stays-dark). A slow blink reports success and a fast
+blink reports failure. Neither blink tells you which blocks were written correctly.
 
 <details><summary>Where in the firmware</summary>
 
@@ -115,7 +116,7 @@ blink tells you which blocks were written correctly.
 | boot-area path and skip condition | stage 1 checks OK and bit 9 before entering stage 2 | [code] 2026-11-23 and 2026-11-30, OK pin [camera] 2026-11-23 |
 | ordinary file name pattern | `E137????BIN` in `DCOLYMP` | [code] 2026-11-30 |
 | stage 2 container checks, write order and read-back | [stage 2](../firmware/recovery.md#stage-2) | [code] 2026-11-30 |
-| lamp states | steady / slow blink / fast blink | [code] in the main-program updater, steady and blink [camera] on OK-held runs |
+| lamp states | steady / slow blink / fast blink | [code] in the main-program updater, steady and blink [camera] on OK-held runs, dark while reading [inferred] |
 
 *The boot-area updater and its status signal.*
 
@@ -127,16 +128,17 @@ Sources: [boot](boot.md#1-before-the-main-program), [recovery](../firmware/recov
 
 The OK key can select the boot-area updater. The separate updater inside block 0 reads the same kind of file but
 needs the boot stub, all ten program sections, the file system and resource reads. Its server task starts in the last
-user start-up stage. The exact start of its client is less clear. The camera app's firmware-update sub-state is the
+user start-up stage. We haven't traced where its client starts. The camera app's firmware-update sub-state is the
 likely entry. USB and Wi-Fi updates depend on more of the running system, including the USB stack, interface and ARM.
 
 The main-program validator checks the model, file type, matching wrapper fields and decoded checksum of each outer
 block before the writer runs. It does not check version or nested sub-block checksums. In the emulator, the tests
 with a flipped byte, wrong model and truncated file were rejected with zero writes.
 
-The main-program writer also erases, programs and reads back each flash component, with the main program last. It
-has no rollback. Outside updates, the running program allows flash writes only in certain data windows and resets
-the camera when the guard catches a write elsewhere. The boot area is written only by a separate boot-area update kind.
+The main-program writer erases and programs each flash component, with the main program last. Unlike stage 2, it compares
+what it reads back, but we haven't traced what it does when they differ. It has no rollback.
+Outside updates, the running program allows flash writes only in certain data windows and resets the camera when the
+guard catches a write elsewhere. The boot area is written only by a separate boot-area update kind.
 
 <details><summary>Where in the firmware</summary>
 
@@ -147,7 +149,7 @@ the camera when the guard catches a write elsewhere. The boot area is written on
 | boot area | 0x40000000-0x40060000, written only by update kind BOOT | [code] |
 | main-program updater tasks | FIRMUP_CLI 0x60c3a1b3, FIRMUP_SRV 0x60c3a638, FIRMUP_LED 0x601fca3a | [code] 2026-11-07 |
 | main-program validator | 0x60c3aa36 | [code] and emulator 2026-11-07, nested checksum test 2026-11-21 |
-| main-program writer | stock file run in om-emu, main program last | [code] and emulator 2026-11-07 |
+| main-program writer | stock file run in om-emu, main program last. [Read-back compare](../firmware/update-files.md#notes-for-mods) | [code] and emulator 2026-11-07, compare [code] 2026-11-25 |
 
 *The flash map and its guard.*
 

@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 A normal photo on the E-M5 III is developed without a single image-engine program. The raw frame goes through the
 image pipe, a fixed-function block at `0x9f000000` that turns Bayer data into a YC picture in one or more hardware
@@ -11,8 +11,9 @@ passes, set up entirely by registers.[^fw1] Bayer data is the raw sensor mosaic,
 form the JPEG codec encodes. The develop sits between [taking a photo](../guides/taking-a-photo.md), which
 covers the exposure, and the [still image back end](still-backend.md), which covers JPEG, raw files, EXIF and the card.
 
-Everything here was read in the E-M5 III 1.7 firmware and compared with the OM-5 II 1.1 and the OM-1 1.9. Nothing was
-run on the camera.[^fw1] Addresses are E-M5 III 1.7 block0 addresses unless another body is named, and they are
+Most of this was read in the E-M5 III 1.7 firmware and compared with the OM-5 II 1.1 and the OM-1 1.9. The passes of a
+normal still come from emulator runs. Nothing was run on the camera.[^fw1][^emu1] Addresses are E-M5 III 1.7 block0
+addresses unless another body is named, and they are
 listed in the [address reference](#address-reference).
 
 ## Summary
@@ -30,7 +31,9 @@ listed in the [address reference](#address-reference).
   memory that mirror the hardware registers (shadow records), and one uploader copies the changed parts in.[^fw1]
 - The R, G and B gamma tables and the tone curve are loaded into the image pipe's table memory at `0x9f00a400`, from the
   same record offsets the E-P7 uses for its split tone.[^fw1][^inf1]
-- The OM-5 II has the same develop structures (one field added), the same request engine and the same 103 image-pipe and
+- Noise Filter, Sharpness and the ISO choose the values in a noise block and an edge word. What they do to a picture
+  hasn't been tested.[^fw4][^emu2]
+- The OM-5 II has the same develop structures, the same request engine and the same 103 image-pipe and
   JPEG register addresses.[^fw2]
 
 *Other cameras: Also on the OM-5 II, with the same structures and register addresses.[^fw2] The OM-1 keeps the same names, most likely with a newer engine.[^fw3]*
@@ -41,7 +44,7 @@ listed in the [address reference](#address-reference).
 
 | name | hardware | programs | used for |
 |---|---|---|---|
-| image engine | the `0x9d000000` window, jobs 0 to 18 | microcode jobs | autofocus (job 0), Live Composite (2), focus stacking (3 to 7), memory copy (8), High Res Shot (9) |
+| image engine | the `0x9d000000` window, jobs 0 to 10 on the E-M5 III | microcode jobs | autofocus (job 0), Live Composite (2), focus stacking (3 to 7), memory copy (8), High Res Shot (9) |
 | image pipe | `0x9f000000` (half A) and `0x9f800000` (half B), done interrupts 148 to 151 | fixed function, set by registers | every still develop, the review after a shot (rec view), thumbnails, playback re-develop |
 | request engine | software on CPU0 | step lists | turns one develop request into image-pipe passes, and image-engine jobs for multi-frame modes |
 
@@ -184,15 +187,21 @@ All offsets come from the firmware's own dump functions.[^fw1]
 | +0x143c | tilt (keystone): focal length, angles, offsets |
 | +0x1590 | one byte each: WB shift R-B and G-M, sharpness, contrast, gradation, saturation, noise filter, colour space, monochrome filter and colour, HDR types, pixel-shift and hand-held High Res, Color Creator hue and saturation |
 | +0x15a2 | 12 Color Profile sector saturations |
-| +0x15ae | Monochrome Profile level, grain and shading, super resolution, macro mode, a noise option and a display update flag |
+| +0x15ae | Monochrome Profile level, grain and shading (+0x15ae to +0x15b0), super resolution (+0x15b1), macro mode (+0x15b2), `ucDisableNR6` (+0x15b3) and a display update flag (+0x15b4).[^fw4] |
 | +0x15b7 | Partial Color hue |
-| +0x15ba | focus compensation, sensitivity gain, low-noise sensor mode, WB mode. The OM-5 II adds one byte at +0x15c1[^fw2] |
+| +0x15ba | focus compensation, sensitivity gain, low-noise sensor mode, grid-noise flag and WB mode |
+| +0x15c1 | selects the [Detail Priority](#detail-priority) tables. Both cameras have the byte. Only the OM-5 II prints its name, `ucResolutionPriorityNf`[^fw4] |
 | +0x1894 | points of interest and digital zoom |
 | +0x18a4 | optical black area |
 | +0x18b4 | 64 shading coefficients, with a cancel flag at +0x1934 |
 | +0x1984 | five exposure-measurement outputs |
 
 *The image parameter block, `0x199c` bytes at request +0x24.[^fw1]*
+
+**The noise flag at +0x15b3.** The E-M5 III's REC_EXT path and the OM-5 II path at `0x6041b4e6` always write 1 here.
+The E-M5 III's main still path writes 1 only for record types `0x2001` and `0x2006` when the value at +0xce in the
+request context is 2. Otherwise it writes 0. The request builder doesn't copy +0x15b3. We don't know what this flag
+does.[^fw4]
 
 A few smaller structures sit around it.[^fw1]
 
@@ -217,7 +226,7 @@ The image parameters are filled from the shot's mode record, the block of settin
 | 5300 K and 7500 K gains | +0xfc2 to +0xfe0 | halved |
 | colour matrix | +0x60b4 | recomputed for focus stacking |
 | shading coefficients | +0x1342 (64 values) | cancel flag at +0x13cc |
-| WB shift R-B and G-M | +0xbf0 and +0xbf2 | the per-frame copy, see below |
+| WB shift R-B and G-M | +0xbf0 and +0xbf2 | per-frame copy on the main path, with exceptions below |
 | sharpness | +0x614a | |
 | contrast | +0x6150 | |
 | gradation | +0x6152, or 2 when +0x6154 is set | |
@@ -236,8 +245,51 @@ The image parameters are filled from the shot's mode record, the block of settin
 *Where the image parameters come from.[^fw1]*
 
 The white balance shift is set per frame. A per-frame step writes +0xbf0 and +0xbf2 from the user's shift (+0x61a0 and
-+0x61a2) plus that frame's white balance bracketing step, when bracketing is on. The develop reads the per-frame copy,
-except in focus stacking.[^fw1]
++0x61a2) plus that frame's white balance bracketing step, when bracketing is on. The main still path reads this copy unless the shot
+kind is `0x13`, probably focus stacking. In that case it reads the user's setting directly, as do the REC_EXT task and
+the review path on CPU2.[^fw4][^inf3]
+
+## Noise and sharpness settings
+
+The still develop turns the ISO and a few menu settings into numbers for the image pipe. Two functions do most of this.
+One fills a noise block of 45 words, and the other writes one edge word. We read the code in the stock OM-5 II 1.1 and
+the stock E-M5 III 1.7, and ran their table code outside the camera to get the values below.[^fw4][^emu2]
+What each value does to a picture is inferred, and none of it has been tested with photos.[^inf3]
+
+| setting | what changes in the values |
+|---|---|
+| Noise Filter Off | the first of four strength values drops to a quarter and the second to half, so a noise setting is still loaded |
+| Noise Filter Low | the first strength value drops to half and the second to three quarters |
+| Noise Filter Standard | no change |
+| Noise Filter High | the first strength value stays, and the other three rise by about 15%. High also changes a second group of values |
+| Sharpness, index below 5 | the edge gain falls, to 0 at index 0 |
+| Sharpness, index above 5 | two words of the noise block rise, and the edge gain stays |
+
+*How two menu settings change the values, on both cameras.[^fw4][^emu2] The weights stored beside the four strengths change too.*
+
+The sharpness index runs from 0 to 10. It is a starting value for the picture mode plus the menu setting. Natural
+starts at 5, Vivid and Monotone at 6, Muted and Portrait at 4, and Underwater at 7. So Natural +2 and Vivid +1 load the
+same sharpness values.[^fw4][^emu2]
+
+Some of the ISO tables differ between the two cameras. At ISO 200 with [Drive Priority](#detail-priority), for example, the edge gain is 40
+on the OM-5 II and 36 on the E-M5 III.[^emu2]
+
+### Detail Priority
+
+The OM-5 II's Low ISO Processing menu offers Drive Priority and Detail Priority.[^man2]
+The byte at parameter block +0x15c1 selects a second set of tables. In the values we computed, the two sets differ from
+ISO 100 to about ISO 2300 and match at every point we checked from ISO 3200 to 25600.[^emu2]
+
+- **OM-5 II 1.1.** Drive value 0 sets the byte. That is most likely single shooting. Most other drive modes follow a
+  setting in the shot's record, most likely Low ISO Processing.[^fw4][^inf3] This fits the manual, which says single
+  shots are processed in Detail Priority even when Drive Priority is selected.[^man2]
+- **E-M5 III 1.7.** The tables are there and the develop reads the same byte, but the three develop paths we found write
+  0 to it. We found no direct write of another value. A write through a copied block could have been missed.[^fw4]
+
+Two more functions of the noise block, `0x603e1b8e` and `0x603e241d` on the OM-5 II, aren't covered here, so this isn't
+all of the noise reduction.[^fw4] The menu's Noise Reduction for long exposures is a separate setting. See
+[when the E-M5 III takes a dark frame](../hardware/thermal.md#auto-noise-reduction). xulfr's OMKit notes named the noise block (the "detail block"), and flatpanda's om-emu
+notes had already found how the edge word uses the sharpness index.
 
 ## The image pipe
 
@@ -309,8 +361,8 @@ A few details in the develop are easy to get wrong.
 - **The request engine is software.** The image pipe and the image engine are separate hardware. Five more units at
   `0x9ca00000` to `0x9cf00000` get interrupt lines 133, 136, 137, 147 and 152. Line 152's unit is
   [request engine slot 5](../hardware/interrupts-timers-dma.md#line-table). The others are still unnamed.[^fw1]
-- **WB shift is read per frame.** The develop reads +0xbf0, not the setting at +0x61a0, except in focus stacking. Code
-  that changes the shift must write it before the per-frame step runs, or write +0xbf0 itself.[^fw1]
+- **White balance shift.** A change to the per-frame copy at +0xbf0 won't reach paths that read the setting
+  at +0x61a0 directly.[^fw4]
 - **A hidden JPEG size sweep.** When property `0xcf11` has bit 0 or 1 set, every shot re-develops the same request 20
   times with 20 scale and sampling pairs, prints `IMGPRO JPEG Test : Hw=%d Vw=%d` with the sizes and writes a 16 KB
   log. It is a calibration aid, never set in normal use.[^fw1]
@@ -384,6 +436,10 @@ A few details in the develop are easy to get wrong.
 | develop's wait | event flag per core, patterns `0x80000000` / `0x40000000`, set from the pipe's end | |
 | multi-frame type, art-effect bits, picture mode | `0x60406a6d`, `0x60406cbe`, `0x60406b6e` and `0x603687cb` | |
 | per-frame WB shift | `0x603fd866` | |
+| noise block, edge word | `0x603c62b9`, `0x603ccc7b` | `0x603dd785`, `0x603e4177` |
+| request builder | `0x603748a9` | `0x6038aac0` |
+| Detail Priority check | | `0x60427a59` |
+| develop paths that write 0 to +0x15c1 | `0x60400190`, `0x60402aff`, `0x60405794` | |
 | JPEG size sweep and its table | `0x60373a68`, `0x6052655c` | |
 | High Res Shot step (job 9 call at `0x6038799e`) | `0x60386ee9` | |
 | dump functions: image parameters, create block | `0x61424b13` and `0x614253d7`, `0x61424986` | `0x6163b86f` and `0x6163c168`, `0x6163b6e2` |
@@ -402,14 +458,25 @@ work, and amber for a correction.
 [^fw2]: Read in the OM-5 II 1.1 firmware and checked against the E-M5 III, 2026-11-30.
 [^fw3]: Read in the OM-1 1.9 firmware's text, 2026-11-30. The OM-1 adds buffer management, local contrast, tone
     compression and after-raw noise reduction fields.
+[^fw4]: Read in the stock E-M5 III 1.7 and OM-5 II 1.1 firmware, 2026-12-29.
 [^emu1]: Emulator runs of the still develop in om-emu, E-M5 III 1.7 and OM-5 II 1.1 firmware, with the code read alongside, 2026-12-13.
+[^emu2]: Computed by running the firmware's own table code outside the camera, stock OM-5 II 1.1 and E-M5 III 1.7,
+    2026-12-29. This shows what the code writes for the inputs we gave it, not what a camera passes in.
 [^man]: E-M5 III instruction manual, art filters (p. 55) and picture modes (p. 98).
+[^man2]: [OM-5 Mark II manual, Low ISO Processing](https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/low_iso_processing_100.html).
 [^inf1]: Inferred from the code, not tested, 2026-11-30.
 [^inf2]: Inferred from the emulator runs, 2026-12-13. The selector meaning of `+0x2a00` bit 0 is our reading.
+[^inf3]: Inferred from the code and the computed values, not tested, 2026-12-29.
 
 
 ## History
 
+- 2026-12-29: we described white balance shift on the main still path as if it applied to every path. REC_EXT and
+  the review on CPU2 read the user's setting directly.
+
+- 2026-12-29: the image engine row gave jobs 0 to 18 for the E-M5 III. It has jobs 0 to 10.
+- 2026-12-29: the byte at +0x15c1 was listed as added by the OM-5 II. The E-M5 III 1.7 has and reads it too. Only the
+  printed name is new.
 - 2026-11-30: job 9 was listed as raw development in 8 strips (2026-11-06). Its only caller is the High Res Shot
   8-frame step, and normal photos use no image-engine job.
 - 2026-11-30: job 5 was listed as the still resize. It is a focus-stacking step.

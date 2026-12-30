@@ -3,84 +3,166 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
-Subject detection finds a bird, an animal or a vehicle in the picture. Subject tracking is what keeps the focus on it
-from one frame to the next. A tracker follows the subject between detections, using motion, colour and possibly depth, and
-hands
-one position to the focus system. Detection feeds the two continuous AF modes, C-AF and C-AF with tracking (C-AF+TR),
-in different ways.
+One of the more interesting problems we've had with subject detection is what to do when it actually finds something.
 
-In OM System cameras the two meet in three places: the OM-1 1.9 pathway, the E-M1X start, and the tracker side that
-the OM-5 II 1.1 firmware still carries without a network. Detection itself is on [Subject detection](subject-detection.md),
-and this page starts where detection hands over its boxes. Our tests feeding our own detections to this tracker are on
-[Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).
+If you're photographing a bird sitting on a branch it probably doesn't matter a great deal that the box round it is a
+little late. Follow one in flight and we could quite happily put the focus point somewhere the bird has just been.
+
+The camera has been tracking it in the meantime, though. So when the detector comes back with a perfectly good answer
+to the question of where the bird was, we've already got a fair idea of where it is. Of course, if the tracker has
+wandered off onto the branch, we'd rather like the detector to put it right.
+
+We went looking for the bit of the OM-1 firmware that settles this. There are several, as it turns out, and you get a
+rather different impression depending on where you stop reading.
+
+We're looking at the OM-1 running 1.9 here. The OM-5 II 1.1 firmware has much the same sort of tracker, but no
+subject detection network. The E-M1X starts its tracker from a detection in an older way. The stock E-M5 III has an
+[older tracker](autofocus.md#tracker-generations) too.
+
+Finding the bird in the first place is covered in [Subject detection](subject-detection.md). We have also fed our own
+detections to the OM-5 II's tracker, on our E-M5 III running XF2, our test version of OM-5 II 1.1.
+The results are on [Bringing subject
+detection to older bodies](subject-detection-older-bodies.md#tracking).
+
+C-AF and C-AF+TR can use a detection in different ways. When we say below that a detection can move the tracker, we mean
+one step in the code. It doesn't tell us which mode follows a bird better.
 
 ## Summary
 
-- Detection reaches focus in two ways. In C-AF the AF point jumps to a detected box. In C-AF+TR the boxes go into the
-  tracker's list of up to 8 subjects, each with a body, head and eye box, and the tracker hands one position to
-  focus.[^fw1]
-- On the OM-1, detection guides the tracker rather than overriding it. The tracker snaps to a detection only when the
-  chosen part of the subject is new. Otherwise each detected box becomes a search window, and when the two disagree the
-  detection side picks the subject nearest the tracker.[^fw3]
+- In C-AF a detection can put the AF point on a box. With tracking (C-AF+TR), the tracker can use a list of up to 8 subjects,
+  each with a body, head and eye box. The tracker offers one position to autofocus.[^fw1][^fw4]
+- On the OM-1 a valid selection can replace the tracker's working position even if it's still following the same part.
+  The position it offers to AF can be different again.[^fw8]
 - The OM-1 offers the detector a picture 30 times a second by default, and only the newest counts. With its built-in
-  tuning, the tracker and AF follow the subject's body box, for every subject type.[^fw4]
-- The OM-5 II has the same tracker core. Its firmware pairs 214 of the OM-1's 495 named tracker functions. The
-  low-level parts are the same size, but the link from detection to the tracker is much smaller.[^fw5]
-- Our own detections can steer this tracker and the focus point on the E-M5 III. The results are on
-  [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
+  tuning, the tracker chooses the body box, for every subject type.[^fw4]
+- The stock OM-5 II has the tracker but no detection network to feed it, and the functions that would put the AF point on
+  a detected subject are empty.[^fw1]
+- We identified 495 tracker functions in the OM-1, 165 of them by name, and found counterparts for 214 in the OM-5 II.
+  Several low-level ones are the same size, but the link from detection to the tracker is much smaller.[^fw5]
+- Our own detections can steer this tracker and the focus point on the E-M5 III using XF2 test firmware. The results are
+  on [Bringing subject detection to older bodies](subject-detection-older-bodies.md#tracking).[^cam1][^cam2]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, OM-3, OM-1 II, OM-1, E-P7 and E-M10 IV. Older form on the E-M1X. Not on most other cameras. [All cameras](../bodies/cameras.md).*
 
 ## Overview
 
-Each detection result describes a picture that is already one to three frames old in our tests. There are two
-ways to use it. The focus point can jump straight to the detected box, which is how C-AF uses detection. Or the boxes
-can go into the tracker's subject list, where the tracker merges them with its own motion, colour and
-possibly depth readings
-and hands one position to the focus system. This is how C-AF+TR uses detection.
+Suppose you're using continuous autofocus on the OM-1. In plain C-AF the camera can put the focus point straight on
+a detection. Switch to C-AF+TR and there's another way of getting a position to the focus system. The tracker can
+follow the bird from frame to frame, whether or not there's a fresh detection. We call the position it puts forward
+its *offer*. We can follow an offer into the AF code without knowing whether the lens moved or the picture was sharp.
 
-In the firmware the tracker is the `mdet_laf` module, and the focus task is `fcs`. DL, for deep learning, is the
-firmware's name for network detection. Two search blocks of the image pipeline feed the tracker, EMS1 with block motion
-and EMS2 with colour and size. Frame coordinates are in the tracker's 640 × 480 frame. Addresses are OM-5 II 1.1 block0
-addresses (base `0x60021020`) unless the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named.
+The tracker's own readings come from two search blocks in the image pipeline. EMS1 measures how blocks of the picture have
+moved, and EMS2 looks at colour and size. In the firmware the tracker is the `mdet_laf` module and the focus task is
+`fcs`. DL, for deep learning, marks anything to do with network detection.
+
+Coordinates are in the tracker's 640 × 480 frame. Addresses are OM-5 II 1.1 block0 addresses (base `0x60021020`) unless
+the OM-1 1.9, the E-M1X or the stock E-M5 III 1.7 is named.
 
 ```mermaid
 flowchart LR
   LV["Live-view picture"] --> NET["Detection network"]
-  NET -- "boxes" --> TR["Tracker mdet_laf"]
-  NET -- "AF point" --> FCS["Focus task fcs"]
+  NET -. "boxes" .-> TR["Tracker mdet_laf"]
+  NET -. "AF point" .-> FCS["Focus task fcs"]
   EMS["EMS1 and EMS2"] -- "motion, colour" --> TR
   TR -- "position" --> FCS
   classDef focus stroke-width:3px
   class TR focus
 ```
 
-*Detection, tracker and focus. The tracker, the subject of this page, has a bold outline. Arrows show data flow. The
-table below says who starts each transfer.*
+*The paths this tracker is built for. Stock OM-5 II 1.1 has no detection network, so it doesn't use the dotted ones. The
+tracker, the subject of this page, has a bold outline.*
 
-| from | to | what moves | path | started by | how often |
-|---|---|---|---|---|---|
-| detection network | tracker | up to 8 subjects, each with body, head and eye boxes | the subject list | detection writer sets the ready byte | per detection pass[^fw1] |
-| detection network | focus task | an AF point on one box | DL AF-point setters, kinds 10 to 12 | the C-AF area chooser | each frame it takes a DL case[^fw1] |
-| EMS1 and EMS2 | tracker | block motion, colour and size | per-frame result buffers | the tracker reads them | per frame[^fw1] |
-| tracker | focus task | one position (the offer) | tracking slot, AF point kind 4 | focus side copies it | per frame[^fw1] |
+| from | to | what moves | path | started by | how often | stock OM-5 II 1.1 |
+|---|---|---|---|---|---|---|
+| detection network | tracker | up to 8 subjects, each with body, head and eye boxes | the subject list | detection writer sets the ready byte | per detection pass | not used |
+| detection network | focus task | an AF point on one box | DL AF-point setters, kinds 10 to 12 | the C-AF area chooser | each frame it takes a DL case | not used, the setters are empty |
+| EMS1 and EMS2 | tracker | block motion, colour and size | per-frame result buffers | the tracker reads them | per frame | used |
+| tracker | focus task | one position (the offer) | tracking slot, AF point kind 4 | focus side copies it | per frame | used |
 
-*Transfers between detection, tracker and focus in the OM-5 II firmware.*
+*Transfers between detection, tracker and focus, as the OM-5 II firmware is built for them.[^fw1]*
 
-There are two ways into autofocus. The AF-point setters make the AF point jump to a detected box, with no tracker
-fusion. The subject list puts the boxes into the tracker, which runs in its subject-detection mode and fuses them with
-block motion, colour and possibly depth. The tracker then hands one position to the focus task as the tracking AF point
-(kind 4).[^fw1]
+<a id="re-centring"></a>
+
+## One detection and the next frame
+
+How late is that box round the bird? With one of our own detectors we reckoned the picture would be one to three
+live-view frames old by the time we drew the box. We had to copy the picture, convert it, run the network and make
+sense of the result. That's an estimate for that setup. We haven't timed the whole thing, and it tells us nothing
+about the delay on an OM-1.[^inf1]
+
+| | OM-1 1.9 | OM-5 II 1.1 |
+|---|---|---|
+| can a detection replace the working position? | yes, even if the part hasn't changed | yes, while the stored detection is selected |
+| and the slow-rate code? | one branch adds search windows | it copies the selected coordinates too |
+| what if the tracker is outside the box? | in one mode the detection manager can pick the subject nearest the tracker | we found no equivalent |
+| can it project the position forward? | one routine fits a line through past positions, but we don't know when it runs | not traced |
+
+*How the two trackers use a detection. Only our test firmware supplies one to the OM-5 II code.[^fw1][^fw3][^fw8]*
+
+### OM-1
+
+Say we were following the body of the bird and we've picked the body again. Has the part changed? No. Have we
+got a part to follow? Yes. We originally took the first of those questions to be the one that mattered.
+
+In 1.9 it's the second answer that lets the code copy the selected coordinates into the tracker's working position.
+It sets the valid flag for any part number other than 255. Only then does it compare the part number with the
+previous one and set separate flags if it's changed.[^fw8]
+
+The code keeps those coordinates within bounds and saves them. If we stopped reading there, we might well
+think we'd just put the focus point back where the bird was.
+
+But which position does the tracker actually offer? While tracking is on, timers for a missing selection or a
+position outside the box can make it keep the previous offer. Otherwise it can take the position it just saved.
+There's even a routine that fits a line through three earlier positions and their times. When enabled, it can
+revise the answer unless a timer is holding it. We haven't established when it's enabled.[^fw8]
+
+And AF still has a choice. Follow `C:TR` and it reads the tracking slot. Follow the setter that looks for a body,
+head or eye first and it'll use that part's box if it has one, falling back to the tracker if it hasn't.[^fw8]
+
+So either can have a say. We can't follow a particular late box all the way from the detector to the focus point
+just by watching the copy. We don't even know how much the coordinates may have changed on the way into the list.
+
+Can an old box be used again? On the OM-1 1.9 you can find all the old coordinates still sitting in memory
+and have no detections at all. If the frame handle is zero, or power saving is on (`0xa337f08b` is 1), the code marks the
+list at +0x104. The tracker then rejects every part. There's another way to skip filling the list that leaves
+the mark as it was. We don't know whether the tracker ever uses an old box that way.[^fw8]
+
+The camera also makes search windows round matched subjects. It can do that *after* copying the coordinates.
+With the tracking engine's state byte at 1 it uses the matched list. On the other branch `dl_slow_fps` handles entries 1 to 7 of another list,
+with entry 0 dealt with separately.[^fw8]
+
+The tracker can have a say in which bird we follow, too. `dl_pos_set` checks the updated position against the box with a
+margin and can also accept a separate window. The result goes into byte +8 of a 114-byte report
+that the tracker sends to the detection manager, in the face-detection task.
+
+The result at +8 also feeds a decision, which goes into byte +9. Other things can set +9 as well. In mode 2, a 1 at +9
+lets the manager pick the subject nearest the tracker. When the decision is 1 the code also calls a function on the
+focus side, but in 1.9 that function is empty. So it doesn't steer AF directly there.[^fw3]
+
+### OM-5 II
+
+Here the tracker copies the selected subject each time the list is marked ready.[^fw1]
+
+1. `mdet_laf_exec_trace` runs `dl_detection_list` (or `dl_hold_clear`) and `dl_detection_select`.
+2. `dl_detection_select` looks for a match in a ring of recent detections and marks that slot as picked.
+3. The trace then calls `mdet_laf_dl_pos_set`, or `dl_slow_fps` when a slow-rate flag is 1.
+4. While a slot is picked, that call writes the stored detection over the tracker's position and its search positions.
+
+We don't know how long the slot stays picked between results. We found no flag in the list to say a box is only a
+hint.[^fw1]
+
+That left us with a fairly obvious thing to try on the E-M5 III. If the tracker was still inside our box, why
+move it? In [one test](subject-detection-older-bodies.md#re-centring-and-re-acquiring) we left it alone most of
+the time. It helped a little, but the point still lagged on fast circles.[^cam2] Pulling the tracker back could add to the lag, but that test
+doesn't tell us how much.[^inf1]
 
 ## Subject list
 
-On its own, the tracker has no idea what a bird is. Detection gives it that knowledge through a fixed list of
-subjects, each with a body, a head and an eye box. The tracker reads the list, picks one subject and part, and merges
-it with its own readings. The layout of this list is what a mod has to fill to steer the tracker.
-
-The detection side hands its results to the tracker in a fixed list. The E-M1X uses the same layout.[^fw7]
+On its own, the tracker has no idea what a bird is. It learns about one from a fixed list in memory, so anything that
+wants to steer the tracker, including our own detector, has to fill in that same list. The E-M1X uses the same
+layout.[^fw7]
 
 | offset | size | meaning |
 |---|---|---|
@@ -92,27 +174,36 @@ The detection side hands its results to the tracker in a fixed list. The E-M1X u
 | header +11 | u8 | record count, 0 to 8 |
 | header +12, +14, +16 | | copies of the subject request bytes. +12 = 2 goes with hybrid mode. |
 | record +0 | u8 | class. The native writer uses the class of the menu setting for every record. |
-| record +2, +14, +26 | 12 bytes each | three parts, see below |
+| record +2, +14, +26 | 12 bytes each | three parts, body, then head and eye |
 
 *The subject list, a 20-byte header and up to 8 records of 38 bytes.[^fw1]*
 
-Each 12-byte part holds a valid byte (1), a byte the native writer never fills, then x, y, w and h as u16, a score
-byte at +10 and an object id byte at +11.[^fw1]
+| offset in the part | size | meaning |
+|---|---|---|
+| +0 | u8 | valid, 1 |
+| +1 | u8 | never filled by the native writer |
+| +2, +4, +6, +8 | u16 each | x, y, w and h |
+| +10 | u8 | score |
+| +11 | u8 | object id, the same for all parts of a record |
+
+*One 12-byte part.[^fw1]*
+
+The list doesn't explain itself, so some of these meanings come from reading what the code does with each value.
 
 - **Score.** It is compared with tuned thresholds that look like 50, so it is most likely 0 to 100.[^inf1]
-- **Object id.** It is the same for all parts of a record.[^fw1]
 - **Part 0 is the body.** The E-M1X logs it as `[DL]body`.[^fw7]
 - **Parts 1 and 2.** The tracker treats them alike. `mdet_laf_judge_dl_target_part` picks the valid part nearest the
-  current tracking position. `mdet_laf_dl_start` picks parts by a priority list from tuning indices 159 to 161. So the
-  head and eye order is not critical, and we use part 1 = head and part 2 = eye to match the network.[^inf1]
-- **Coordinates.** They are most likely centre x and y in the tracker's 640 × 480 frame.[^inf1]
-  `mdet_laf_dl_search_tracking` takes the squared distance from list x, y to the tracker position.
-  `mdet_laf_dl_pos_set` copies list-derived positions straight into that position. `calc_ems12_offer_data` clamps the
+  current tracking position, and `mdet_laf_dl_start` picks parts by a priority list from tuning indices 159 to 161. The
+  order of head and eye is therefore not critical, and we use part 1 = head and part 2 = eye to match the
+  network.[^inf1]
+- **Coordinates.** They are most likely centre x and y in the tracker's 640 × 480 frame.[^inf1] Three functions point
+  that way. `mdet_laf_dl_search_tracking` takes the squared distance from list x, y to the tracker position,
+  `mdet_laf_dl_pos_set` copies list-derived positions straight into that position, and `calc_ems12_offer_data` clamps the
   same position against 640.[^fw1]
 
 ### Classes
 
-A class mapper turns the subject setting (1 to 24) into the list class through a table.[^fw1]
+The subject setting (1 to 24) isn't stored in the list directly. A table turns it into a class first.[^fw1]
 
 | setting | 1 | 2 | 3 | 4 | 11 | 12 | 13 | 14 | 21 | 22 | 23 | 24 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -120,52 +211,61 @@ A class mapper turns the subject setting (1 to 24) into the list class through a
 
 *Subject setting to list class. Any other setting gives class 0.[^fw1]*
 
-- The tracker's per-class lost limits are indexed by classes 100 to 108. Other classes use a default lost limit.[^fw1]
-- The reader does not filter by class.[^fw1]
+- The tracker has its own limit for how long each of classes 100 to 108 may be lost. Other classes use a default.[^fw1]
+- The code that reads the list doesn't filter by class.[^fw1]
 - Settings 1, 11 and 21 take another writer branch.[^fw1]
-- Which value is birds is not confirmed. With the menu order motorsport, aircraft, trains, birds, the bird setting
+- We haven't confirmed which value is birds. If the menu order is motorsport, aircraft, trains, birds, the bird setting
   would be 4, which gives class 102.[^inf1]
 
 ### Handshake
 
-- A valid byte must be non-zero.[^fw1]
-- A selection byte holds the selected record, 0 to 7, or 255 for none.[^fw1]
-- The ready byte is set to 1 last. In hybrid mode the tracker sets it to 2 after reading, so 1 means a new list.[^fw1]
+Three bytes tell the tracker when the list is usable.[^fw1]
+
+- The valid byte must be non-zero.
+- The selection byte holds the selected record, 0 to 7, or 255 for none.
+- The ready byte is set to 1 last, so 1 means a new list. In hybrid mode the tracker sets it to 2 after reading.
 
 ## Tracker DL mode
 
-The tracker takes its DL path only while a mode flag is non-zero. The flag is reloaded at every mode change, from
-message byte +107. That byte is the AF side's message byte +24 being non-zero.[^fw1]
+Filling in the list isn't enough to make the tracker read it. It looks there only in its detection mode, which the
+firmware calls DL. The decision is made on the live-view side and passed along in five steps. The offsets are here for
+anyone following the code.[^fw1]
 
-The native source of byte +24 is a client mask.[^fw1]
+| step | where it is held | what it says |
+|---:|---|---|
+| 1 | bit `0x20` of the live-view evaluation task's client mask | a client bit. We don't know which client it stands for |
+| 2 | halfword +1366 of the AF state | a copy of that mask |
+| 3 | +24 of the tracking object, which is stored at +756 of the AF state | bit 5 of the copy |
+| 4 | byte +107 of the message to the tracker | set when +24 is not zero |
+| 5 | the tracker's mode flag | reloaded from the message at every mode change |
 
-1. The AF state machine builds the tracking object and stores it at +756 of the AF state.
-2. It sets object +24 to bit 5 of halfword +1366 of the AF state.
-3. Halfword +1366 is a copy of the live-view evaluation task's requested-client mask. The task's client update writes
-   that mask, and another routine clears it bit by bit.
+*How the tracker learns that detection is running, OM-5 II 1.1.[^fw1]*
 
-Bit `0x20` of the mask is a client that runs next to tracking, most likely the subject-detection client
-`take_mov_ems_dl`.[^inf1]
+The live-view evaluation task writes the mask when its clients change, and another routine clears bits one by one.
+Neither has a case for `0x20`.[^fw1] Bit `0x40` sets a separate flag that the [tracking frame handler
+reads](../hardware/motion-unit.md#who-starts-the-tracking-job). We haven't traced how the two are related.
 
-Forcing the mode flag has side effects. It also changes the lost timers (a 1/6 s set), `calc_chase_frame`,
-`judge_lost`, `get_lost_count_thr` and the EXIF writers, 25 readers in all.[^fw1] Setting bit `0x20` in the mask itself
-would make the live-view evaluation task think a client is running.[^inf1]
+It would be convenient for a mod to force one of these values, but they aren't only used here. The mode flag has 25
+readers in all, and it also changes the lost timers (a 1/6 s set), `calc_chase_frame`, `judge_lost`, `get_lost_count_thr` and the
+EXIF writers.[^fw1] Setting bit `0x20` in the mask would make the live-view evaluation task think a client is
+running.[^inf1]
 
 ### Per-frame reading
 
-The per-frame reader in `mdet_laf_exec_ems1` needs bit 1 of the job parameter and a gate byte at 0.[^fw1]
+Even in DL mode, the list may go unread. The per-frame reader in `mdet_laf_exec_ems1` also needs bit 1 of its job
+parameter, and a gate byte that must be 0.[^fw1]
 
-- The mode-change handler sets the gate byte to 1 at tracking start. It skips that only when the tracking-start
-  source is 2 and a record was selected at start. Only then does it call `mdet_laf_dl_start`.[^fw1]
-- The start path reads the selected record from the list only when the source is 2.[^fw1]
+At tracking start the mode-change handler normally sets the gate byte to 1, which closes it. It leaves the gate open only
+when the start came from a detection (source 2, below) and a record was already selected. Only then does it call
+`mdet_laf_dl_start`, which reads the selected record from the list.[^fw1]
 
 ### Tracking-start source
 
-The tracking-start source is byte +7 of a 14-byte tracking-info struct. `mdet_laf_get_fcs_face_tracking_info` copies
-the struct from the focus side at tracking start, and `mdet_laf_chase_get_fcs_fd_data` copies it every frame. When a
-focus-side enable word is 0, the copy is zeroed.[^fw1][^fix1]
+The source records what tracking was started on. It is byte +7 of a 14-byte tracking-info struct on the focus side.
+`mdet_laf_get_fcs_face_tracking_info` copies the struct to the tracker at the start, and `mdet_laf_chase_get_fcs_fd_data`
+copies it again every frame. When a focus-side enable word is 0, the copy is zeroed.[^fw1][^fix1]
 
-The focus side writes byte +7 in `[TR]release_tracking_set`, from the AF point type.[^fw1]
+The focus side sets the source in `[TR]release_tracking_set`, from the kind of AF point in use.[^fw1]
 
 | AF point type | byte +7 | other |
 |---|---:|---|
@@ -175,126 +275,103 @@ The focus side writes byte +7 in `[TR]release_tracking_set`, from the AF point t
 
 *Tracking-start source by AF point type.[^fw1]*
 
-So the native route into a tracker DL start is an AF point of type 10 to 12 when tracking is set. A direct write to
-the tracker's copy of the source is overwritten at the next copy.[^fw1] In the OM-5 II firmware the three DL AF-point
-setters for kinds 10 to 12 are empty stubs, and nothing writes source 2.[^fw1]
+In other words, the tracker starts from a detection if the AF point was already on a detected subject. Writing 2 into the
+tracker's own copy doesn't last, because the next copy overwrites it.[^fw1] In the stock OM-5 II the three setters for
+kinds 10 to 12 are empty stubs, and nothing writes source 2.[^fw1]
 
 ### AF gates
 
-Two AF gates stay 0 in the OM-5 II firmware. The E-M1X needs them for its separate starter. The OM-5 II tracker mode
-does not.[^fw1] The E-M1X starts DL tracking from the focus side. `fcs_dl_start_tracking` picks a body and calls the
-tracker's `mdet_dl_start_tracking` with an id and a part.[^fw7]
-
-## Re-centring
-
-How the tracker treats a new detection decides whether the box pulls the tracker or only guides it.
-
-### OM-5 II
-
-The reader copies the selected record into the tracker each time the ready byte is 1.[^fw1]
-
-1. `mdet_laf_exec_trace` runs `dl_detection_list` (or `dl_hold_clear`) and `dl_detection_select`.
-2. `dl_detection_select` marks a ring slot as picked when it finds one.
-3. The trace then calls `mdet_laf_dl_pos_set`, or `dl_slow_fps` when a slow-rate flag is 1.
-4. While a slot is picked, that call overwrites the tracker's search positions and position with the DL time-series
-   entry.
-
-Whether the slot stays picked between our passes, so that the tracker re-centres every frame on the old box, is not
-traced. No "hint only" flag was found in the list header.[^fw1]
-
-### OM-1
-
-The OM-1 keeps its tracker and uses detections as guidance.[^fw3]
-
-- `dl_pos_set` only checks whether the tracker is still inside the detected box, and sets a flag when it is not.
-- `dl_slow_fps` seeds a search in the current frame from the old box. Up to 8 detected boxes each become a search
-  window, sized from tuning indices 187, 189, 33 and 58.[^fw3]
-- The tracker snaps onto a detection only when the chosen subject part is new. There is no motion prediction.[^fw3]
-- The "tracker left the box" flag does not steer AF. Its AF hook is empty. It sets byte +9 of the tracker's 114-byte
-  report, and the report goes to the detection manager in the face-detection task. When byte +9 is 1, the manager
-  re-picks its main subject as the detection nearest the tracker.[^fw3]
-
-So the OM-1 never pulls the tracker back to an old box. When the two disagree, the detection side follows the tracker.
-This difference is the likely cause of the lag our tests showed on fast circles.[^inf1]
+Two AF gates stay 0 in the stock OM-5 II firmware. The OM-5 II's tracker mode doesn't need them, but the E-M1X does, for
+its separate starter.[^fw1] The E-M1X starts DL tracking from the focus side, where `fcs_dl_start_tracking` picks a body
+and calls the tracker's `mdet_dl_start_tracking` with an id and a part.[^fw7]
 
 ## OM-1 detection pathway
 
-[Subject detection](subject-detection.md) has the short version of the
-OM-1's detection rate. The detail follows.[^fw4]
+For a bird in flight, the age of the picture the detector is given matters as well as how quickly it answers. The OM-1's
+live view offers pictures at a steady rate, and the detector takes the newest one when it's free.[^fw4] [Subject
+detection](subject-detection.md) has the short version, and this is the longer one.
 
-- Each live-view frame steps a phase counter (frame +1360) in 1/240 s units, wrapping each second. The step is
-  240 / fps class, with fps classes 15, 30, 60, 120 and 240.
-- A frame gets a detector picture when the phase modulo N is 0. N is 8 (30 a second) by default. N is 4 (60 a second)
-  when frame +76 is set or a mode bit `0x4000` is on. Frame +1412 = 1 forces 8. Detection must be on, and bit 0 of
-  frame +1422 set.
-- So at 60 fps every second frame goes to the detector, and at 120 fps every fourth, giving 30 a second. At 30 fps it
-  is every frame, and at 15 fps 15 a second.
-- The picture buffer is allocated per offered frame. A failed allocation is counted and skipped.
+A counter in each frame's record moves in steps of 1/240 s and wraps every second. A frame is offered when the counter
+divides evenly by N, which is normally 8 and gives 30 offers a second. At 60 fps that is every second frame, at 120 fps
+every fourth and at 30 fps every one. At 15 fps there are only 15 to offer.[^fw4]
+
+| field | meaning |
+|---|---|
+| frame +1360 | the counter. It steps by 240 / fps class, with classes 15, 30, 60, 120 and 240 |
+| frame +76, or mode bit `0x4000` | either one makes N 4, for 60 offers a second |
+| frame +1412 | 1 forces N to 8 |
+| frame +1422 | bit 0 must be set for any offer. Detection must also be on |
+
+*Fields that decide which frames are offered, OM-1 1.9.[^fw4]*
+
+- Each offered frame gets its own picture buffer. If there isn't one, the frame is counted and skipped.[^fw4]
 - The offer goes through `mdet_dl_offer_yc_data` and `request_cpu3` to the detect task on CPU3. The task keeps only the
-  newest offer, and `get_last_yc_data_que` releases older pictures.
-- The task runs one pass synchronously. It starts the engine, waits for an event, decodes, then pushes the result to
-  the tracker. The detection rate is therefore the lower of 30 (or 60) and 1 / pass time.
-- DL power saving stops passes after 5 offers in a row with no detection. It needs `af_dl_saving` on and the motion
-  search (EMS1) seeing nothing. It resumes on a cancel or when motion is seen.
-- `dl_slow_fps` is the tracker side of "detections come slower than frames". Between results it searches around the
-  last boxes.[^inf2]
+  newest, and `get_last_yc_data_que` releases the older pictures.[^fw4]
+- The task finishes one pass before it starts another. It starts the engine, waits, decodes the result and pushes it to
+  the tracker. The real rate is therefore the lower of 30 (or 60) and what the pass time allows.[^fw4]
+- The OM-1 can skip passes to save power. When motion results come in, the tracker checks the eight slots for a
+  valid body. Five checks in a row without one can stop detection if `af_dl_saving` is on and EMS1 sees no motion.
+  In that case, motion, a cancellation or switching the setting off will start it again. There's a second way to
+  pause that doesn't need the count or the setting. We don't yet know what triggers it.[^fw8]
+- The tracker can also [search round matched subjects](#one-detection-and-the-next-frame).[^fw8]
 
-The OM-1's cadence matches our target of 30 a second, with the newest frame winning and no queue. Our two-frame overlap
-is the same idea.[^inf2]
+Our own detector on the E-M5 III aims for the same 30 a second, with the newest frame winning and no queue.[^inf2]
 
 ### Subject-type menu
 
 - The menu value is property `0x1e71`. It is read into the shooting settings (+206) and kept as `subject_detect`.[^fw4]
 - Values are 0 off, 1 motorsport, 2 airplane, 3 train, 4 bird and 5 animal. There is no people entry. Faces and eyes
   use the separate face-detection path.[^fw4]
-- Live-view start sends DL START with the type. A menu change while detection runs sends CHANGE_MODE. Both go to CPU3
-  through the cross-CPU call.[^fw4]
-- On CPU3 the DL task stores the type. A loader task sees the change, maps type 1 to 5 to index 0 to 4 and looks up
-  that entry of resource `0x800f`. It then sets up the engine for that network. So each type has its own
-  network.[^fw4] The five entries are likely the five 9.3 MB blobs in bank 11.[^inf2]
-- Per-type tuning sits in the tracker only. It picks its own row set of tuning `0x79a2` (rows 270 to 354) for the
-  active type. Birds and animals enable more parts.[^fw4]
-- No read of the menu property or of the type was found in the focus code, so AF itself is not tuned per type.[^fw4]
-- A nearby byte, `tracking_status`, is a different value. It says what AF follows now, not the menu.[^fw4]
+- Each type has its own network. Live-view start sends DL START with the type to CPU3, and a menu change while detection
+  runs sends CHANGE_MODE. A loader task there maps types 1 to 5 to entries 0 to 4 of resource `0x800f` and sets up the
+  engine for that network.[^fw4] The five entries are likely the five 9.3 MB blobs in bank 11.[^inf2]
+- The tracker is tuned by type too. It picks its own rows of tuning `0x79a2` (270 to 354) for the active one, and birds
+  and animals enable more parts.[^fw4] We found nothing in the focus code that reads the menu property or the
+  type.[^fw4]
+- A nearby byte, `tracking_status`, is easy to mistake for the menu. It says what AF follows now.[^fw4]
 
 ### Part choice
 
-The OM-1 part chooser takes all its settings from tuning `0x79a2` at tracker start.[^fw4]
+The list has room for a head and an eye, so you might expect the OM-1 to follow a bird's head when it can see one. On
+built-in tuning the tracker chooses the body for every subject type. The thresholds for head-like parts (indices 164
+and 165) are 65535, and the byte holding the score can't hold more than 255.[^fw4]
 
-- The thresholds for head-like parts (indices 164 and 165) are 65535 against a 0 to 255 score. So on the camera's
-  built-in tuning, the OM-1 tracker and AF follow the body for every subject type.
-- Five per-type row sets, chosen by byte +12 of the detection start message, only change enables that cannot take
-  effect.
-- A start-up override table in RAM could replace tuning ids. Its contents are unknown.
+- All these settings come from tuning `0x79a2` at tracker start. Five sets of rows, chosen by byte +12 of the detection
+  start message, turn parts on or off by type, but the thresholds keep those switches from having any effect.[^fw4]
+- A start-up override table in RAM could replace tuning ids. Its contents are unknown.[^fw4]
 
-In our tests the tracker's own part choice took the head when one was present.[^cam2]
+On our E-M5 III running OM-5 II 1.1 XF2 test firmware, the tracker's position lined up with the head when one
+was present.[^cam2] We think it was choosing the head.[^inf2]
 
-The OM-1's AF-point setter dispatch, in its tracking case, reads the part byte and uses the DL body and part setters.
-It falls back to the tracker point setter only when there is no part. The OM-5 II twin of that dispatch calls the
-kind-4 tracker setter directly.[^fw4]
+The OM-1 has AF-point setters for the body and for individual parts. In the equivalent code the OM-5 II goes
+straight to the tracker's point, AF point kind 4. The OM-1 also has a route that reads the tracking slot.[^fw4][^fw8]
 
 ### Re-acquiring
 
-- The OM-1 restarts the tracker every processing sequence when the tracking engine is stopped or paused.
-  `mdet_laf_restart` gets the chosen detection's position, or else the last tracker position.[^fw4]
-- The OM-5 II restart has one caller, `judge_chase_object`, and no per-sequence restart.[^fw4]
-- So the OM-1 picks a bird back up as soon as the detector finds it.[^inf2]
-- The OM-1 restart only fills a start request for its normal start path. The OM-5 II restart runs `start_exec`
-  directly and skips the start handler that calls `start_notify`.[^fw4]
+Sooner or later the bird goes behind something, or out of the frame. How soon can the tracker start again? The
+OM-1 checks on every processing sequence whether it needs to restart a stopped or paused tracker.[^fw4]
+`mdet_laf_restart` starts from the chosen detection's position, or else from the last tracker position.[^fw4]
+
+The OM-5 II restarts from one place only, `judge_chase_object`, and not on every sequence. Its restart also runs
+`start_exec` directly and skips the start handler that calls `start_notify`. The OM-1's fills in a start request and goes
+through the normal start.[^fw4]
 
 ## Tracker lineage
 
-Our lineage tables pair the 495 named OM-1 1.9 tracker functions with the other bodies.[^fw5]
+The OM-1 and OM-5 II behave differently with a detection, but how much of the tracker underneath is shared? To find out,
+we matched the 495 tracker functions we identified in OM-1 1.9 with those in two other bodies.[^fw5] A match means the
+two look like the same function, not that the code is identical.
 
-| body | functions paired | note |
+| body | functions matched | note |
 |---|---:|---|
 | OM-1 II 1.3 | 443 | 323 with the same instruction count, 120 changed |
 | OM-5 II 1.1 | 214 | low-level parts the same size, DL glue much smaller |
 
 *OM-1 1.9 tracker functions found in the newer and smaller bodies.[^fw5]*
 
-On the detection-to-AF path (25 functions), the OM-1 II has 18 at the same size. `judge_dl_subject`, `dl_add_list` and
-`calc_offer_data` grew slightly. So the OM-1 II keeps the OM-1 design.[^fw5]
+The OM-1 II appears to keep the OM-1 design. On the detection-to-AF path (25 functions), 18 are the same size.
+`judge_dl_subject` (425 instructions, OM-1 406), `dl_add_list` (604) and `calc_offer_data` (529, OM-1 526) grew
+slightly.[^fw5]
 
 | function | OM-1 1.9 | OM-5 II 1.1 |
 |---|---:|---:|
@@ -309,21 +386,21 @@ On the detection-to-AF path (25 functions), the OM-1 II has 18 at the same size.
 
 *Instruction counts of paired tracker functions. Pairs inside the DL block may be off by one function.[^fw5]*
 
-The OM-1 II sizes for the grown functions are `judge_dl_subject` 425 (OM-1 406), `dl_add_list` 604 and
-`calc_offer_data` 529 (OM-1 526).[^fw5]
-
-So the OM-5 II runs the same tracker core with a cut-down detection feed. The gap to the OM-1 is in the glue, not in
-the tracker core.[^inf2]
+The top half of that table is tracking and the bottom half is what connects detection to it. The tracking sizes match,
+while the connecting functions are smaller on the OM-5 II. It most likely runs the same tracker core with a cut-down
+detection feed.[^inf2]
 
 - The obstacle shield, distance forecast, lost event, `save_subject_info`, phase-detect depth tracker correction and
-  pause exist in the OM-5 II at the same size and caller count.[^fw4]
-- Only the OM-1 and OM-1 II have the EMS1 reliability decision with `ems1_pause`. It pauses the tracker on bad motion
-  data and restarts it at the saved point. They also have a start-point priority step in `start_exec`.[^fw4]
-- The pause is most likely the OM-1's answer to the drift our tests showed after a loss.[^inf2]
+  `mdet_laf_pause` exist in the OM-5 II at the same size and caller count.[^fw4]
+- We used to say the OM-1 paused because the motion data was unreliable. In 1.9 the two routines we labelled
+  `ems1_pause` take in the list from subject detection. The pause itself depends on the tracker's state and a saved copy of
+  a byte from the focus side. See also [Moving object detection](../hardware/motion-unit.md#moving-object-detection).[^fw8]
+- The OM-1 gives some starting points priority in `start_exec`. Only part of that step remains in the OM-1 II.[^fw5]
 
 ## From tracker to AF point
 
-In the OM-5 II firmware the tracker's offer reaches the AF point in four steps.[^fw1]
+Once the tracker has settled on a position, it still has to reach the AF point. The tracker publishes one position per
+frame, which the firmware calls the offer, and in the OM-5 II it gets there in four steps.[^fw1]
 
 1. `fcs_tracking_get_mdet_coordinates` copies the offer each frame.
 2. `fcs_coordinate_update_af_area_tracking` clamps it to 640 × 480. It copies the offer only while
@@ -331,11 +408,15 @@ In the OM-5 II firmware the tracker's offer reaches the AF point in four steps.[
 3. The result goes into the tracking slot.
 4. `fcs_coordinate_set_af_point_tracking` writes AF point kind 4 into the AF point block.
 
-Only that setter writes AF kind 4.[^fw2][^cam2] The AF-point refresh, with 8 callers in the AF control loops, also switches
-on the AF source byte and calls the setter for source 4. In C-AF+TR neither that call nor the OM-1-style dispatch call
-ran in our tests.[^cam2][^fix2]
+Only that setter writes AF kind 4.[^fw2][^cam2] Two other places in the code look as if they lead to it, and we followed
+both before a camera test ruled them out. One is the AF-point refresh, which has 8 callers in the AF control loops. It
+switches on the AF source byte and calls the setter for source 4. The other is a direct call in the same dispatch code the
+OM-1 uses. Neither call ran in C-AF+TR in our tests.[^cam2][^fix2]
 
 ### Kind-4 branch at AF start
+
+This branch looks like the tracking path too, but most likely isn't. It seems to carry the AF area over from the last
+track when a new `0x1100` or `0x1200` start arrives with property `0x8c31` on.[^inf1][^fix1]
 
 The focus task's target choice puts tracking first. It picks kind 4 when `tracking_af_area_continue` returns 1 and the
 tracking slot is valid. Then come the DL and other kinds 8, 2, 9 and 3.[^fw1]
@@ -351,21 +432,18 @@ tracking slot is valid. Then come the DL and other kinds 8, 2, 9 and 3.[^fw1]
 
 *The four conditions of the kind-4 branch.[^fw1]*
 
-- Condition 4 uses margins of x +12/−10 and y +14/−8 inside the AF-able area's bounds. The byte starts at 1. So a track
-  at the frame edge also blocks kind 4.[^fw1]
-- In C-AF+TR holds the focus command was `0x1202`, `area_continue` was 0 and property `0x8c31` was 0. So conditions 2
+- Condition 4 uses margins of x +12/−10 and y +14/−8 inside the AF-able area's bounds. The byte starts at 1. A track at
+  the frame edge therefore also blocks kind 4.[^fw1]
+- In C-AF+TR holds the focus command was `0x1202`, `area_continue` was 0 and property `0x8c31` was 0, so conditions 2
   and 3 failed.[^cam1]
 - `0x1202` is the C-AF hold command from `trigger_ready`. `0x1200` is the C-AF start.[^fw1]
 - The same gate exists unchanged on the stock E-M5 III and the E-M1X. Property `0x8c31` is read on both, so it is not
   the subject-detection setting.[^fw6]
 
-So this kind-4 branch is most likely a start-of-AF path. It continues the AF area from the last track at a new
-`0x1100` or `0x1200` start when `0x8c31` is on. It is not the per-frame C-AF+TR path.[^inf1][^fix1]
-
 ### C-AF area chooser
 
-The per-frame path is the C-AF area chooser. It runs while a C-AF state is 1 to 4 and switches on a case byte. It has
-no priority order. The case byte picks one case per frame.[^fw1]
+This is the path C-AF and C-AF+TR do use, on every frame while a C-AF state is 1 to 4. A case byte picks one case per
+frame, so there is no priority order among them.[^fw1]
 
 | case | AF point |
 |---|---|
@@ -387,9 +465,15 @@ The "C:CAF Restart" step picks the case. It tries the other AF gate first, then 
   non-zero.
 - Byte +85 is 2 after a subject match, and that would skip tracking.
 
-On our camera, C-AF+TR took case 6 (kind 4, every frame) on a subject with no detection. On a detected bird it took case 7 (DL, kind 11, moving
-once per detection pass). Idle frames took case 4 or 5.[^cam1] Tracking state byte +84 is 1 in C-AF+TR and 2 in plain
-C-AF.[^cam1]
+Those are the conditions for choosing a case at restart. Copying an offer during a hold is a separate check.
+We haven't traced both checks in the same sequence.
+
+On our E-M5 III using XF2 test firmware, the case changed with what we gave it. With no detection, C-AF+TR took case 6 on
+a subject (kind 4, every frame), and idle frames took case 4 or 5.[^cam1] In a test build that supplied its own detections
+and filled in the unused setters, it took case 7 on a detected bird (DL, kind 11, moving once per detection pass).[^cam1]
+Stock OM-5 II 1.1 leaves the DL gate at 0, so there case 7 gives the normal area.[^fw1] A later build kept a detected bird
+on case 6 ([test results](subject-detection-older-bodies.md#tracking)). Tracking state byte +84 is 1 in C-AF+TR and 2 in
+plain C-AF.[^cam1]
 
 ### S-AF
 
@@ -398,28 +482,33 @@ S-AF takes its area only in the AF-area init, at every AF start.[^fw1]
 - The init picks a type, 8, 2 (touch), 1, 9, 3 or 5 (the normal area). It then dispatches to the setters, where 5 is
   the default.
 - It never picks the tracking setter. That setter is reached only from the focus task's continuous step and the C-AF
-  loop. Tracking runs only in C-AF+TR, so S-AF never reads the tracking point.
+  loop.[^fw1] In our log no tracking client ran in S-AF, so S-AF doesn't read the tracking point.[^cam2]
+- The tracker itself isn't confined to C-AF+TR. It also ran in plain C-AF in [our
+  log](../hardware/motion-unit.md#camera-log), with our detection code running. We don't know whether it does so
+  without that code.[^cam2]
 - The "C:..." chooser strings (`C:Oneshot`, `C:CAF Start`, `C:TR`) all belong to the C-AF module.[^inf1]
 
-The init is not S-AF only. The focus command handler calls it for commands `0x1100`, `0x1200`, `0x1800` and `0x1a00`.
-`abort_request` calls it too, and `special_af_frame` calls it directly from the focus-side task. The handler stores the
-new command only after the init has returned. So during the init the command word still holds the previous command, and
-a stale `0x1100` can show outside a half-press.[^fw1]
+The init is not S-AF only, though. The focus command handler calls it for commands `0x1100`, `0x1200`, `0x1800` and
+`0x1a00`. `abort_request` calls it too, and `special_af_frame` calls it directly from the focus-side task. The handler
+stores the new command only after the init has returned. During the init the command word still holds the previous command,
+so a stale `0x1100` can show outside a half-press.[^fw1]
 
 > [!WARNING]
 > Code added inside the AF-area init also runs for other commands and from another task. A hook there reset our test
-> camera about a second after it armed, and the reset cleared the RAM that held the crash trail.
+> camera about a second after the hook was armed, and the reset cleared the RAM that held the crash trail.
 
-The `0x1100` and `0x1200` start cases meet at one point after the init. A hook there is reached on every S-AF
-half-press. There the DL target slots read invalid, so they need filling before a DL point can be set.[^cam1]
+The `0x1100` and `0x1200` start cases meet at one point after the init, and a hook there is reached on every S-AF
+half-press. The DL target slots read invalid at that point, so they need filling before a DL point can be set.[^cam1]
 
 ### User AF point and area
+
+This is how the firmware stores the AF point and area you choose.
 
 - A target slot holds the AF point index (+0, halfword, under 121 for the 11 × 11 grid), the area mode (+2), the grid
   type (+3), and the area width (+4) and height (+6) in AF points.[^fw2]
 - The kind-0 setter converts the index and writes the centre and area into the AF point block, in 640 × 480 units, only
   while the AF point kind is 0. It also copies the width and height to block +`0x30` and +`0x32`.[^fw2]
-- The block's area size stays 47 × 33 in every area mode. A fixed cell size is written, 47 × 33 for grid 0, else
+- Changing the area mode left the size at 47 × 33 in our tests. Grid type sets the cell size, 47 × 33 for grid 0, else
   34 × 34. The area mode byte is copied to block +4.[^cam2]
 - A recorder stores the size as h << 8 | w. Its own mode 6, most likely All, is stored as `0x0f0f`.[^fw2] The slot's
   area mode uses other numbers. On our camera, slot mode 6 was the cross, with a 3 × 3 area.[^cam5]
@@ -427,31 +516,26 @@ half-press. There the DL target slots read invalid, so they need filling before 
 
 ## Display
 
-What the photographer sees is a frame on the screen, and its look says what the camera is doing with the subject. The
-OM-1 shows one subject frame for the body, with three looks.
+None of this is visible while you're shooting, apart from a frame on the screen. The look of that frame tells you how far
+the camera has got with the subject. The OM-1 draws one body frame per subject, and it has three looks.
 
 | look | meaning |
 |---|---|
-| thin plain grey frame | a subject is detected but not taken, because the AF point is not on it |
+| thin plain grey or white frame | a subject is detected but not taken, because the AF point is not on it |
 | white frame with corner chevrons | the subject is taken |
 | green frame | the camera has focused on it |
 
 *Subject frame looks on the OM-1, from screenshots and a video frame of a bird.[^cam3]*
 
-The sections below say how the OM-1 and the OM-5 II firmware draw these frames, and why our boxes vanish in tracking.
-
 ### OM-1
 
-In C-AF+TR with subject detection, the OM-1 shows one subject frame, the body box.[^cam3]
+In C-AF+TR with subject detection, the frame is the body box.[^cam3]
 
-- The frame is white while the subject is detected and green once focus is acquired.
+- With the AF point off the bird, the box is a plain thin grey or white rectangle with no corner chevrons. A detected
+  subject is used only when the AF point is inside its box.
+- Once the camera takes the subject for tracking, the frame is white with corner chevrons. It turns green on focus.
 - A small square marks the eye. There is no head box.
 - Green AF brackets sit on the body centre, not the head.
-- A detected subject is used only when the AF point is inside its box.
-- With the AF point off the bird, the subject box is a plain thin grey or white rectangle with no corner chevrons.
-
-So the OM-1 has three looks, not taken (plain grey), taken (chevrons) and focused (green).[^cam3] OM System advises C-AF
-with subject detection over C-AF+TR, because in C-AF+TR the motion tracker takes priority.[^cam3]
 
 The green frame is the AF result frame.[^fw4]
 
@@ -459,10 +543,10 @@ The green frame is the AF result frame.[^fw4]
 - `set_indicator_on` turns that into AF-info type 1 (OK) or 9 (NG). `get_af_info` adds flag bits.
 - The list holds one rectangle, the AF frame of the current AF point kind, scaled by 5/4.
 
-So the OM-1 colours the frame that AF used, from the AF result, not a separate detection box.[^fw4]
+The OM-1 is colouring the frame that AF used, from the AF result, and not a separate detection box.[^fw4]
 
-The OM-1's subject frames are not drawn by the tracker. The detection display code passes a frame type byte with the
-AF-frame list. The drawer picks the style from that type with a lookup.[^fw4]
+The OM-1's tracker doesn't draw the subject frames. The detection display code passes a frame type byte with the
+AF-frame list, and the drawer picks the style from that type with a lookup.[^fw4]
 
 ### OM-5 II
 
@@ -472,13 +556,16 @@ AF-frame list. The drawer picks the style from that type with a lookup.[^fw4]
 - Its lock-on frame is a native white frame with thick corner chevrons, close to the OM-1's "taken" frame. Its setter
   copies x, y, w, h and a state halfword and asks for a redraw of layer 2 when mask bit 2 is on. The C-AF+TR dispatcher
   feeds it.[^fw4][^cam2]
-- Sent every pass in C-AF, the lock-on frame moved on screen only every 3 to 5 s. It showed no live frames outside
-  tracking either. So it cannot carry a live white box in C-AF.[^cam2]
+- We tried sending the lock-on frame every pass in C-AF, but it moved on screen only every 3 to 5 s. It showed no live
+  frames outside tracking either, so it cannot carry a live white box in C-AF.[^cam2]
 
 ### Box layer in tracking
 
-Subject boxes are drawn on the AF-target list layer (kind 4, enable-mask bit 4). In C-AF+TR the native frame-mode refresh rebuilds
-the enable mask from `af_frame_type`.[^fw1]
+In C-AF+TR our own subject boxes [disappeared on a half-press](subject-detection-older-bodies.md#tracking). The camera's
+code was switching their layer off.[^fw1]
+
+Subject boxes are drawn on the AF-target list layer (display kind 4, enable-mask bit 4, separate from AF point kind 4). In C-AF+TR the native frame-mode refresh
+rebuilds the enable mask from `af_frame_type`.[^fw1]
 
 | `af_frame_type` returns | when | layer |
 |---:|---|---|
@@ -488,7 +575,7 @@ the enable mask from `af_frame_type`.[^fw1]
 
 *Frame type and enable-mask layers.[^fw1]*
 
-- So in tracking the refresh drops bit 4, and the list disappears.[^fw1]
+- In tracking, the refresh drops bit 4 and the list disappears.[^fw1]
 - The converter from mode word to mask skips the write when the mode word is unchanged. Direct writes to the mask bypass
   that cache, so re-setting bit 4 sticks until the next native mode change.[^fw1]
 - The native cluster clear can also blank the list when the cluster object +5 is 1. No single flag keeps the list on.[^fw1]
@@ -505,29 +592,30 @@ most likely the focus-acquired signal, the moment the OM-1 turns its frame green
 
 ## Motion between passes
 
-EMS1 jobs run one at a time from a FIFO, with no fixed slot. The tracker reads at most 3 × 3 blocks in each of 3 areas,
-and that limit is in the tracker's data layout.[^fw1]
+Running the detector more often doesn't entirely solve the problem of the bird in flight. With the camera idle, [our
+network](subject-detection-older-bodies.md#detection-rate-during-af) takes about 14 ms per pass, which would fit within
+an 18 ms live-view frame (55 fps). In live tracking it took 16 to 25 ms, and the average of 21 ms doesn't fit.[^cam2]
+Even when a pass does fit, a drawn box would still belong to the picture the network saw, 1 to 3 frames ago by our
+estimate. Measured motion could move that box forward to the current frame, even when passes are frequent.[^inf1]
 
-Two native clients already publish per-frame motion at fixed addresses, so new EMS1 jobs are not needed.[^fw1]
+The camera already measures motion for its tracker. EMS1 jobs run one at a time from a FIFO, with no fixed slot. The
+tracker reads at most 3 × 3 blocks in each of 3 areas, and that limit is in the tracker's data layout.[^fw1]
 
-- **Tracking** (mask bits `0x02` to `0x08`, runs in C-AF+TR) publishes area A and B motion per frame, a ring index and
-  the fused tracker position in 640 × 480.
+Two native clients can publish per-frame motion at fixed addresses.[^fw1] We saw only one of them run in our test.[^cam2]
+
+- **Tracking** (mask bits `0x02` to `0x08`, active in our C-AF+TR test) publishes area A and B motion per frame, a ring
+  index (it hardly changed in our log, so it can't count frames) and the fused tracker position in 640 × 480.
 - **Motion AF** (mask bit `0x10`) publishes a 4 × 4 motion field around the AF point, already in 640 × 480 units, with
   x, y, flags and a new-result index. When the AF point sits on our box, the field sits on our subject.
 - Which modes switch bit `0x10` on was not known from the code.[^inf1] A logging test saw no clients in S-AF, mask
   `0x04` in C-AF, `0x02` in C-AF+TR and motion AF never.[^cam2]
 
 The raw EMS1 output buffers are per-frame image-pool buffers, freed after the tracker reads them. A mod should read the
-tracker's and motion AF's copies instead.[^fw1]
+copy kept by the active client instead.[^fw1]
 
-A mod could also run its own EMS1 job. The request block of the tracking job shows the recipe, a preset register image, area
-registers, result slots and the resized-frame queues of the `take_mov` clients as input. It only has input frames while
-a `take_mov` client runs.[^inf1]
-
-A network that takes about 14 ms per pass, like [ours](subject-detection-older-bodies.md), could almost keep up with
-a live-view frame of about 18 ms (55 fps). The real gap is latency. A drawn box is from the frame the network saw, 1
-to 3 frames ago.
-Motion results fix that latency even when passes are frequent.[^inf1]
+A mod could also run its own EMS1 job. The request block of the tracking job shows the recipe, a preset register image,
+area registers, result slots and the resized-frame queues of the `take_mov` clients as input. It only has input frames
+while a `take_mov` client runs.[^inf1]
 
 See also: [Motion search unit](../hardware/motion-unit.md).
 
@@ -535,9 +623,12 @@ See also: [Motion search unit](../hardware/motion-unit.md).
 
 | question | state |
 |---|---|
-| which client bit `0x20` of the client mask is | most likely detection, not confirmed |
+| which client bit `0x20` of the client mask is | not known |
 | bird class value against the subject menu | 102 inferred from the menu order |
-| whether a picked ring slot re-centres the tracker every frame | not traced |
+| how often the OM-1 reads the same result again before a new one arrives | not traced |
+| does the OM-1 ever use an old result when it skips a new one? | possible on one path, not observed |
+| when the OM-1 fits a line through past positions | not traced |
+| how long the OM-5 II keeps a slot picked between results | not traced |
 | which modes switch on motion AF (mask bit `0x10`) | not seen in a first logging test |
 
 *Open questions on tracking.*
@@ -679,8 +770,15 @@ See also: [Motion search unit](../hardware/motion-unit.md).
 
 | item | address |
 |---|---|
-| new-part flag check, flag | `0x6085816e`, `0xa337f081` |
+| valid-part flag check, flag | `0x6085816e`, `0xa337f081` |
 | tracker source write, source | `0x608581e4`, `0xa337834c` |
+| committed position | `0x6084a136`, `0xa3379058` |
+| cached or current offer | `0x6084abc5`–`0x6084ad56` |
+| line fit through past positions, offer write | `0x60851554`, `0x60851c49` |
+| matched windows | `0x60858b25`, `0x60859ae8` |
+| offer published, read, copied to tracking slot | `0x6084bb00`, `0x6084e982`, `0x608e6c4b` |
+| `C:TR`, part setter | `0x60941cca`, `0x608e7782` |
+| window half sizes, tuning `0x79a2` indices 187, 189, 33 and 58 | `0x6084cb0c` |
 | `slow_fps` | `0x60858749` |
 | part chooser, loader | `0x60857ce9`, `0x608418ef` |
 | start-up override table source | `0x628ac700` |
@@ -690,7 +788,11 @@ See also: [Motion search unit](../hardware/motion-unit.md).
 | restart handler, `mdet_laf_restart` | `0x60840e06`, `0x608544e0` |
 | tracking engine state, detection valid | `0xa337f084`, `0xa337d948` |
 | start request | `0xa337a0d4` |
-| EMS1 reliability decision, `ems1_pause` | `0x6085aefe`, `0x6085a954` |
+| detection list intake and handling, previously labelled `ems1_pause` | `0x6085aefe`, `0x6085a954` |
+| check for a body, power-saving decision, flag stored | `0x6084599a`, `0x60876180`, `0x60845a0e` |
+| no-update mark set, mark read, skip that leaves the mark unchanged | `0x6082d1e9`, `0x608554ac`, `0x6082d324` |
+| detection list packing, list, tracker's working copy | `0x60837d57`, `0xa3376b58`, `0xa337b5f4` |
+| pause flag test, restart check | `0x6085ab68`, `0x6085ab8b` |
 | start-point priority in `start_exec` | `0x60840401`, `0x608406e9` |
 | AF-point setter dispatch, part byte, tracker setter | `0x608e7738`, `0xa33b0108`, `0x608e5582` |
 | phase counter step, fps classes | `0x606fb78f`, `0x606fd940` |
@@ -742,10 +844,11 @@ work, and amber for a correction.
 [^fw4]: Read in the OM-1 1.9 and OM-5 II 1.1 firmware, 2026-11-26.
 [^fw5]: Counted in our function lineage tables for OM-1 1.9, OM-1 II 1.3 and OM-5 II 1.1, 2026-11-26.
 [^fw6]: Read in the stock E-M5 III 1.7 and E-M1X firmware, 2026-11-25.
+[^fw8]: Read in OM-1 1.9 firmware, 2026-12-29 and 2026-12-30. Selection at `0x6085816e`–`0x60858198`, copy at `0x6085822e`–`0x60858294`. See the [address reference](#address-reference) for the rest.
 [^fw7]: Read in the E-M1X firmware, 2026-11-25.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
-[^cam3]: Seen on an OM-1, in screenshots and a video frame, 2026-11-26. The advice is OM System's own.
+[^cam3]: Seen on an OM-1, in screenshots and a video frame, 2026-11-26.
 [^cam5]: Seen on our E-M5 III using XF2 test firmware, 2026-11-27.
 [^inf1]: Inferred, not tested, 2026-11-25.
 [^inf2]: Inferred, not tested, 2026-11-26.
@@ -754,6 +857,34 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-30: We removed advice about C-AF and C-AF+TR that we had credited to OM System. We have no source for it.
+- 2026-12-30: We said bit `0x20` of the client mask was most likely subject detection. The code doesn't show which client
+  it stands for.[^fw1]
+- 2026-12-30: We said tracking runs only in C-AF+TR. In our log the tracker also ran in plain C-AF, with our own
+  detection code running.[^cam2]
+- 2026-12-30: We used our network's idle time to say a pass fits within a live-view frame. In live tracking the average
+  pass was longer than that.[^cam2]
+- 2026-12-30: We said AF only used the tracker's position when there was no part to follow. On the OM-1 1.9
+  one route reads the tracking slot directly. Another looks for a part first.[^fw8]
+- 2026-12-30: We said detection stopped after five offers with no detection. The tracker counts checks made
+  when motion results arrive. There's also a second way for detection to pause.[^fw8]
+- 2026-12-29: we confused a valid part with a change of part on the OM-1. The copy tests validity. We also
+  missed the copy on the OM-5 II's slow path.
+- 2026-12-29: the age of the picture behind our box was an estimate. We had described it as a test result.
+- 2026-12-29: we ruled out motion prediction too readily. One routine fits a line through past tracker positions.
+  We don't know when it's enabled.
+- 2026-12-29: we said `dl_slow_fps` handled the frames between results. We haven't shown that its branch runs then.
+- 2026-12-29: we took `ems1_pause` for a check on the reliability of motion data, and suggested it was there to deal with
+  drift. We've withdrawn both readings. On the OM-1 1.9 its list comes from subject detection.
+- 2026-12-29: we said the OM-1 picks a bird back up as soon as the detector finds it. The restart checks don't show that.
+
+- 2026-12-29: the text called every detected subject's frame white. On the OM-1 the plain frame can look grey or white.
+  The corner chevrons distinguish a subject taken for tracking.[^cam3]
+
+- 2026-12-29: the overview showed detection feeding the tracker and the focus task as if the stock OM-5 II did this. It
+  has no detection network, and the functions for a detected AF point are empty. The case 7 result came from our own
+  detections in a test build.
+- 2026-12-29: we wrote of 495 named OM-1 tracker functions. We identified 495, and 165 of them have names.
 - 2026-12-23: the area list gave mode 6 as All. That is the recorder's own number. In the target slot, mode 6 is the cross.
 - 2026-12-11: our own tracking tests moved to [Bringing subject detection to older bodies](subject-detection-older-bodies.md), so this page explains the camera's tracker only.
 - 2026-11-25: the tracking-start source was first read as written only by the face start, with the value 1. It is a

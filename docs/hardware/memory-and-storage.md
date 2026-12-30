@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has two kinds of memory. The flash chip keeps the firmware and the settings while the camera is off, and
 the DRAM is the working memory while it runs. Each has its own controller inside the main chip.
@@ -31,10 +31,10 @@ Addresses are E-M5 III 1.7 block0 addresses (base `0x60021020`) unless a body is
   the table. Its last window runs to `0x48000000`.[^fw1]
 - The DRAM is 1 GB on two 16-bit channels (a 32-bit bus with four byte lanes), with a burst of 8. The controller "EMC"
   sits at `0x98b00000` and the PHY "DFI" at `0x99e00000`. The memory PLL has 16 fixed settings from 840 to 1536 MHz. The
-  controller clock is a quarter of it.[^fw1] The DRAM type is DDR3-class, not LPDDR4.[^inf1] DRAM setup and training
+  controller clock is a quarter of it.[^fw1] The DRAM is DDR3 by our decode, not LPDDR4.[^inf1] DRAM setup and training
   live in the boot area, not in block0. Block0 only re-runs PHY calibration after standby.[^fw1]
-- The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool. Its write guard allows `0x46c40000`
-  to `0x50000000`.[^fw1]
+- The OM-5 II 1.1 program has the same NAND driver, bad-block table and spare pool. Its last write-guard
+  window runs from `0x46c40000` to `0x50000000`.[^fw1]
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-PL7 and 7 other cameras. Mostly the same on the E-M1X and E-P5. The E-M1X uses a different flash controller with 64 KB units, so the NAND driver, bad-block table and spare pool are not in block0. [All cameras](../bodies/cameras.md).*
 
@@ -161,8 +161,10 @@ GF(2^14), 16 × 14 = 224 bits. So the most likely strength is **16 bits per 1 KB
 
 **As read, the status check cannot see a reported failure.** The poll ends as soon as any bit of the mask is set, and
 a finished operation always sets the ready bits. So a page the chip reports as failed (bit 0) passes. Only a chip that
-never reports ready triggers the remap. This is as read in the firmware, not seen on a camera.[^fw1] Firmware updates
-read every component back and compare, which catches it there. Store saves rely on the store checksum at the next
+never reports ready triggers the remap. This is as read in the firmware, not seen on a camera.[^fw1] Whether a
+firmware update would catch it depends on which updater runs. The one inside the main program reads the data back and
+compares it, but we haven't traced what it does when the comparison fails.[^fw1] The [boot-area updater](../firmware/recovery.md#stage-2), the one an OK-held start runs, reads back
+but compares nothing, so a wrong block can go unnoticed there.[^fw4] Store saves rely on the store checksum at the next
 load.
 
 **The flashdev layer** is used by the property stores and `res.c`. It also sets the watchdog field around each write or
@@ -251,10 +253,10 @@ The settings and calibration stores sit on top of the driver. Each is written in
 
 | store | flash | how it is written | notes |
 |---|---|---|---|
-| 17 adjust | `0x40060000` | RAM cache `0xa276e000`, erase and write | flashmem table `0x60078b04`[^fw1] |
-| fd1 / fd2 | `0x40080000` / `0x400e0000` | erase and write, every adjust save | [maintenance](../firmware/maintenance.md) |
-| 50 user settings | `0x40240000` / `0x40280000` | two banks, alternate on each save, RAM cache `0xa294e000` | type 2[^fw1] |
-| 63 counters | `0x402c0000` / `0x402e0000` | two banks, alternate, RAM cache `0xa298e000` | type 1[^fw1] |
+| 17 adjust (factory calibration) | `0x40060000` | RAM cache `0xa276e000`, erase and write, only when changed | flashmem table `0x60078b04`[^fw1] |
+| fd1 / fd2 (factory defect maps) | `0x40080000` / `0x400e0000` | erase and write, every adjust save | [maintenance](../firmware/maintenance.md) |
+| 50 user settings | `0x40240000` / `0x40280000` | two banks, alternate on each save, only when changed, RAM cache `0xa294e000` | type 2[^fw1] |
+| 63 counters, Pixel Mapping lists and working level calibration | `0x402c0000` / `0x402e0000` | two banks, alternate on each save, only when changed, RAM cache `0xa298e000` | type 1[^fw1] |
 | settings bulk | `0x406a0000`, `0x40700000`, `0x40740000` | erase and write | [memory map](memory-map.md) |
 | `res.c` | `0x47a80000` | erase (flashdev `0x200`) and write | [^fw1] |
 
@@ -262,7 +264,7 @@ The settings and calibration stores sit on top of the driver. Each is written in
 
 The flashmem layer accepts a RAM-cache address in place of a flash name. It swaps it through the 3-entry table at
 `0x60078b04`, and prints "can't exchange sdram --> flashrom address" when that fails. Write mode 1, used by the
-updater, writes, then reads back and compares.[^fw1]
+main program's own updater, writes, then reads back and compares.[^fw1]
 
 ### Debug commands
 
@@ -414,14 +416,13 @@ The flash driver and the DRAM controller are mapped. There was no camera test. O
 
 ## Open questions
 
-A few details are still open. Most would be settled by a board photo or a read-only shell session.
+A few details are still open. A board photo would settle some of them.
 
 - What each timing field means.
 - The exact ECC strength. 16 bits per 1 KB is the best fit from the spare layout, not confirmed.[^inf2]
 - GPIO 58 as write protect. The GPIO path is read in the firmware, the WP# role is inferred.[^inf1]
 - The NAND part number, and the DRAM part number. A board photo would settle it.
-- An optional read-only check. `per clk pllinfo` and `per clk blkclk` over the Wi-Fi shell print the live clocks.
-  Other `per clk` subcommands change clocks (`chgdispclk`, `chgimggclk`, `pllboff`). Not run.
+- The clock rates on a running camera. We haven't read them.
 
 ## Further reading
 
@@ -515,6 +516,7 @@ work, and amber for a correction.
 [^fw1]: Read in the firmware, 2026-11-25. E-M5 III 1.7 block0, compared with the OM-5 II 1.1 program.
 [^fw2]: Read in the boot area of a flash backup made on our E-M5 III, 2026-11-25.
 [^fw3]: Read in the OM-5 II 1.1 program, 2026-11-25, from a scan of immediate values, not a full trace.
+[^fw4]: Read in the boot area of a flash backup made on our E-M5 III, 2026-11-30.
 [^inf1]: Inferred, 2026-11-25.
 [^inf2]: Inferred from the spare-area writer's layout, 2026-11-25.
 [^cam1]: Read from a flash backup made on our E-M5 III, 2026-11-25.
@@ -524,6 +526,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said firmware updates read every component back and compare. That is the main program's updater. The
+  boot-area updater doesn't compare.
 - 2026-11-25: we wrote that CLKDFI equals the memory PLL and that CLKSYS and CLKEMC are a quarter of it. CLKDFIX4
   equals it, CLKDFI and CLKEMC are a quarter, and CLKSYS has its own sources. Corrected 2026-11-30.
 

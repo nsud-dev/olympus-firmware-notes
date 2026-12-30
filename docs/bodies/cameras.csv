@@ -1494,7 +1494,7 @@ Screen and drawing,hardware/c3d-gpu.md,E-M1X,same,"c3d_main accepts only 5 comma
 Screen and drawing,hardware/c3d-gpu.md,E-PL7,same,"Has a smaller C3D task with commands 0 to 3, no per-kind draw groups and only two kinds. The draw layer is 272x272 instead of 256x256 and DMP_RD_MGR runs at priority 11 instead of 55."
 Screen and drawing,hardware/c3d-gpu.md,E-P5,not checked,"C3D is a P3D/EGL photo engine here, with no Color Creator draw kinds, no draw buffers, no OpenVG and no c3d_sub."
 Screen and drawing,hardware/c3d-gpu.md,OM-3,code found,
-Screen and drawing,hardware/c3d-gpu.md,OM-1 II,code found,
+Screen and drawing,hardware/c3d-gpu.md,OM-1 II,code found,"Ten draw kinds, all with drawing code. The tenth is Live GND."
 Screen and drawing,hardware/c3d-gpu.md,OM-1,code found,
 Screen and drawing,hardware/c3d-gpu.md,E-P7,same,
 Screen and drawing,hardware/c3d-gpu.md,E-M10 IV,same,

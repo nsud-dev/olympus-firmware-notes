@@ -4,7 +4,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 The stock E-M5 III can take a High Res Shot only from a tripod. On our E-M5 III using [XF2 test
 firmware](../guides/before-you-start.md#test-firmware), which is the OM-5 II 1.1 software, we took a handheld High Res
@@ -55,7 +55,8 @@ from the manual. Our note of the shot doesn't mention any of them.[^man1]
 - The camera moves the image sensor between shots. The manual says this of High Res Shot as a whole and doesn't say
   whether a handheld shot differs.
 
-The OM-5 II firmware sets aside room for 12 handheld frames, the same number as the OM-5.[^fw6]
+The OM-5 II firmware sets aside room for 12 handheld frames, the same number as the OM-5.[^fw6] That is buffer space. Our
+note of the shot doesn't say how many frames it used.
 
 ## Other cameras
 
@@ -92,7 +93,7 @@ Our first approach was to add the OM-5 1.2 feature to the E-M5 III's own softwar
 November 2026, before the XF2 shot. We stopped the port on 24 November, the day after that shot, when it had no
 user-visible feature.[^pol1]
 
-- The OM-5 keeps 12 frames. Its ARM co-processor helps line them up and four image-engine programs turn them
+- The OM-5 has room for 12 frames. Its ARM co-processor helps line them up and four image-engine programs turn them
   into the 50 MP picture.[^fw1]
 - The E-M5 III already has the alignment program. We could start and stop the ARM between shots without
   Wi-Fi.[^cam3] The camera reset when we requested a [power change mid-shot](#camera-results).[^cam5]
@@ -118,9 +119,10 @@ runs in this order.[^fw1]
 
 1. Prep, then `api_start` when both of the shot's HHHR flags are set.
 2. `HsContTake` runs a per-frame callback.
-3. `api_comp` takes up to 16 frames on the E-M1 III. The OM-5 keeps 12. For each frame:
+3. `api_comp` takes up to 16 frames on the E-M1 III. The OM-5's handheld frame pool has [12 slots](#memory). For each
+   frame:
     1. the camera makes a brightness (Y) image
-    2. motion detection (mdet) estimates the motion against frame 1 (`mdet_hhhr_request`, type 17)
+    2. motion detection (mdet) estimates the motion against frame 1 (`mdet_hhhr_request`, type 17). On the E-M1 III this starts with the second frame.
     3. the ARM `hhhr` program works out the alignment and replies with three 3 × 3 matrices, over ISC channels 30 and 31
 4. Image-engine job 14 composes the frames into 4 planes of 10416 × 7824.
 5. The sequence reaches state 34, `PixShiftSrHandHeldEnd`.
@@ -150,14 +152,14 @@ organise their buffers differently.[^fw1]
 
 ### Memory
 
-The OM-5's HHHR buffers come to about 640 MB.[^fw1]
+The OM-5's HHHR buffers come to about 640 MiB.[^fw1]
 
 | pool | frames |
 |---|---|
-| `0x5f00` | 4 × 28 MB |
-| `0x6200` | 4 × 28 MB |
-| `0x6000` | 4 × 14 MB |
-| `0x6100` | 12 × 31 MB |
+| `0x5f00` | 4 × 26.7 MiB |
+| `0x6200` | 4 × 26.7 MiB |
+| `0x6000` | 4 × 13.5 MiB |
+| `0x6100` | 12 × 31.3 MiB |
 
 *OM-5 HHHR buffer pools. Read in the OM-5 firmware.*
 
@@ -202,7 +204,8 @@ non-blocking form. The non-blocking receive is the dispatcher called with `d0` =
 
 The ARM `hhhr` daemon's request is read from its binary.[^fw2]
 
-- Frame index (+8) equal to 0 is the reference path. It maps the Y pointer at +0, about `0x13f000` bytes.
+- Frame index (+8) counts from 0. Index 0 is the reference path, for frame 1 of the shot. It maps the Y pointer at +0,
+  about `0x13f000` bytes.
 - A nonzero index maps +4 (+`0x40`), about `0x5800` bytes.[^fix1]
 - Both mmaps are `PROT_READ`/`MAP_SHARED` (r2=1, r3=1 in the binary), so the ARM only reads that memory.
 - An ISC error on the ARM side makes the daemon exit.
@@ -358,6 +361,8 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said the OM-5 keeps 12 frames. Its handheld pool has room for 12, which doesn't show how many a shot takes.
+- 2026-12-29: the buffer table mixed MB and MiB. All its sizes are now in MiB.
 - 2026-12-23: the proposed memory layout was given as one range, without saying that part of it falls in the ARM's own
   memory.
 - 2026-11-05: an earlier note said frame 0 maps only +4. That was our error, corrected by the build tool's

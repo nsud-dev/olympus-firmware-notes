@@ -14,7 +14,7 @@ Addresses are E-M5 III firmware 1.7 unless another body is named.
 ## Summary
 
 - The cores are the AM33-2 variant of the Panasonic MN103. They are little-endian, with instructions from one to seven
-  bytes long. Every body we have opened uses the same instruction set and the same load base.[^fw1]
+  bytes long. The seven bodies listed below use the same instruction set and load base.[^fw1]
 - The caller builds the callee's frame. Integers go in d0 and d1 and pointers in a0 and a1, chosen by type, and the rest
   on the stack from (4,sp). The call instruction saves the callee's registers and reserves its stack, so new code must
   copy that frame from a native call.[^fw1][^fw2]
@@ -37,8 +37,8 @@ and has variable-length instructions, from one byte up to seven.[^fw1]
 We identified it with the `cpu_rec` tool and confirmed it by clean disassembly. The project's first patch was made
 with an old IDA Pro that has MN103 support.[^fw1]
 
-Every body we have opened uses the same instruction set and the same load base. That covers the E-M5 III, E-M1 III,
-OM-5, OM-5 II, PEN-F, OM-1 and OM-1 II.[^fw1]
+The E-M5 III, E-M1 III, OM-5, OM-5 II, PEN-F, OM-1 and OM-1 II use the same instruction set and load base.[^fw1]
+The [original E-M5](../firmware/container-format.md) has a different load base.
 
 To disassemble, use GNU binutils built for `--target=mn10300-elf` and run `objdump -m am33-2`.
 
@@ -285,7 +285,7 @@ E-M5 III 1.7 block0 addresses unless a body is named.
 
 | address | what | source |
 |---|---|---|
-| `0x60022e5c` | hardware tick counter, **1 µs** per count | [^cam1] |
+| `0x60022e5c` | hardware tick counter, about **1 µs** per count at the inferred clock rate | [^inf5] |
 | `0x60036eeb` | sleep (ms) | [^fw1] |
 | `0x6006be97` | create a timer (see [Timers](#timers)) | [^fw7] |
 | `0x47001024` / `0x47001130` | memcpy / memset (outside block0) | [^fw1] |
@@ -383,6 +383,7 @@ work, and amber for a correction.
 
 [^fw1]: Read in the firmware.
 [^cam1]: Seen on our E-M5 III.
+[^inf5]: Inferred from the [timer set-up](interrupts-timers-dma.md). The kernel tick uses the same timer block.
 [^inf1]: Inferred, not traced or tested.
 [^fw2]: Read in Panasonic's MN103S C compiler manual (a vendor document), 2026-11-08.
 [^fw3]: Read in the firmware, 2026-11-08, during the compiler research.

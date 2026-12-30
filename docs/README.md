@@ -5,7 +5,8 @@ the E-M5 Mark III, we follow a shot from half-press to card. We also look at how
 how the image engine merges frames and where the camera stores settings and menus.
 
 Mod results name the camera and firmware used for each test. Along the way the research has also
-produced working mods, such as a Mods menu loaded from the SD card, neural network subject detection on the E-M5 III, stock menu alterations, and other small utilities.
+produced working mods, such as a Mods menu loaded from the SD card, stock menu alterations, and other small utilities.
+Neural network bird detection runs on our E-M5 III using [XF2 test firmware](guides/before-you-start.md#test-firmware), with tracking unfinished.
 
 **This is a research wiki.** It explains how the cameras work and gives advice on making mods. It doesn't ship mods,
 builds or decompiled code.
@@ -14,7 +15,8 @@ Where to start?
 
 - **[Can we...?](can-we.md)** answers the common questions, with a link to a detailed page.
 - **[The overview](overview.md)** is a plain tour of the camera and what we have worked on.
-- **[The guides](guides/README.md)** follow one process at a time, such as taking a photo or starting up.
+- **[The guides](guides/README.md)** follow one process at a time. [Taking a photo](guides/taking-a-photo.md) goes from
+  half-press to the file on the card.
 
 [Pages by camera](bodies/by-camera.md) groups checks by model. [Cameras](bodies/cameras.md) compares 24 bodies
 by topic, with selected examples. We checked six by hand and used a tool for the rest. Coverage varies.
@@ -29,6 +31,21 @@ A few conventions:
 - Unfamiliar names (TruePic, `iseq_nd`, StlUhs, DigitalNd, ...) are in the [glossary](reference/glossary.md).
 
 ## What's new
+
+**25 December 2026.** Corrections to [pixel mapping](firmware/maintenance.md#pixel-mapping) and to
+[E-M5 III and OM-5 II](bodies/em5iii-and-om5ii.md). By the code, pixel mapping keeps its own lists next to the shutter
+count and leaves the factory defect maps alone. Factory calibration records are matched by ID and count, not by position.
+
+**24 December 2026.**
+
+- **[Recovery](firmware/recovery.md).** What to do first, by symptom, and which failures have no tested way back.
+- **[Sleep and power-off](firmware/sleep-and-power-off.md).** What each timer does, when memory is kept and what wakes the camera.
+- **[Wi-Fi debug shell](features/wifi-debug-shell.md).** Clearer safety advice, with more commands on the list never to run.
+- **[Live ND](features/live-nd.md)** and **[Handheld High Res Shot](features/hhhr.md).** What ran on our camera, what didn't and where the work stopped.
+- **[USB webcam](features/webcam.md).** The OM-5 II's webcam mode on our E-M5 III using XF2 test firmware, and our separate port to 1.7.
+- **[Color and Monochrome Profiles](features/pen-f-profiles.md).** Which profiles our editor can pick, and what we still need to check in photos.
+- **[Can we...?](can-we.md)** and **[the overview](overview.md).** Results now say whether they came from the stock camera, a modified 1.7 or XF2.
+- **Also rewritten:** [autofocus](features/autofocus.md), [focus stacking](features/focus-stacking.md), [panorama](features/panorama.md), [image engine](hardware/image-engine.md), [flash](hardware/flash.md) and [feature ideas](features/ideas.md).
 
 **11 December 2026.**
 

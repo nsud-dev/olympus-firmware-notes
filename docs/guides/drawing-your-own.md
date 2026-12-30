@@ -54,7 +54,7 @@ Sources: [OSD drawing](../hardware/osd-drawing.md#the-draw-calls).
 
 ## 2. Layers and buffers
 
-The GUI has three layers, each with four 896 × 600 buffers and one byte per pixel. The rear screen shows a
+On the E-M5 III, the GUI has three layers, each with four 896 × 600 buffers and one byte per pixel. The rear screen shows a
 720 × 480 window. The default layout puts layer 2 above layer 1 above layer 0, with the live picture below
 them. A screen with a c3d wheel puts it on the second image plane, beneath the GUI overlays in the tested layout.
 
@@ -64,15 +64,16 @@ them. A screen with a c3d wheel puts it on the second image plane, beneath the G
   owns it on the screen you are drawing into before clearing it.
 
 Each draw call takes a **vinfo**, a record that describes the destination buffer's address, format and dimensions.
-Select the record for the buffer you intend to change. Six order codes restack the GUI layers. The camera has confirmed
-only the default order and the GUI over the wheel. The other five orders have been drawn only in the emulator.
+Select the record for the buffer you intend to change. Six order codes restack the GUI layers. We've seen all
+six only in the emulator. On the camera we've seen the GUI over the wheel, which doesn't tell us the order of the GUI
+layers.
 
 <details><summary>Where in the firmware</summary>
 
 | what | where | known from |
 |---|---|---|
 | buffer records, 16 bytes {address, format, …, width 896 at +8, height 600 at +10} | layer 0: 0x621d9674 + 16 × buffer; layer 1: 0x621d96b4 + 16 × buffer; layer 2: 0x621d9634 + 16 × buffer | [code] + [emu] |
-| layer order | `GPISetOsdOrder` 0x60c95b1b, codes 0-5; default 3 (2 over 1 over 0) | [code] + [emu], code 3 [camera] |
+| layer order | `GPISetOsdOrder` 0x60c95b1b, codes 0-5; default 3 (2 over 1 over 0) | [code] + [emu] |
 
 *Layers and buffers in the firmware.*
 
@@ -117,7 +118,7 @@ Sources: [OSD drawing](../hardware/osd-drawing.md#colours-and-transparency).
 - **Copy.** `gpiDrawOsdBlockCopy` copies an area from one buffer to another, which is how you save and restore what was
   under something you draw.
 
-The 896 × 600 buffer size describes storage. The GUI checks shapes against its 800 × 1200 drawing canvas, which
+The E-M5 III's 896 × 600 buffer size describes storage. The GUI checks shapes against its 800 × 1200 drawing canvas, which
 spans two buffers. After adding the draw offset, the right and bottom edges must satisfy `x + width ≤ 800` and
 `y + height ≤ 1200`. Keep the shape within the visible window if you want the whole thing on screen.
 
@@ -161,10 +162,12 @@ The colour table is optional. The tone-curve grid is drawn without one, so its c
 into the layer and pick the layer's first 16 palette entries.
 
 To make your own 4-bit picture, cut each row into runs of at most 16 pixels, one byte per run, then put the four-byte
-stream header and the 24-byte picture header in front. Nobody has drawn a picture made this way yet, in the emulator or
-on the camera. [Drawing on the GUI layers](../hardware/osd-drawing.md) has the details.
+stream header and the 24-byte picture header in front. Pictures of our own have shown on the camera through [picture
+widgets](drawing-to-the-screen.md#7-methods-tried). We have no recorded test of one passed straight to `gpiDrawBitmap`, in the emulator
+or on the camera. [Drawing on the GUI layers](../hardware/osd-drawing.md#pictures) has the details.
 
-Stock om-emu skips 4-bit pictures that arrive without a colour table. The patched model draws the stock grid.
+The om-emu version we used in November 2026 skipped 4-bit pictures that arrive without a colour table, so we patched it
+to draw the stock grid. Newer versions draw such pictures themselves.
 
 <details><summary>Where in the firmware</summary>
 
@@ -275,10 +278,11 @@ opens a batch, submits the drawing, ends the batch and updates the display befor
 
 *An overlay drawn with the camera's own GUI calls: a text box, a tone curve, a histogram and a dial. Emulator screenshot.*
 
-Stock om-emu leaves the E-M5 III's live view and image planes out of its compositor. A patched compositor can show IMG2,
-and a JavaScript OpenVG stand-in lets Color Creator redraw its wheel or run a custom renderer. A separate mode captures
-native commands without rendering them on a GPU. See [Graphics
-pipeline](../hardware/graphics-pipeline.md#showing-the-c3d-layer-in-om-emu).
+The November version of om-emu left the E-M5 III's live view and image planes out of its picture. We patched it to show
+IMG2, and a JavaScript OpenVG stand-in let Color Creator redraw its wheel or run a custom renderer. A separate mode
+captured native commands without drawing them. [Newer versions](../hardware/graphics-pipeline.md#om-emu-since-then) can
+show the image planes, a scene you supply in place of live view and, as an option, Color Creator through a model of the
+GPU. They don't model the sensor, and the real GPU may draw differently.
 
 A screenshot shows what the emulator drew. Engine timing and how an overlay shares the real camera's redraw path still
 need camera checks. The picture widgets in the profile editors, by contrast, have run on the camera ([Drawing to the
@@ -324,4 +328,10 @@ the palette lessons come from our looks editor work.
 - [Drawing to the screen](drawing-to-the-screen.md) explains the hardware these calls drive.
 - [Using the vector GPU](vector-gpu.md) covers smooth shapes on the c3d layer.
 - [Graphics pipeline](../hardware/graphics-pipeline.md) describes the whole display path.
+
+## History
+
+- 2026-12-29: corrected. The guide said the camera had confirmed the default order of the GUI layers. We've only seen
+  the GUI over the wheel there. We also overlooked the camera test that showed a custom picture through a picture widget.
+- 2026-12-29: dated the emulator limits to the version used in the tests.
 

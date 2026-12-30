@@ -3,19 +3,18 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-11.*
+*Last reviewed 2026-12-29.*
 
-Normal autofocus can't focus on stars, because they are too small and faint for it to find any contrast. Star
-autofocus, an autofocus mode on newer bodies, fixes this and makes night-sky photography much easier. The camera menus
-call it Starry Sky AF, and the firmware calls it Astro AF (`fcs_astro_*`). The E-M1 III and OM-5 have the same version,
-and the OM-5 II adds extra start options.[^fw1]
+Stars are small, faint targets for normal autofocus. Star autofocus, a mode on newer bodies, starts from the lens's
+stored infinity position and then focuses by contrast. The camera menus call it Starry Sky AF, and the firmware calls it
+Astro AF (`fcs_astro_*`). The E-M1 III and OM-5 have the same version, and the OM-5 II adds extra start options.[^fw1]
 
 The research is done. A first test build for the E-M5 III exists but hasn't been run, and it sits on an old base, so it
 needs a rebuild before it can be tested alongside current builds.[^pol1]
 
 ## Summary
 
-- Star autofocus lets newer bodies focus on stars, which normal autofocus can't do. The E-M5 III 1.7 has no part of
+- Star autofocus is a separate mode for focusing on stars, found on newer bodies. The E-M5 III 1.7 has no part of
   it.[^fw1]
 - The new code is only about 5 to 6 KB, but it joins the existing autofocus system in about 25 to 40 places. The
   contrast-AF library is the same on the E-M1 III, OM-5 and E-M5 III, so there is no AF algorithm to port.[^fw1]
@@ -63,7 +62,7 @@ On the OM-5 the pieces are these.[^fw1]
 - A packet with fields +5 and +6, built by one function.
 - A block of astro routines.
 - A scene judge that works from AE brightness, with BV thresholds −2048, −1024 and 0.
-- An infinity pre-drive that uses lens commands 6 and 7.
+- An infinity pre-drive that uses types 6 and 7 of the focus-drive handler.
 
 The contrast-AF calculation library is the same on all three bodies. In the E-M1 III, 691 of 704 functions in that
 library are anchor-exact with the E-M5 III. The 7 new ones there are HHHR pixel-shift code. So there is no AF algorithm
@@ -91,9 +90,9 @@ The E-M1 III star S-AF branch is the normal S-AF branch with two differences. Dr
 drive, and the command is `0x1b00` instead of `0x1100`. The E-M1 also requires tf[5] == 1 there. Its meaning on the
 E-M5 isn't pinned, so the test build skips that test.[^fw1]
 
-On the lens side, the OM-5's lens request types 6 and 7 are tagged copies of types 2 (drive to position) and 3 (stop).
-So the E-M5 III can pre-drive with types 2 and 3. The lens request handler and the capability check both have E-M5 III
-matches.[^fw1]
+On the lens side, types 6 and 7 in the OM-5's focus-drive handler are tagged copies of its types 2 (drive to
+position) and 3 (stop). So the E-M5 III can pre-drive with types 2 and 3. The lens request handler and the capability
+check both have E-M5 III matches.[^fw1]
 
 ## Port plan
 
@@ -231,4 +230,9 @@ work, and amber for a correction.
 [^emu1]: Run in our simulator, 2026-11-05. The rebuild was byte-identical.
 [^pol1]: Project status, 2026-11-05. Still true on 2026-11-19.
 [^pol2]: Project policy, 2026-11-05.
+
+## History
+
+- 2026-12-29: we wrote that normal autofocus can't focus on stars. We haven't tested that, so the page now describes only
+  what the star mode does.[^fw1]
 

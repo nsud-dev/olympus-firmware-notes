@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-23.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III has a hidden debug console, most likely left over from development. A small text file on the SD card makes
 the camera start its own Wi-Fi network, and a laptop on that network can then type commands into the camera. The code
@@ -169,7 +169,7 @@ into one that changes something.
 | `take` | prints its own help | run on our camera[^cam1] |
 | `take dbginfo` | prints the shooting sequencer's state | run on our camera[^cam1] |
 | `take dbgmode 1` | turns on the live shooting trace, held in memory only | run on our camera[^cam1] |
-| `sdk power_info` | prints the sleep and battery state | run on our camera using XF2 test firmware, and read in the 1.7 firmware, but not run on 1.7[^cam5][^fw12] |
+| `sdk power_info` | prints the sleep, power and supply state | run on our camera using XF2 test firmware, and read in the 1.7 firmware, but not run on 1.7[^cam5][^fw12] |
 | `damage get` | prints the fault history | read in the 1.7 firmware, not run on a camera[^fw12] |
 
 *Lines that print information. `take dbgmode 1` also sets one word in memory.*
@@ -199,7 +199,6 @@ These write the camera's flash or settings.[^fw5]
 - `bas load` copies a script file from the card into a flash resource. `bas del` removes it.
 - `res write` and `res erase` change the resource store (fonts, sounds and lens tables).
 - `mec dmgclear` and `mec dmgset` touch the damage state.
-- `lens firmup` writes the lens's own flash.
 - The settings store's `size` query looks harmless, but it can replace your settings with defaults, which are saved when
   you switch off ([Gotchas](../reference/gotchas.md#menus-and-screens)).
 
@@ -216,7 +215,9 @@ These delete files, write the card, move parts, force the camera into another st
 - `usb` and `tpc`, which control the USB connection and its mode.[^fw5]
 - `stbd`, which can charge the flash tube, and `pwr chg_*`, which controls battery charging.[^fw5]
 - `bc clk`, `bc rst` and `bc boot`, which act on the stabiliser chip.[^fw5]
-- `cam`, `zoom exec` and `lens`, which can drive the sensor and the lens.[^fw5] The two `cam` lines in the
+- `cam`, `zoom exec` and `lens`, which can drive the sensor and the lens.[^fw5] That includes `lens firmup`. In the
+  1.7 code it only prints the state of the last lens update, but we have no record of anyone running it
+  ([more](../firmware/accessory-updates.md#failure-record)).[^fw13] The two `cam` lines in the
   [table above](#where-we-have-used-it) are the only ones we have run, and they aren't on the safe list.
 - `ui key skey`, which presses buttons. Nobody we know of has tried it, and a power, cable, card or lens code fakes that
   event ([why](#key-codes)).[^inf1]
@@ -441,7 +442,8 @@ Dials are not keys.[^fw8] The front and rear dials go through the jog driver, wh
 `0x2030000 | 0x1903`. `ui jog` only has `start`, `stop`, `count` and `debug`. So there is no stock way to turn a dial
 from the shell. In menus the arrow keys do the same job. A dial turn would need a small helper in one of our builds.
 
-The touch panel is a separate driver, with `[TP]` strings. It has not been traced.[^fw8]
+The touch panel has a driver of its own, with `[TP]` strings.[^fw8] It has been traced since, and
+[Small body devices](../hardware/small-devices.md#touch-panel) describes it.
 
 ### From the key line to the app
 
@@ -628,6 +630,7 @@ work, and amber for a correction.
 [^cam5]: Seen on our E-M5 III using XF2 test firmware, 2026-11-30. XF2 is based on the OM-5 II 1.1 software, so this is not
     a 1.7 result.
 [^cam6]: Seen on our E-M5 III with stock 1.7 and our mod loader, 2026-12-06.
+[^fw13]: Read in the E-M5 III 1.7 firmware, 2026-12-09. Not run on a camera.
 [^inf1]: Inferred.
 [^inf2]: Inferred for the E-M5 III from the PEN-F analysis.
 [^inf3]: Reported by a forum user on the E-M5 III 1.7, 2026-11-01. Not checked by us.
@@ -641,6 +644,9 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we said the touch panel's driver had not been traced. It has been since.
+- 2026-12-29: we said `lens firmup` writes the lens's own flash. The code we read on 9 December only prints. It stays
+  off the safe list, because nobody we know of has run it.
 - 2026-12-24: `sdk dbgall` was on the safe list. It can switch external flash control on and off, and we haven't traced
   all its requests, so it's off the list. The menu route also skipped the advice on where to do this.
 - 2026-12-23: the page listed fewer commands to avoid than [User shell commands](shell-commands.md) does. The missing

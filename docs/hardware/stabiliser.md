@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The E-M5 III's in-body image stabiliser (IBIS) moves the sensor to cancel camera shake. It has its own small processor,
 so the main program doesn't run the servo loop. It sends commands to that processor over a serial link.[^fw1] Small
@@ -13,13 +13,15 @@ camera moves.
 Terms used here:
 
 - **IS** is image stabilisation. **Sync IS** is the body and lens stabilisers working together.
-- A **sub-CPU** is a separate microcontroller next to the main system-on-chip (SoC).
+- A **sub-CPU** is a separate microcontroller next to the main system-on-chip (SoC). The stabiliser's is the chip that
+  [Stabiliser controller](is-controller.md) calls the IS controller, and **LUKE** is the program it runs.
 - A **voice-coil motor (VCM)** is one of the actuators that move the sensor. **Hall sensors** measure where it is.
 
 ## Summary
 
-- The firmware names 57 stabiliser commands in its own Japanese. A 58th entry in the command table has no name, and
-  nothing in the stabiliser answers it.[^fw1][^fw7]
+- The main program's debug parser covers 57 stabiliser command ids, and its packet table has 58 entries. The stabiliser's
+  own program has handlers for 49 of them, so an id in the main program doesn't mean that the stabiliser acts on the
+  command. [Commands LUKE handles](#commands-luke-handles) accounts for the rest.[^fw1][^fw7]
 - The firmware holds drives for constant-speed and rotating sensor movement that are never sent in normal use. Only a
   debug command sends them, and the stabiliser's own program handles both.[^fw1][^fw2]
 - The stabiliser reports camera movement once per live-view frame. On our E-M5 III using test firmware, we use that to
@@ -86,12 +88,19 @@ LUKE runs on two cores, with a maths extension unit for multiply, divide and mul
 
 ### Commands LUKE handles
 
-The main program's packet table maps each `bc` id to a wire byte. LUKE's 248-entry handler table has 49 of
-them.[^fw2]
+The main program's packet table has 58 entries, and each maps a `bc` id to a wire byte, the first byte of the message.
+LUKE looks that byte up in a table of 248 slots, and 49 of the 58 have a handler there.[^fw2] The other nine are
+these.[^fw7]
 
 - Wire `0x22` (id 11, drive to a target position) and `0x36` (id 23) reach an empty default handler, so LUKE ignores
   them.[^fw2]
-- The constant-speed drive (`0x73`, id 31) and the rotation drive (`0x77`, id 35) are handled.[^fw2]
+- Wire `0xf0` to `0xf4` (ids 50 to 54, firmware update) reach the same empty handler.[^fw7] The controller's boot
+  program most likely serves them.[^inf2]
+- Wire `0xa0` (id 36) reads a queued status reply. LUKE's link task answers it before the table is used.[^fw7]
+- Wire `0xf9` (id 58) lies past the end of the table and has no name in the main program.[^fw7]
+
+The constant-speed drive (`0x73`, id 31) and the rotation drive (`0x77`, id 35) are among the 49.[^fw2]
+[Command path](is-controller.md#command-path) follows a command through the controller.
 
 ## Command set
 
@@ -100,9 +109,9 @@ with the work split between body and lens, run the two High Res Shot drives, and
 a constant speed or in rotation. The last three are never sent by the stock firmware. The constant-speed and rotation
 drives are what features such as star tracking or automatic horizon correction would need.
 
-The `bc com` parser names **57**. They were decoded from the parser and its jump table,
-and the labels are the firmware's own Shift-JIS names.[^fw1] The host packet table has 58 entries. The 58th (wire
-`0xf9`) has no `bc com` name and no handler in the controller program.[^fw7]
+The `bc com` parser covers **57** ids, seven of them (34, 36 and 50 to 54) under one shared label. They were
+decoded from the parser and its jump table, and the labels are the firmware's own Shift-JIS names.[^fw1] The host packet
+table has 58 entries. The 58th (wire `0xf9`) has no `bc com` name and no handler in the controller program.[^fw7]
 
 | id | what |
 |---:|---|
@@ -162,13 +171,14 @@ E-M5 III id − 1, for example IS parameters 24 ↔ 23, because the OM-5 has no 
 ### Debug command
 
 The user shell has a **`bc` command** with `version`, `dbginfo`, `getprm/getprm2 <tag>`, `tsdata`,
-`com <com> <rx> <data...>`, `exec/aexec`, `boot`, `rst`, `bps` and `tmo`.[^fw1] The read-only ones are a cheap way to
-read IS limits and versions in a future card-console session.[^inf1]
+`com <com> <rx> <data...>`, `exec/aexec`, `boot`, `rst`, `bps` and `tmo`.[^fw1] Some of them look read-only,[^inf1] but
+none is on the [list of safe shell lines](../features/wifi-debug-shell.md#which-commands-are-safe).
 
 ## Movement reports
 
-During live view the main program asks the stabiliser for a status report once per frame, with bc command 50. The
-reply carries two signed movement values, at reply +30 and +32.[^fw3]
+During live view the main program asks the stabiliser for a status report once per frame, with request 50 to the bc
+module. The reply carries two signed movement values, at reply +30 and +32.[^fw3] Request numbers are a separate list
+from the `bc com` ids above, where 50 is a firmware-update command.[^fw9]
 
 The OM-5 turns them into live-view pixels every frame. It uses them to restart its Live ND preview when the camera
 moves.[^fw3]
@@ -308,8 +318,8 @@ and wire `0x37`.[^fw6] See also: [Stabiliser controller](is-controller.md#across
 
 ## Further reading
 
-- [Sync IS with Panasonic lenses](../features/sync-is-panasonic.md) explains why body and lens cooperation is decided by
-  the lens.
+- [Sync IS with Panasonic lenses](../features/sync-is-panasonic.md) explains how the body checks whether a lens can
+  share the work.
 - [Live ND](../features/live-nd.md) uses the movement reports.
 - [Wi-Fi debug shell](../features/wifi-debug-shell.md) is where the stabiliser's debug command lives.
 
@@ -337,7 +347,7 @@ E-M5 III 1.7 block0 addresses unless the OM-5 is named.
 
 | item | address |
 |---|---|
-| status request (bc command 50) | `0x6055b901` |
+| status request (bc module request 50), request dispatcher | `0x6055b901`, `0x60113e90` |
 | reply handler | `0x601146f2` |
 | running sums | `0x620b0e14`, `0x620b0e18` |
 | stabiliser flag byte | `0x6210944d` |
@@ -396,12 +406,16 @@ work, and amber for a correction.
 [^fix2]: Corrected on 2026-11-07. The older reading is in [History](#history).
 [^fix3]: Corrected 2026-12-06 from the stock E-M5 III 1.7 share helper, lens request and local IS start paths. The helper outputs and the caller at `0x6010ae65` were re-checked in block0 on 2026-12-07.
 [^fw8]: Read 2026-12-06 in stock E-M5 III 1.7 block 0 and LUKE block 3. The wire command and core mapping were rebuilt using the LUKE scripts. The move and bit-test operands were checked against the stock instructions.
+[^fw9]: Read in the E-M5 III 1.7 main program, 2026-12-29. The request dispatcher has its own numbers, separate from the packet table's ids.
 [^cam2]: Heard on our E-M5 III, 2026-12-14. We have no recording.
 [^inf6]: Inferred 2026-12-14 from that observation and the LUKE command list. Which command, if any, is sent at power-off is not read in the firmware.
 [^inf5]: The LUKE multiply helper issues a signed multiply followed by the controller-specific shift instruction with argument 7. The inverse path explicitly shifts left by 7 before division. Together they indicate a scale of 128. The custom instruction's exact rounding and overflow behaviour remain open.
 
 ## History
 
+- 2026-12-29: the page suggested the debug command's read-only words as a cheap way to read limits and versions. None of
+  them is on the list of safe shell lines, so the suggestion is gone. The live-view status request was called command 50.
+  It is request 50 to the bc module, not the `bc com` command with that id.[^fw9]
 - 2026-11-06: command 13 was first read as carrying the lens share. The share helper sends the lens-bound pair to
   the lens and its complement to the body's stabiliser in command 13. Corrected 2026-12-06.
 - 2026-11-06: command ids were thought to differ between bodies above 18, from the `bc com` parser. The packet tables

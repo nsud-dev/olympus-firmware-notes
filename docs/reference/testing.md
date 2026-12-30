@@ -3,86 +3,60 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
-A camera is not a phone app. A bad change can stop it from starting, drain the battery or let it run too hot, and we
-want each change to be boring by the time it reaches a camera. So every change we make to the camera's firmware goes
-through the same automated tests first, and a computer does most of the checking. The tests also keep old features
-working, so when one change breaks another feature, a test should say so before anyone flashes it.
+In November one of our test builds gave a black screen on the camera. A driver we had added kept its working data in what
+looked like an unused gap, but the gap was inside the program code the camera keeps loaded all the time.[^cam1] The
+camera found that fault, not our tests. Afterwards we added a check to the emulator that watches for any write into that
+code. It fails the broken build, and it passes both the repaired build and the official firmware.[^emu1]
 
-[Heat and battery limits](../hardware/thermal.md) explains the heat protection that the tests guard.
+Checks like this can stop us making the same mistake twice, and they show when a change to
+one feature has broken another. They can't tell us that a build is safe, so each feature also has a list of things only a
+run on the camera can show.
+
+This page describes the tests as they stood on 6 December 2026. The test suite itself isn't published.
 
 ## Summary
 
-- A single runner reads a registry of tests, finds the tools and files each one needs, and skips with a reason what it
-  can't run. One command runs all of them and writes a report.[^fw1]
-- Tests sit in five tiers by what they need: quick, stock, tool, emulator and package.
-- A guard checks firmware builds, card mods, patch-site lists and scripts against 81 protected entries for the heat
-  monitor, the battery judge, power-off, sleep and the watchdog.[^fw1]
-- Each guard check is itself tested. It must fail deliberately broken copies of a build (mutants) and pass clean ones.
-  Card mods are rebuilt from source and compared byte for byte with recorded hashes.
-- Tests on a computer can't show everything. Each feature lists what only a run on the camera can show.
+- One command runs every test the computer has the files and tools for. It reports the others as skipped, with the
+  reason.[^fw1]
+- A separate check looks for changes to the code behind heat protection, battery judgement, power-off, sleep and the
+  watchdog. It works from a list of 81 protected entries.[^fw1]
+- We test the checks too. Each one gets inputs we broke on purpose, which it must reject, and clean ones it must
+  accept.[^fw1]
+- The full run on 6 December had 17 passes, no failures and three skips.[^fw2]
+- The emulator has no sensor and doesn't start the camera the way the hardware does. A build can pass there and still
+  fail on the camera.
 
-## Tiers
+## What each kind of test needs
 
-The tests are arranged in layers. Each layer catches a different kind of mistake and needs different tools. The quick
-layer runs on every change we push. The other layers run on our build computer, because the official firmware is never
-uploaded anywhere.
+The quick tests need no firmware, so they run on every change we push. The rest need the official firmware file, which we
+never upload, and run on machines that have it.
 
-| layer | what it checks | needs |
+| tier | what it checks | needs |
 |---|---|---|
-| quick | file hygiene, unit tests of our tools, the safety rules on our sources, the image-engine programs | any computer |
-| stock | each stored build can be rebuilt exactly and leaves the protected code untouched | the official firmware file |
-| tool | each card mod rebuilds to the same bytes, our code makes no calls into protected code | the MN10300 assembler tools |
-| emulator | the firmware starts, menus work, card mods load and run | an MN10300 system emulator |
-| package | every package handed over for a camera test is complete, intact and safe | the shared project folder |
+| quick | file hygiene, the list of features, unit tests of our file and card-mod tools, the safety rules on our sources and patch lists, the origin of stored builds, the network's image-engine programs | any computer |
+| stock | each stored build can be rebuilt from the official firmware and leaves the protected code alone. The protected list is generated again and compared | the official firmware file |
+| tool | each card mod rebuilds to the same bytes, and the safety check catches broken firmware and code. The C kit's own tests | the MN10300 assembler tools, and the C kit's compiler and simulator |
+| emulator | the pre-flash check's self-test, card mods under their loader, and the display mods | [om-emu](../tools/om-emu.md) with our patches |
+| package | every package handed over for a camera test is complete, intact and passes the safety check | the shared project folder |
 
-*The five test tiers and what each needs.*
+*The five tiers and what each needs, 6 December 2026.[^fw1]*
 
-The registry places each test in one tier.
-
-| tier | tests |
-|---|---|
-| quick | repository hygiene, inventory, unit tests of the delta, container and card-mod tools, guard on sources and patch-site lists, guard self-test, stored-build provenance, NN player kernels |
-| stock | every stored build rebuilt from its delta and guarded, protected table regenerated and compared |
-| tool | card mods rebuilt and compared, guard self-test with firmware and code mutants, C kit packer and self-test |
-| emulator | pre-flash self-test, card mods under the loader, display mods |
-| package | every package in the project folder audited |
-
-*The tests in each tier.[^fw1]*
-
-## Runner and registry
-
-One runner runs every test. The runner is `tests/run_all.py`. It reads `tests/registry.toml`. Each entry gives an id, the feature it protects,
-a tier, the resources it needs, a shell command and the output lines it must print.
-
-A small resolver finds resources. It reads environment variables first, then the usual places. Resources are the
-stock firmware files, the unpacked main program, the MN10300 binutils, the C kit compiler and simulator, and the
-emulator. A test whose resource is missing is reported as SKIP with the reason. `--strict` turns a SKIP into a failure.
-
-The runner writes a Markdown report, a JSON report and a JUnit file. The quick tier runs in continuous integration on
-every push and pull request. No firmware is used there.
-
-An inventory file lists every feature folder and every card mod. Each row names its tests and what only the camera can
-show. A new folder without a row fails the inventory test.
+Every feature and card mod has a row in an inventory, naming its tests and what only the camera can show. Adding a
+feature without a row fails a test of its own. In a full run we can also count a skipped test as a failure, so a missing
+tool doesn't pass unnoticed.[^fw1]
 
 ## Protected paths
 
-The camera protects itself. It watches the sensor and battery temperature and stops shooting when they get too hot.
-It judges the battery level and turns itself off at the end of a charge. A watchdog restarts it if it hangs. None of
-our changes may weaken any of this. So we keep a list of the code and memory that does this work. The list covers the
-heat monitor, the battery judge, power-off, sleep and the watchdog. It has 81 entries.[^fw1]
+The camera watches the temperature of its sensor and battery and stops shooting when they get too hot. It judges the
+battery level and turns itself off at the end of a charge. A watchdog can restart it after some hangs. None of our changes
+may weaken any of this, so we keep a list of the code and memory that does the work. [Heat and battery
+limits](../hardware/thermal.md) explains the heat side.
 
-A safety check then looks at every change in four ways. It compares each firmware build with the official one, reads
-each card mod, reads each list of patch sites and reads our scripts. Reading a temperature is allowed. A heat logger
-needs to read the sensor temperature, and that is safe. A few changes inside the list were made on purpose. Each one is
-written down with its reason and the research behind it, and the check prints those every time, so they never become
-invisible.
-
-### Protected-paths guard
-
-The protected list comes from the address tables of the heat, power and sleep pages. A generator adds each function's
-end from the symbol table and its OM-5 II twin from the cross-body function families.
+The entries come from the address tables on our heat, power and sleep pages. Each function's end is taken from the symbol
+table, and where we could match the function in the OM-5 II its address there is listed too. An entry has one of three
+policies.[^fw1]
 
 | policy | meaning |
 |---|---|
@@ -92,28 +66,28 @@ end from the symbol table and its OM-5 II twin from the cross-body function fami
 
 *Policies in the protected list.[^fw1]*
 
-The guard has four modes.
+A heat logger, for example, may read the sensor temperature but may not write to the heat state.
 
-| mode | method |
+### Protected-paths guard
+
+The check, which we call the guard, reads four kinds of input.
+
+| input | method |
 |---|---|
 | firmware | decode the container, expand compressed sections, compare the main program byte for byte with the closest stock image, map each changed byte to an address, disassemble each changed run |
 | card mod | scan every 32-bit value at every byte offset for pointers into protected code or data, disassemble the image for calls, jumps and stores, track address registers loaded with constants in straight-line code |
-| patch sites | read every `sites` list in any JSON spec, check every patched byte |
+| patch lists | check every byte a patch list would change |
 | scripts | search sources and card scripts for console commands that force a heat state or stop the watchdog |
 
-*The four modes of the guard.[^fw1]*
+*What the guard reads and how.[^fw1]*
 
-Changes made on purpose inside a protected range sit in an allow file with a reason and a source. The guard prints them
-as notes on every run.
+A few changes inside protected ranges were made on purpose. Each is written down with its reason and source, and the
+guard prints it on every run so that nobody forgets it's there.[^fw1]
 
-## Self-tests
+## Testing the checks
 
-A check that never fails proves nothing. So each check has a self-test. It builds broken inputs on purpose, such as a
-patched byte of the heat check, a call to the power-off routine, a write to the heat state or a flipped byte in the
-battery thresholds, and the check must catch each of them. It also feeds the check clean inputs that must pass, so a
-check that fails everything is caught too.
-
-The guard self-test has 23 cases. Each mutant must fail and each clean twin must pass.
+A check that has never failed might not be checking anything. The guard's self-test feeds it 23 cases. It must reject
+each deliberately broken one and accept each clean one, so a check that rejects everything is caught too.
 
 | case | expected |
 |---|---|
@@ -126,88 +100,88 @@ The guard self-test has 23 cases. Each mutant must fail and each clean twin must
 
 *Guard self-test cases.[^fw1]*
 
-The first run found that the guard missed a store through an address register. The register tracker matched the
-mnemonic twice. It was fixed the same day.[^fw1]
+It proved useful on its first run. The guard missed a write made through an address register, and we fixed that the same
+day.[^fw1]
 
 ## Reproducible builds
 
-Every card mod is built from source by a script. If the same source always gives the same file, anyone can rebuild the
-exact file that ran on the camera and compare it. So the test suite rebuilds each card mod and compares it, byte for
-byte, with the recorded result.
+If the same source always gives the same file, we can rebuild a card mod and know whether it's the one that ran on the
+camera. The suite rebuilds each mod from source and compares it, byte for byte, with the recorded file. It does the same
+for stored firmware builds, which we keep as lists of differences from the official file.[^fw1]
 
 ## Pre-flash check
 
-Before any firmware build is handed over, a pre-flash check runs 18 checks on it. They cover the container and its
+Before we hand over a firmware build for a camera test, a separate pre-flash check looks at the container and its
 checksums, the start-up code, how sections load at power-on, memory that belongs to other features, and the address of
-everything our code touches. The build also starts in an emulator and runs through the menus, a shot and playback. A
-build that fails is not handed over.
+everything our code touches. Our private set-up also runs the build in the emulator, through the menus, a shot and
+playback. A build that fails either part is not handed over.
 
-The pre-flash check has its own self-test with deliberately broken builds. It also keeps every build that once failed
-on a camera, and it must still catch each of them.
+The check has its own self-test, with builds we broke on purpose and builds that once failed on a camera. It must still
+catch every one. The public `preflash-mn103` has a smaller set of checks, for builds of the stock E-M5 III 1.7 firmware
+only, and no emulator run.
 
-## Results of the first run
+## Results on 6 December
 
-The first run is the baseline for later runs. It shows how much of our earlier work could be traced back to stock and
-rebuilt exactly.[^fw1]
+We ran the suite twice that day. The first run left out the emulator and became the baseline. The counts differ a little
+between the runs, so each has its own table.
 
 | check | result |
 |---|---|
-| stored builds | 179 deltas parse. 154 are fully traceable to stock and documented. 25 have a known gap. |
-| card-mod rebuilds | 18 mods rebuilt. 16 equal the file that ran on the camera. Two rebuild to files no note records. |
-| NN player kernels | every case bit-exact in the strict engine simulator |
+| stored builds | 179 read correctly. 154 trace back to stock with full records, and 25 have a known gap |
+| card-mod rebuilds | 18 rebuilt. 16 equal the file that ran on the camera. Two match no file in our notes |
+| network player programs | every case bit-exact in our image-engine simulator |
 | guard on sources | 4,206 files, no forbidden console command |
-| guard on patch-site lists | 262 sites, none in a protected range |
+| guard on patch lists | 262 sites, none in a protected range |
 | guard on packages | 123 packages, every card mod clean, every firmware clean or explained |
 
-*Results of the first run.[^fw1]*
+*The first run, without the emulator.[^fw1]*
 
-## Results of the full run
-
-The second run on the same day included the emulator tier.[^fw2] It gave 17 passes, no failures and three skips. The C kit
-tests were skipped because they need the kit's own compiler and simulator. The training export check was skipped because it needs
-the training library.
+The second run, that evening, included the emulator. The C kit's two tests were skipped because its compiler and simulator
+weren't installed there, and the training export check because it needs the training library.[^fw2]
 
 | check | result |
 |---|---|
-| pre-flash self-test | 30 mutants and known-bad builds, each caught by the check meant to catch it. Stock passes. |
+| pre-flash self-test | 30 broken or known-bad builds, each caught by the check meant to catch it. Stock passes |
 | card mods in the emulator | the heat and battery logger, the histogram and the display mods start under their loaders and write their files |
-| card-mod rebuilds | 18 mods rebuilt, all equal to the recorded files |
-| stored builds | 180 deltas rebuilt and guarded, no protected byte changed |
+| card-mod rebuilds | 18 rebuilt, all equal to the recorded files. The list of recorded files had been brought up to date since the first run |
+| stored builds | 180 rebuilt and checked, no unexplained change to a protected byte |
 | guard on packages | 119 packages, all clean or explained |
 
-*Results of the full run with the emulator tier.[^fw2]*
+*The full run, with the emulator.[^fw2]*
 
 ## Limits
 
-An emulator doesn't model everything. So each feature in the test list also names what only a camera run can show,
-such as how fast detection runs. Camera runs follow a written procedure with a way back to the official firmware. The
-result is written down before the next build starts.
+An emulator pass can miss a fault that stops the camera from starting. One of our November builds restarted over and over
+at power-on, because it used a part of the program before the camera had finished loading it. The same build had passed
+the emulator, which doesn't load the sections the way the camera does.[^cam2]
 
-The emulator has no sensor, lens, image engine timing or flash timing. Section loading at power-on is only partly
-modelled. Patch sites that the emulator never runs stay untested there. These are listed per feature in the inventory
-and left to camera runs.
+Our emulator set-up on 6 December also had no sensor, no lens, and no real timing for the image engine or the flash. A change
+in code that the emulator never runs stays untested, and so does anything about speed, such as how often detection can
+run. [What om-emu can do](../tools/om-emu.md) has the current limits.
+
+Camera runs follow a written procedure that includes a way back to the official firmware. We write down the result
+before starting the next build. The way back has limits of its own, which are on [Recovery](../firmware/recovery.md).
 
 ## Further reading
 
 - [Heat and battery limits](../hardware/thermal.md) explains the heat protection that the tests guard.
-- [Recovery](../firmware/recovery.md) covers the way back to the official firmware.
-
-## Address reference
-
-| what | where |
-|---|---|
-| protected list (seed and generated) | `tests/safety/protected-seed.csv`, `tests/safety/protected.csv` |
-| explained changes | `tests/safety/allow.csv` |
-
-*Where the protected list and the allow file live.*
+- [What om-emu can do](../tools/om-emu.md) says what an emulator run covers on each body.
+- [om-emu additions](../tools/om-emu-additions.md) has the write check from the start of this page.
+- [Failure patterns](failure-patterns.md) lists the camera failures behind many of these checks.
 
 ## Sources and dates
 
-[^fw1]: Our test suite, written and run on 2026-12-06 in the features repository, `tests/`.
-[^fw2]: Full run with the emulator tier, 2026-12-06 evening, report in the project files.
+[^fw1]: Our test suite, written and run on 2026-12-06. The suite isn't published.
+[^fw2]: Full run with the emulator tier, 2026-12-06 evening.
+[^cam1]: Seen on our E-M5 III using XF2 test firmware. See [the code-write check](../tools/om-emu-additions.md).
+[^cam2]: Seen on our E-M5 III using test firmware, 2026-11-19. Our test firmware is based on the stock 1.7 software.
+[^emu1]: Seen in om-emu with our patches, 2026-11-23, on the broken build, its repair, and stock E-M5 III 1.7 and OM-5 II
+    1.1.
 
 ## History
 
-- First version.
+- 2026-12-29: we wrote that the watchdog restarts the camera if it hangs. Some hangs leave the watchdog running, so that
+  was too broad. We also gave the pre-flash check a count of 18, which didn't match its own list.
 - Added the full run with the emulator tier (2026-12-06).
+- First version.
 

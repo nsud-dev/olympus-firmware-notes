@@ -74,17 +74,17 @@ Sources: [settings and menus: setting ids to properties](../firmware/settings-an
 ## 2. Storage
 
 High Res Shot is one of the properties in store 50, the user-settings store. The **store** holds a 256 KiB
-image, the live byte block in RAM. Its saved flash copy is called a **bank**. At boot the settings code loads
+image, the live byte block in RAM. Each saved copy in flash is called a **bank**. At boot the settings code loads
 the saved data and builds a property lookup, so callers can ask for a property by number.
 
 The **registry** is the store’s ordered list of properties. Values are packed in that order without ids alongside them.
 Inserting a property in the middle would shift every later value, so saved settings would be read from the wrong places.
 The stock values end before the image does, leaving a tail that still travels with the saved image.
 
-Each saved copy carries the store id and a checksum. Where a store keeps two banks, a counter picks the newer valid one.
-Our save trace found one bank for store 50. Boot loads the whole bank when it is valid. If boot cannot load a valid
-copy, the settings code rebuilds the defaults. How the registry maps each property to its offset in the image is still
-partly open.
+Each saved copy carries the store id and a checksum. Store 50 has two banks in flash. The camera alternates between them
+when it saves, and a counter picks the newer valid one at boot. Boot loads the whole bank when it is valid. If boot
+cannot load a valid copy, the settings code rebuilds the defaults. Each value follows the last in
+registry order, aligned to its own size.
 
 <details><summary>Where in the firmware</summary>
 
@@ -94,7 +94,8 @@ partly open.
 | High Res Shot in the list | 0x600bcc48 | [code] |
 | property get / set | 0x6005ce6b(prop, index, 0) / 0x6005cf1c(prop, index, 0, value) | [code] |
 | bank validity | header store id and 16-bit sum of zero, with a counter to choose among valid copies when there are two | [code] |
-| load at boot | store 50 has one bank in the save trace, whole bank into the image via 0x6005aa15 → 0x6005ad45 | [code] 2026-11-18 |
+| load at boot | whole bank into the image via 0x6005aa15 → 0x6005ad45 | [code] 2026-11-18 |
+| store 50 banks | 0x40240000 and 0x40280000 in flash, with a RAM cache at 0xa294e000 | [code] 2026-11-25 |
 
 *The settings store in the firmware.*
 
@@ -173,8 +174,8 @@ sub-index and hand them to the property access code. On this path the property a
 location in RAM.
 
 The menu's place for the row and the store's place for the value can therefore change independently. Some
-other values bypass these accessors, and the special paths for ids such as 6000 and for custom modes are
-only partly traced.
+other values bypass these accessors, and the special paths for ids such as 6000 are only
+partly traced. The [OM-5 II settings map](../bodies/settings-map-om5ii.md#custom-modes) says how custom modes are kept.
 
 <details><summary>Where in the firmware</summary>
 
@@ -308,7 +309,7 @@ Sources: [submenu pages](../firmware/settings-and-menus.md#submenu-pages).
 |---|---|---|---|---|---|---|
 | setting-to-property table | mapped | matching opening entries | matching opening entries | matching opening entries | matching opening entries | matching opening entries |
 | setting id for property 0xf1a1 | 772 | 771 | 770 | 771 | 770 | 779 |
-| ordinary id range | 0–1649 | 0–1892 | not checked | not checked | not checked | not checked |
+| ordinary id range | 0–1649 | 0–1892 | not checked | 0–2264 | not checked | not checked |
 | top-level menu and row count | seven rows in Shooting Menu 2 | seven rows in Shooting Menu 2 | not checked | OM-1-style menus | OM-1-style menus | not checked |
 
 *Settings and menu details across camera bodies. The property number matches. Its High Res Shot meaning outside the E-M5 III is inferred.*
@@ -321,5 +322,11 @@ Sources: [setting ids across bodies](../firmware/settings-and-menus.md#same-tabl
 - [Saved settings and menu rows](../features/saved-settings-and-menu-rows.md) describes the Live ND rows and the boot
   lesson.
 - [Boot and sections](../firmware/boot-and-sections.md) explains when each section becomes ready.
-- Research gaps lists the open questions.
+
+## History
+
+- 2026-12-29: the guide said how the registry maps each property to its offset was partly open. The rule is known. Values
+  follow registry order, each aligned to its own size.
+- 2026-12-29: the guide said store 50 has one bank. It has two. The
+  [older reading](../firmware/settings-and-menus.md#history) took a copy in RAM for a bank.
 

@@ -7,7 +7,7 @@
 Half-press the shutter on an E-M5 III and the first code to run is a short interrupt handler. It records the new state
 in the key image and wakes the UI_IN task. UI_IN turns that change into the app event "key 0x100 pressed" and posts it
 to a queue, where the HLS_EVENT task picks it up and hands it to whatever screen is open. The firmware also has a stock
-way to press buttons over Wi-Fi, which we use for testing.
+way to press buttons over Wi-Fi. We haven't tried it on the camera.
 
 ## Key points
 
@@ -223,7 +223,7 @@ fake those events.
 
 *The shell's key commands.*
 
-Sources: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses), remote test rig.
+Source: [Wi-Fi debug shell](../features/wifi-debug-shell.md#simulated-button-presses).
 </details>
 
 ## Our features

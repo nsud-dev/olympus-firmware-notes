@@ -3,7 +3,7 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 To draw a line on the E-M5 III, you tell the camera how wide it is and how tall it is.
 [`gpiDrawOsdLine`](osd-drawing.md#the-draw-calls) takes the position of one corner and the dimensions of
@@ -180,7 +180,7 @@ The register dump below was taken at the shooting screen in om-emu on the E-M5 I
 | AREA22/23/24 (`+0xf8`/`+0xfc`/`+0x100`) | `0x1e02d0` / `0x80008` / `0x1e0` | `0x300400` / `0x260026` / `0x300` | video area: TFT 720 × 480 at (30, 8). EVF 1024 × 768 at (48, 38) |
 | DMA12/13/14 (`+0x44`/`+0x48`/`+0x4c`) | `0xafef9800` / `0xafcec800` / `0xafadf800` | same | OSD1/2/3 buffer = pools `0x0b00`/`0x0c00`/`0x0d00`. Flips by `0x106800` (two records) to `0xafdf3000`/`0xafbe6000`/`0xaf9d9000` |
 | DMA18/19/20 (`+0x5c` to `+0x64`) | `0xe` | `0xe` | OSD stride 14 × 64 = 896 B |
-| DMA7 (`+0x30`) | `0x7` | `0x7` | only OSD1-3 enabled (no live view in the emulator) |
+| DMA7 (`+0x30`) | `0x7` | `0x7` | only OSD1-3 enabled (no live view in this run) |
 | RSZ18/24/30 | 0 (1:1) | `0x11`, step `0x9fc` | OSD scaling: none on the TFT, 640 to 1024 on the EVF |
 | OSD7-9 (`+0x2e0` up) | `0x100` (100%) | `0xcc` (80%) | OSD plane level |
 | SYNC2 / SYNC8 | `0x1ef` (495 lines) | SYNC8 `0x339` (825 lines) | vertical totals |
@@ -250,8 +250,9 @@ the wheel as a picture. Look instead at the little dots running out to the rim. 
 firmware asked OpenVG for positions along a path eight times. The dots and handle are pictures too. The
 geometry tells the camera where to put them.[^emu4]
 
-The E-M5 III's `c3d` task uses the vector processor for Color Creator. The Color and Mono Profile editors
-we added use it too. The [profile editor](../features/pen-f-profiles.md#on-camera-editor) shows how the GUI
+On the E-M5 III, OM-5 and OM-5 II, the `c3d` task has code to use the vector processor for Color Creator, Art Filter
+selection, Part Color and the two scene-mode screens. The [draw kinds](c3d-gpu.md#other-cameras) differ by
+camera.[^fw8] The Color and Mono Profile editors we added to the E-M5 III use it too. The [profile editor](../features/pen-f-profiles.md#on-camera-editor) shows how the GUI
 starts it and how its layer reaches the screen.
 
 - Block0 carries an **OpenVG 1.x** library with **EGL**, from Digital Media Professionals (DMP). It has 95 `vg*`
@@ -260,8 +261,8 @@ starts it and how its layer reaches the screen.
 - The DMP extensions include `vgCreateImageDataDMP`, `vgCreatePathDataDMP`, `VG_DMP_multi_draw_image`,
   `VG_DMP_image_native_format` and `EGL_DMP_commandbuffer_attributes`. There are no shader or OpenGL ES drawing
   names.[^fw2]
-- So c3d draws with OpenVG paths, paints and images into an EGL surface, the 256 × 256 RGBA draw buffers. The renderers
-  we ported call this library.[^fw2][^inf2]
+- So c3d draws with OpenVG paths, paints and images into an EGL surface. For Color Creator the result goes into a pair of
+  256 × 256 buffers with 4 bytes per pixel. The renderers we ported call this library.[^fw2][^inf2]
 
 The [c3d GPU reference](c3d-gpu.md) gives the registers, command lists, task commands, 147 library entry points
 and display path. The layer is VSC **IMG2**, set by DISP_SET_LAYER_CUSTOM.[^fw3]
@@ -275,33 +276,49 @@ and display path. The layer is VSC **IMG2**, set by DISP_SET_LAYER_CUSTOM.[^fw3]
 
 *Graphics library names by body. String scan of each body's block0.[^fw2]*
 
-The PEN-F firmware suggests an older library, still with `vgCreateImageDataDMP`. Names missing on the OM-5, E-M1 III and OM-5 II
-(`COLOR_CREATER`, `gpiUpdateDisplay`) may sit in their compressed parts.[^fw2]
+The PEN-F firmware suggests an older library, still with `vgCreateImageDataDMP`. On the OM-5, E-M1 III and OM-5 II this
+scan missed names that sit in the compressed parts of the firmware, such as `gpiUpdateDisplay`. A later check found all
+nine draw-kind names on the OM-5 and OM-5 II.[^fw2][^fw8]
 
 ## om-emu and the display
 
-On the E-M5 III, stock om-emu at `ccfe2e0` can show the labels for Color Creator while leaving the space
-for the wheel empty. To see the wheel we had to make the emulator display IMG2 and supply the pixels to put
+On the E-M5 III, stock om-emu at `ccfe2e0`, from November 2026, could show the labels for Color Creator while leaving
+the space for the wheel empty. To see the wheel we had to make the emulator display IMG2 and supply the pixels to put
 there. Testing those two changes separately let us check the position of the wheel before we could draw it.[^emu4][^emu5]
+The tests in this section used that version. [What om-emu does now](#om-emu-since-then) comes after this list.
 
 - **Stock om-emu** runs the GUI, `osddraw` and the display task natively. It models the OSD engine and VSC
-  kind 2 registers, latches, OSD planes, palettes, scaling and stacking. Our `emurun.mjs` saves the composed
-  frame. We use findings from this third-party emulator, without copying its code.[^emu1]
+  kind 2 registers, latches, OSD planes, palettes, scaling and stacking. We save the composed frame with a script of
+  our own. We use findings from this third-party emulator, without copying its code.[^emu1]
 - **Our compositor patch** adds 32-bit IMG planes with per-pixel opacity. It can display an existing buffer
   without running a graphics processor. We used a buffer from our ported editor on the camera.[^emu4]
 - **Our JavaScript replacement for OpenVG** lets the camera's own Color Creator code draw the wheel and
-  respond to keys. It substitutes for library calls. There is no model of the GPU itself.[^emu4]
+  respond to keys. It substitutes for library calls. The stand-in doesn't model the GPU itself.[^emu4]
 
-Stock om-emu drives live view only on the OM-1. On the E-M5 III even our patch leaves live view (format 0)
-undrawn. The emulator skips histogram measurement, highlight and shadow warnings and peaking. It can test
-an overlay such as frame lines, but it can't test a routine that reads the live picture.[^emu1][^emu4][^inf1]
+At `ccfe2e0` om-emu drove live view only on the OM-1. On the E-M5 III even our patch left live view (format 0)
+undrawn, and histogram measurement, highlight and shadow warnings and peaking were skipped. We could test
+an overlay such as frame lines, but not a routine that reads the live picture.[^emu1][^emu4][^inf1]
+
+### om-emu since then
+
+The version we read on 29 December 2026 (`9aa22f3d`) does more on the E-M5 III, OM-5 and OM-5 II.[^up1]
+
+- **The c3d layer.** It draws IMG planes in format 3 without our patch. With an option, a
+  [model of the GPU](c3d-gpu.md#the-gpu-model-in-om-emu) draws Color Creator's wheel from the firmware's own commands.
+- **Live view.** The live-view plane is black unless you give the emulator a scene to show. There is no sensor or
+  camera image processing behind that scene.
+- **Measurements.** The histogram counts are modelled. Warnings and peaking can be switched on, and how they mark the
+  picture is assumed. Of these three cameras, the listed peaking tests cover the OM-5 and OM-5 II.
+- **Pictures.** Run-length pictures sent without a colour table are drawn, by an inferred rule.
+
+None of it is a camera result. Colours, timing and whatever the real GPU does still need the camera.
 
 ### Showing the c3d layer in om-emu
 
 On the E-M5 III at `ccfe2e0`, the stock VSC compositor (`emu/src/dev/vsccompose2.mjs`, kinds 2 and 3)
-skips every enabled IMG plane as “not modelled”. It draws only the OSD planes. The DMP OpenVG library and
-c3d task also stay dormant. The OM-3 notes (`docs/hle-gaps.md` 4.12) describe the same empty wheel layer
-on that body.[^emu5]
+skipped every enabled IMG plane as “not modelled”. It drew only the OSD planes. The DMP OpenVG library and
+c3d task also stayed dormant. The OM-3 notes of that version (`docs/hle-gaps.md` 4.12) described the same empty wheel
+layer on that body.[^emu5]
 
 **What the layer is on the E-M5 III.** It is two flipping 256 × 256 draw buffers with 4 bytes per pixel. Byte 0 is
 alpha, and bytes 1-3 are colour, decoded as BGR. It is shown at (432, 112) on the rear screen.[^cam1] It is VSC plane
@@ -353,8 +370,8 @@ and 2, om-emu draws all OSD layers over IMG2 under every OSD1 order code.[^emu4]
 All six orders come from om-emu's inferred `ORDER_CODES` table and plane order.[^emu4] The camera showed
 the profile editor labels over the IMG2 wheel. That observation can't distinguish the six orders.[^cam3]
 
-**Drawing the wheel.** The stock emulator substitutes for the GUI's background drawer. Its module
-acknowledgement code (S-MODACK, `emu/src/lab/camapp.mjs`, queue C3D) answers at the bridge without running
+**Drawing the wheel.** At `ccfe2e0` the stock emulator substituted for the GUI's background drawer. Its module
+acknowledgement code (S-MODACK, `emu/src/lab/camapp.mjs`, queue C3D) answered at the bridge without running
 the c3d tasks. The GUI waits for c3d's completion reply to clear its busy word (`0x61600ba0`), so an editor
 can stall after the first key.[^emu4][^emu6]
 
@@ -372,22 +389,22 @@ the real library to capture its command lists without rendering them.
 - **Frame done.** `c3d_main` answers the GUI's command 46 late. It saves the request and replies on command 48.
   `c3d_sub` posts command 48 when it gets command 3 (the GPU's frame-done) while `c3d_exe`'s draw flag is set. Without
   a GPU, post command 3 to `c3d_sub` after each draw that swapped.
-- **Sprite sheets** come from the resource reader (category `0x8006`). om-emu runs no resource loader for the E-M5 III, so serve
-  them from block2.
+- **Sprite sheets** come from the resource reader (category `0x8006`). That version ran no resource loader for the E-M5 III, so
+  our stand-in serves them from block2.
 - **GPU registers.** Treat the DMP GPU registers as plain stub memory. The DMP memory manager is given two pools
   (`0xa46ce6c0` + `0x80000`, `0xa474e6c0` + `0x680000`), and allocations come from the second.
-- **Not modelled:** gradient paints, dashes, blend modes other than source-over, and masks.
+- **Not in our stand-in:** gradient paints, dashes, blend modes other than source-over, and masks.
 - There is no stock-versus-camera pixel comparison yet. The camera dump we have is from the ported editor, not stock
   Color Creator.
 
-Other om-emu limits met while building the profile editors are on
-UI drawing lessons, with the tools that worked. They include 4-bit
-pictures without a colour table (fixed by our patch 0004, see [OSD drawing, pictures](osd-drawing.md#pictures)), the
-histogram drawn as a stand-in block, and the editor closing after about 6 s without keys.[^emu4][^emu7]
+We met three more limits of that version while building the profile editors. 4-bit pictures without a colour table were
+missing until our patch 0004 ([OSD drawing, pictures](osd-drawing.md#pictures)). The histogram was drawn as a stand-in
+block. The editor closed after about 6 s without keys.[^emu4][^emu7]
 
 **More screens and a stand-in live view.**[^emu4]
 
-- The ART carousel matches the camera's artwork, checked by eye. Part Color (SCP, ART14) draws.
+- With our stand-in for OpenVG, the ART carousel matches the camera's artwork, checked by eye. Part Color (SCP, ART14)
+  draws.
 - Patch 0003 adds `OM_BACKDROP` (`session.mjs`) and `BACKDROP` (`c3drun.mjs`). These draw a 720 × 480 RGB picture
   under every plane, so OSD and IMG2 transparency show. The picture comes from `c3d/backdrop.py`: a generated
   lake-at-dusk landscape by default, a hard-edged test scene with `--test`, or a photo.
@@ -395,17 +412,17 @@ histogram drawn as a stand-in block, and the editor closing after about 6 s with
 
 ### Missing pictures in om-emu
 
-A missing AF grid can look like a problem with the layer order. Check the bitmap errors first. Before patch
-0004, stock om-emu refused run-length pictures sent without a colour table. It reported `osd-engine ERROR BMP_LUT`
-only on stderr, so a screenshot could look complete. See the [picture encoding](osd-drawing.md#pictures).[^emu7]
+A missing AF grid can look like a problem with the layer order. Check the bitmap errors first. At `ccfe2e0`, before our
+patch 0004, om-emu refused run-length pictures sent without a colour table. It reported `osd-engine ERROR BMP_LUT`
+only on stderr, so a screenshot could look complete. om-emu has drawn them itself since pull request #10.[^up1] See the [picture encoding](osd-drawing.md#pictures).[^emu7]
 
 Re-running with 0004 restored the AF target grid and the boxes under its icons. The older ART selection screen
 lacked 7 pictures including the translucent title bar under the art name, SCN lacked 2 (title bar) and Color
 Creator lacked 1. Whether the exposure-value box was missing on the shooting screen remains unresolved.
 `c3drun.mjs` now prints `ENGINE_ERRORS {name: count}` at the end. Any count means the picture is incomplete.[^emu7]
 
-The three patches applied in order to the MIT-licensed emulator at `ccfe2e0`.
-Recheck before changing the base, particularly `host/session.mjs`.[^emu8]
+The three patches we used for these pictures applied in order to the MIT-licensed emulator at `ccfe2e0`.[^emu8]
+[Our om-emu additions](../tools/om-emu-additions.md) lists every patch.
 
 [Drawing on the GUI layers](osd-drawing.md) gives the calls, arguments, palettes, layer order and animation
 examples for the E-M5 III and comparisons with other bodies.
@@ -495,6 +512,8 @@ work, and amber for a correction.
 [^fw3]: Read in the firmware, 2026-11-21.
 [^fw4]: Read in the firmware, 2026-11-22.
 [^fw7]: Read in E-M5 III 1.7 firmware, 2026-12-14. Checked the crop path, address setter and caller in `display_update_through_image`, including the HDMI layout switch.
+[^fw8]: Read in the firmware of each camera named, 2026-12-25. See [Vector GPU](c3d-gpu.md).
+[^up1]: From the om-emu project's documentation, change notes and test list at [`9aa22f3d`](https://github.com/flatpanda/om-emu/commit/9aa22f3d), read 2026-12-29. We haven't repeated its tests.
 [^inf4]: Inferred for the E-M5 III from the [OM-5 II live-view builder trace](../guides/live-view.md#3-from-raw-frame-to-picture), 2026-11-30.
 [^cam3]: Seen on our E-M5 III in the profile editor. See the [camera observation and emulator tests](osd-drawing.md#stacking).
 [^emu10]: Seen in om-emu on the E-M5 III 1.7 image, 2026-11-21. See [draw calls](osd-drawing.md#the-draw-calls) and [palette opacity](osd-drawing.md#colours-and-transparency).
@@ -529,4 +548,6 @@ work, and amber for a correction.
 - 2026-12-16: the 128 positions count drawing steps. The earlier description assumed one fill per measured bin.
 - 2026-12-16: the final live-view writer remains unknown. The no-copy observation applies to the display
   update. The camera observation establishes labels above the wheel, leaving the order between GUI layers open.
+- 2026-12-29: corrected. The page gave the limits of the November version of om-emu as if they were current, and named
+  only Color Creator as a stock use of the vector GPU.
 

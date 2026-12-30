@@ -3,38 +3,59 @@
 <!-- house style -->
 <!-- catalogue -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 These are the mistakes that cost us a firmware flash, a battery pull or a day of work, written down so nobody repeats
 them. Read them before designing a build, and add to the list whenever something goes wrong or a belief turns out to be
 false.
 
-Each section covers one area. A bullet starts with the rule we follow now, then gives what the camera did and why. Near
-the end are the beliefs we held and later corrected, and the dead ends not worth retrying. Addresses are in the
+Each section covers one area. A bullet starts with the rule we follow now, then gives what the camera did and why. If
+something has just gone wrong, start with [What did the camera do?](#what-did-the-camera-do). Near the end are the beliefs
+we held and later corrected, and the dead ends not worth retrying. Addresses are in the
 [Address reference](#address-reference).
 
 ## Summary
 
 - Every address is checked. A pool table address with a one-digit typo reset the camera on the shutter press across 4
   flashes, and the simulators had copied the same typo.[^cam4]
-- Hooks into sections that are not loaded yet need a guard. Test builds with a section end raised right up to memory
-  another core uses reset the camera at every power-on, and that is the likely cause. At least one cache line must stay
-  free, better 4 KB.[^cam6][^cam10]
+- A hook can run before its section is ready. It needs a guard.[^cam6]
+- Some test builds restarted once at every power-on. We think we left too little space between a section end and memory
+  another core uses. Leave at least one cache line free, preferably 4 KB.[^cam10]
 - The main pool is two blocks, and a linear stride wrote 32 MB outside a frame slot. Buffer pools share memory by mode,
   so the unused tail of a slot is not free RAM.[^cam5][^fw12]
-- The emulator is not a boot test. om-emu skips the real start-up chain and the shooting state machine. A static check
-  of the start-up path catches what it misses.[^fw6][^fw5]
+- The emulator is not a boot test. For the E-M5 III, OM-5 and OM-5 II, om-emu skips the real start-up chain and puts a
+  stand-in where the shooting state machine would run. We check the start-up path separately, without running
+  it.[^fw6][^fw5]
 - 26 corrected beliefs and the approaches we dropped are listed with the reason, so nobody repeats them without a new
   idea.
 
 *Other cameras: Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-P7, E-M10 IV and TG-7. [All cameras](../bodies/cameras.md).*
+
+## What did the camera do?
+
+These are failures we met, with the place to read about each. The same symptom can have other causes.
+
+| what happened | where to look |
+|---|---|
+| black screen after a new build | [writes into the loaded program](#cache-and-card-files) |
+| restarts over and over at power-on | [sections that aren't ready](#start-up-and-sections), [a request file left on the card](#start-up-and-sections) |
+| one restart at every power-on | [a section end raised too far](#start-up-and-sections) |
+| reset on the shutter press | [a wrong address](#addresses) |
+| reset when MENU is pressed | [picture lists made longer](#menus-and-screens) |
+| reset after changing code in memory | [writing through the cache](#cache-and-card-files), [state kept in the program](#memory-and-buffers) |
+| freeze the next time the engine is needed | [a refused image-engine record](#image-engine) |
+| reset or hang around starting or stopping Wi-Fi | [the ARM co-processor](#arm-co-processor) |
+| empty log files | [how to write card logs](#cache-and-card-files) |
+| works in the emulator, fails on the camera | [what an emulator pass covers](#testing-and-tools), [memory that isn't zero](#memory-and-buffers) |
+
+*Failures we met and the section that covers each.*
 
 ## Addresses
 
 Most early failures came from a wrong number, not a wrong idea. A one-digit typo or a misnamed function looks
 plausible in a listing, so every address is checked against the stock firmware.
 
-- **Every address goes through `check_addrs.py`, and simulators never use values from notes.** A pool table address
+- **Check every address against the stock firmware, and never copy one from notes into a simulator.** A pool table address
   with a one-digit typo reset the camera on the shutter press across 4 flashes. The typo had been copied into the
   simulators too, so they agreed with it.[^cam4]
     - The same typo in `drive_stub` made Pro Capture H reset the camera. Pro Capture H works once it is
@@ -56,8 +77,8 @@ ready.
   KB is camera-proven. Our later Live ND test builds raised the section 10 end to the first byte of the CPU 1/2 code
   buffer, and the camera then reset once at every power-on. The reset was gone in a build with the stock end, which also
   had our settings page switched off and other changes, so the raised end is the likely cause.[^cam10]
-- **Section 7 is read second but ready late.** Never jump from a boot path in sections 1 to 6 into sections 7 to 10
-  without a ready-bit guard. The boot loader's access monitor traps the early access, and one test build boot-looped
+- **A section can be loaded and still not be ready.** Sections are read in order, 1 to 10, but 7 to 10 become ready
+  together at the end. Never jump from a boot path in sections 1 to 6 into sections 7 to 10 without a ready-bit guard. The boot loader's access monitor traps the early access, and one test build boot-looped
   this way. om-emu and our first static check both missed it.[^cam14]
 - **Keep the rescue card's update folder clean.** The boot-area updater that runs when OK is held acts on more than the
   usual update file. It writes some other names straight to flash, and among several update files it picks the highest
@@ -73,8 +94,9 @@ ready.
   whole file hide this.[^ext3]
 
 > [!WARNING]
-> A card update writes block0 last (LUKE, PIC, RESCOM, OSD, then USR), and erases each in full first. A power cut in
-> the last phase leaves no updater to recover with. Use a full battery and never interrupt a solid lamp.[^fw6]
+> A card update writes block0 last (LUKE, PIC, RESCOM, OSD, then USR), and erases each in full first.[^fw6] A power
+> cut in the last phase can leave the main program incomplete. The boot-area updater doesn't need block0, but recovery
+> from that has never been tested.[^fw23] Use a full battery and never interrupt a solid lamp.
 
 ## Memory and buffers
 
@@ -85,8 +107,8 @@ keep our code inside the memory it was given.
   sets it whenever d1 >= 4 and `bhi` (C = 0 and Z = 0) falls through at once. Use `sub 4,d1` / `bhi`, or a count with
   `bne`. Our Doom loader's bss clear did this and left C images with stale variables.[^cam-lad]
 - **Never trust borrowed pool memory to be zero, and test with junk in it.** om-emu's RAM starts at zero, the camera's
-  pool slots hold old frames. Clear what you use, and run mod checks with `OM_EMU_POOL_FILL`.[^cam-lad]
-
+  pool slots hold old frames. Clear what you use, and test with the memory filled with junk. We use a local om-emu patch
+  for that, which isn't published.[^cam-lad]
 - **Ask the pool for an address.** The main pool is two blocks, with ids 9 to 20 in the second block. We computed a
   linear stride and wrote 32 MB outside a frame slot. Use the vtable of the actual object.[^cam5]
 - **CPU samples only below `0xc0000000`.** The second main-pool block isn't CPU-readable the way we read it, and
@@ -203,10 +225,11 @@ over the wrong memory, can freeze or reset the camera.
 - **OM-5 image-engine request packets are 8 bytes bigger than the E-M5 III's.** They are 84 B against 76 B, with the
   payload slot at +71 against +63. So donor setters can't go straight into the E-M5 III programming tables. Use an
   indirect shadow payload as Live ND job 11 does.[^fw5]
-- **An early E-M1 III-based port blob was unusable.** A porter bug overlaid 42 trampolines (`0xd0` B) on the rodata
-  base, so 181 rodata and RAM references were `0xd0` low. The E-M5 III iseq task never dispatches ND event bits `0x10`
-  to `0x80`. A failed finish never called done, which hangs the sequencer. Those stages were flag-off regression
-  builds only, and a reviewed engine fixed the shift.[^fw1]
+- **Check what a porting tool produced before trusting it.** Our first Live ND code came from the E-M1 III, moved over by a
+  tool that placed 42 short jump stubs (`0xd0` bytes) on top of the start of the read-only data. That left 181 references
+  to data and RAM `0xd0` too low. The code had two more faults. The E-M5 III's image-engine task never passes on ND event
+  bits `0x10` to `0x80`, and a failed finish never reported that it was done, which hangs the shooting sequencer. We had
+  only used those builds with Live ND switched off, and a reviewed version of the tool fixed the shift.[^fw1]
 - **Donor jobs loaded over job 9's RAM break High Res Shot, not normal photos.** Job 9 is the 8-frame High Res
   compose. A normal photo is developed by the fixed image pipe (`0x9f000000`) and runs no image-engine job.[^fw21]
 - **Know which camera jobs share your engine slot.** In the OM-5 II program, the S-AF job and the Live ND job use slot
@@ -300,18 +323,22 @@ Reviewing our own streaming code turned up three mistakes. The rules keep them f
 The emulator and our checks catch many mistakes before a flash, but each covers only part of the camera. Knowing what
 a pass does not cover matters as much as the pass.
 
-- **om-emu is not a boot test.** It never runs the boot stub, the section loader or USRSTART2-5, because its lab ends
-  the init task. A build that breaks the start chain or the card updater's start can pass every om-emu script. Use
-  `recovery_reach.py` for boot-path changes and `fupcheck.mjs` for the updater.[^fw6]
-- **An om-emu pass covers only boot, UI, menus and settings.** om-emu stands in for the shooting state machine, burst,
-  the image engine, block2, the ARM, CPU1-3 and boot from reset. Hooks there are never reached, such as the Live ND
-  sites and the HHHR hook. Check coverage (`WATCH_PCS`) to see if a hook ran.[^fw5]
-- **Delete the result JSON before each om-emu run.** An om-emu run that crashes during `open_session` writes no result
-  file. A bisect that reads a fixed result path then sees the last pass, which is stale. Our `bisect3+.py` does
-  this.[^fw5]
-- **Run `preflash.py` on every build before it is zipped for flashing.** It caught a boot-race hook statically, and
-  found Live ND guards overlapping an HHHR guard. om-emu alone passed a build with a hook into never-loaded code,
-  because it doesn't run that path.[^fw6]
+- **om-emu is not a boot test.** On the E-M5 III, OM-5 and OM-5 II it never runs the boot stub, the section loader or
+  USRSTART2-5, because its lab ends the init task. A build that breaks the start chain or the card updater's start can
+  pass every om-emu script. We use two checks of our own for this. One compares a build's changes with the
+  code that start-up and the card updater can reach. The other gives the update file to the camera's own validator in the
+  emulator.[^fw6]
+- **An om-emu pass covers only the interface, menus and settings.** On these three bodies it stands in for the shooting
+  state machine, burst, the image engine, block2 and the ARM, and by default CPU1-3. Hooks there are never reached, such
+  as the Live ND sites and the HHHR hook in our port. Check whether your hook ran at all before you count a
+  pass.[^fw5] [What om-emu can do](../tools/om-emu.md#what-it-does-now) has the current list, with the parts you can turn
+  on.
+- **Delete the result file before each om-emu run.** A run that crashes while opening the session writes no result, so
+  a script that reads a fixed path sees the last pass instead.[^fw5]
+- **Check every build without running it before it is packed for flashing.** Our pre-flash check caught a hook that could
+  run before its section was ready, and found Live ND guards overlapping an HHHR guard. om-emu alone passed a build with a
+  hook into never-loaded code, because it doesn't run that path.[^fw6] [Testing](testing.md#pre-flash-check) says how
+  this check differs from the public one.
 - **Disassemble the stabiliser program (LUKE) as plain `mn10300`, not `am33-2`.** Its maths extension ops (`udf`)
   share encodings with AM33 instructions, so `-m am33-2` shows `fadd`, `mcst48` and similar instructions it never
   uses. The same pass showed that LUKE has no handler for the target-position drive (`bc` id 11), which earlier notes
@@ -331,8 +358,9 @@ rules keep us from porting something that isn't there.
 
 - **The OM-5 does not switch to a "Live ND buffer layout" at run time.** Its preview ring pools are built at every
   boot like all pools, and are simply used only while the preview runs. The pool-map "flag `0x100`" is the lock-tag
-  word at pool +16, not a layout flag. Adding pools the OM-5 way would put new code in boot-time static init, which we
-  can't recover from the card if it goes wrong. Make pools lazily at preview start instead.[^fw7]
+  word at pool +16, not a layout flag. Adding pools the OM-5 way would put new code in boot-time static init. If that
+  goes wrong the camera may not start. The boot area's updater might still work, but we have never tested
+  [recovery](../firmware/recovery.md) from this failure. Make pools lazily at preview start instead.[^fw7][^fw23]
 - **A menu string is not a feature.** OM-5 II GUI strings and MODE_* keys list features the body does not offer (Human,
   Birds and Dogs & Cats subjects, ND32/64/128, Live GND imaging). They are shared OM-series UI text. Likewise the
   MDET_DL subject-detect code in the E-M1 III, OM-5 and OM-5 II is dead code. Only the E-M1X and OM-1 family ship it.
@@ -354,7 +382,7 @@ Things we thought were true, and what turned out to be the case.
 | `0x606320f2` is fwrite | it's fread. fwrite is `0x60631fe8` |
 | iseq name table is {name,id} | {u32 id, char *name} |
 | Prop 36537 is the hidden Live ND switch | a develop/gradation setting. Don't use it |
-| Card update runs from an independent loader | the SD updater is in block0 (FIRMUP_CLI) |
+| The only card updater is in block0 (FIRMUP_CLI) | the boot area has [its own](../firmware/recovery.md#stage-2), which an OK-held start can run without block0[^fw23] |
 | OM-5 II does ND64/128 | strings only. The merge stops at 16 frames (ND16). Extending the step selector adds ND32/64 to the menu, but the 16-frame merge limit stays, so the blur is at most ND16's ([Live ND](../features/live-nd.md#nd32-and-above))[^inf2] |
 | One test photo showed a merge | motion blur, retracted[^fix1] |
 | Bundled binutils has `ld` | as/objdump/objcopy only |
@@ -401,7 +429,8 @@ Approaches we tried or considered and dropped, with the reason. Please don't red
 
 ## Address reference
 
-E-M5 III 1.7 block0 addresses (base `0x60021020`) unless noted.
+E-M5 III 1.7 block0 addresses (base `0x60021020`) unless noted. Rows marked "our port" or "our build" are in our test
+firmware and are blank in stock 1.7.
 
 | item | address |
 |---|---|
@@ -440,7 +469,7 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless noted.
 
 | item | address |
 |---|---|
-| Live ND image-engine bridge | `0x607ac076` |
+| Live ND image-engine bridge (our port) | `0x607ac076` |
 | ISC dispatcher, send | `0x61206cfe`, `0x61205800` |
 | ISC lock retries | `0x61206b95`, `0x6120597e` |
 | CA9-started byte, its getter | `0xa2624f09`, `0x60059129` |
@@ -454,7 +483,7 @@ E-M5 III 1.7 block0 addresses (base `0x60021020`) unless noted.
 | stock EndTransfer path | `0x60c348fb` |
 | shooting state machine | `0x602b...` |
 | HHHR hook | `0x602a13b4` |
-| HHHR guard | `0x600d079e` |
+| HHHR guard (our port) | `0x600d079e` |
 | readout switch once misread | `0x603fceb1` |
 | metadata step (OB/WB) | `0x6040c7f5` |
 | MN103 to ARM, ARM to MN103 helpers | `0x600590c9`, `0x600590f3` |
@@ -504,15 +533,16 @@ work, and amber for a correction.
 [^fw21]: Read in the firmware, 2026-11-30 ([still develop](../firmware/still-develop.md)). The name High Res Shot is inferred.
 [^fw22]: Read in the firmware, OM-5 II 1.1, 2026-11-30 and 2026-12-23: the callers of jobs 1, 10, 12 and 18, the slot
     they use and the slot's queue. The focusing delay is inferred.
+[^fw23]: Read from a flash backup of one E-M5 III, 2026-11-23 and 2026-11-30.
 [^inf1]: Inferred for the E-M5 III, 2026-11-11, from a camera restart in fishcu/oly_fw_analysis.
 [^inf2]: Reported by another project, 2026-11-18. The 16-frame limit was read in the OM-5 II firmware by this project, 2026-12-11. Not tested on a camera.
 [^inf3]: Seen by atx's fenykl project on an E-PL3, 2026-10-19. Inferred for the E-M5 III. See our fenykl notes.
 [^pol1]: Decision 2026-10-31.
 [^pol2]: The OM-5 1.2 has been the donor since 2026-10-22.
 [^fix1]: A retracted reading. See [History](#history).
-[^cam-lad]: Camera runs LAD0-LAD4, 2026-12-04,.
+[^cam-lad]: Seen on our E-M5 III in our Doom tests, 2026-12-04.
 [^cam-addec2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-09.
-[^tool-word]: Found in our MOD15 decode tables, 2026-12-09,.
+[^tool-word]: Found in our detector's decode tables, 2026-12-09.
 [^cam16]: Seen on our E-M5 III using XF2 test firmware, 2026-12-04.
 [^cam-fp2]: Seen on our E-M5 III using XF2 test firmware, 2026-12-10.
 [^inf-fp]: Inferred from the firmware, 2026-12-10.
@@ -524,6 +554,11 @@ work, and amber for a correction.
 
 ## History
 
+- 2026-12-29: we wrote that section 7 is read second. Sections are read in number order.
+- 2026-12-29: we wrote that a power cut while block0 is written leaves no updater, and that the only card updater is in
+  block0. Both came from before we read the boot area, which has its own. Recovery from that power cut is still untested.
+  We also wrote that a fault in boot-time static init can't be recovered from the card. That was too firm, because
+  nobody has tested it.
 - 2026-12-23: we wrote that live view puts only autofocus jobs and the Live ND preview on the engine. Its frame task can
   also run jobs 1 and 10.[^fw22]
 - 2026-12-10: the live-view detection picture was thought to need Face Priority On. It doesn't, and the earlier

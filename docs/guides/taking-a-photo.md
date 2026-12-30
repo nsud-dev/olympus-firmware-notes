@@ -7,16 +7,13 @@
 ## Key points
 
 - A shooting sequencer, a state machine of 34 states, runs each shot from half-press to cleanup.
-- After a shot the sequencer goes back to waiting for the full press, so a second shot with the button held half-way doesn't refocus.
+- After a shot with the button still held half-way, the sequencer goes back to waiting for the full press and skips the focusing states. That suggests a second shot doesn't refocus, at least in S-AF.
 - The exposure lands as a raw frame in the main frame pool, and the fixed-function image pipe develops it.
 - How the exposure state runs inside is the biggest gap in what we know of this path.
 
-You press the shutter button half-way, then fully, and a moment later the photo is on the card. In the stock firmware
-one state machine with 34 states runs that whole shot, from the half-press to the cleanup. The exposure lands as a raw
-frame in the main frame pool, and the fixed-function image pipe develops it before the camera saves the picture.
-
-The state machine and the exposure set-up are well mapped, and the JPEG and card-writing paths have a reference page of
-their own. Focusing details, how the exposure state runs inside, and parts of the back end are still open.
+You press the shutter button half-way, then fully, and a moment later the photo is on the card. The state changes and
+the exposure set-up in between are well mapped, and the JPEG and card-writing paths have [a reference page of their
+own](../firmware/still-backend.md). Focusing, the inside of the exposure state and parts of the back end are still open.
 
 ## Roles
 
@@ -76,8 +73,9 @@ flowchart TD
 *One ordinary photo through the sequencer. Arrows show state changes. StlTake, where the exposure is made, has a bold outline.*
 
 After the shot, the machine goes back to **RdyTrig2Wait**, not to Idle. If you keep the button half-pressed you are
-straight back in "ready to fire", which is why a second shot doesn't need to refocus. Only when the half-press is
-released does it unwind through RdyAbort and RdyEnd.
+straight back in "ready to fire", without passing through the focusing states again. We infer that a second S-AF shot
+doesn't refocus. In C-AF the focus task may still be working. Only when the half-press is released does the machine
+unwind through RdyAbort and RdyEnd.
 
 "Standby" is a misleading name. It is the first state *after* the full press, where the shot's parameters are read.
 
@@ -237,8 +235,8 @@ Sources: [frame pools](../hardware/memory-map.md#frame-pools),
 captured raw frame for development. The recording layer fills in the black level and white balance measured for this
 frame. Neither is fixed at shot set-up. The fixed-function **image pipe** turns the raw data into YC in one base
 pass, with extra passes for art effects. The programmable image engine plays no part in [ordinary still
-development](../firmware/still-develop.md). Its jobs 3 to 9 serve multi-frame modes only (job 9 is the High Res
-Shot compose, not raw development, corrected 2026-11-30).
+development](../firmware/still-develop.md). Its jobs 3 to 7 belong to focus stacking, job 8 copies memory and job 9 is
+the High Res Shot compose.
 
 The hand-over itself is short. It pairs the frame with a free development slot, or parks it until one is free. This
 is pseudocode in our own words. Its helpers don't have names yet (see the box):
@@ -299,7 +297,7 @@ merge them before development. It changes the path in three places.
 
 1. **A state of its own.** Our builds copy the state table to free memory with extra entries, and change the chooser so
    that a single shot goes to a copy of StlTake (state 34). When Live ND is armed, that copy runs Live ND instead. When
-   it isn't, it behaves exactly like StlTake.
+   it isn't, it is meant to follow StlTake.
 2. **The high-speed stream path.** Live ND takes its frames through **StlUhs**, the stream state normally used for
    route 4. StlUhs runs at a fixed rate (60, 30, 20 or 15 frames a second) whatever the shutter speed. Each finished
    frame raises an interrupt. Because the handler runs in interrupt context, it only posts events. One to refill the
@@ -330,19 +328,23 @@ Source: [shooting sequencer](../firmware/shooting-sequencer.md#how-the-stluhs-bu
 
 *Also on the OM-5, OM-5 II, E-M1 III, E-M1X, E-PL7 and 4 other cameras. Mostly the same on the E-P5. The E-P5 has a 30-state sequencer with no Live ND, Live Composite or handheld high-res states. [All cameras](../bodies/cameras.md).*
 
-Each step checked against the firmware of other bodies. Nothing is assumed. "Not checked" means we don't know.
+"Also on" is about the overall path from half-press to card. The OM-5, OM-5 II and E-M1 III follow it with their
+own Live ND states, frame pool sizes and message layouts, and the table gives the differences we have read. The other bodies
+in that line can differ too.
+
+Each step checked against the firmware of other bodies. "Not checked" means we have no result for this table.
 
 | step | E-M5 III 1.7 | OM-5 1.2 | E-M1 III 1.6 | OM-5 II 1.1 | OM-1 | PEN-F |
 |---|---|---|---|---|---|---|
-| sequencer state table | 0x6044f9e4, 34 states | **different**: 0x60468e74; adds Live ND states 31-33 and a handheld high-res end state 34 | not checked | not checked | not checked | not checked |
-| route byte in the Standby message | byte 10 | **different**: byte 11 (`continue_mode`); Live ND flag in byte 15 | not checked | not checked | not checked | not checked |
-| chooser | 0x602b3441 | **different**: 0x602be893, also picks Live ND when its flag is set | not checked | not checked | not checked | not checked |
+| sequencer state table | 0x6044f9e4, 34 states | **different**: 0x60468e74; adds Live ND states 31-33 and a handheld high-res end state 34 | **different**: the same added states as the OM-5 | **different**: the same added states as the OM-5 | not checked | not checked |
+| route byte in the Standby message | byte 10 | **different**: byte 11 (`continue_mode`); Live ND flag in byte 15 | **different**: byte 14; Live ND flag in byte 19 | **different**: byte 12; Live ND flag in byte 17 | not checked | not checked |
+| chooser | 0x602b3441 | **different**: 0x602be893, also picks Live ND when its flag is set | **different**: also picks Live ND when its flag is set | **different**: also picks Live ND when its flag is set | not checked | not checked |
 | sensor modes (live view, half-press, still) | seen on camera | not checked | not checked | not checked | not checked | not checked |
 | raw geometry and format | seen on camera | **confirmed**: same sensor constants, and 172 of 173 calibration entries have the same id and size | not checked | not checked | not checked | not checked |
-| main frame pool | 20 slots, two blocks | **different**: 18 slots (19 in Live ND) | not checked | not checked | not checked (2 GB memory map) | not checked |
+| main frame pool | 20 slots, two blocks | **different**: 18 slots (19 in Live ND) | **different**: 50 slots, two blocks | **different**: the same buffer map as the OM-5 | not checked (2 GB memory map) | not checked |
 | image-engine jobs 0-10 | own | **confirmed**: same programs | **confirmed**: same | **confirmed**: same | **different**: new engine, no job matches | not checked |
 
-*Each step on other bodies, read in each body's firmware file.*
+*Each step on other bodies, read in each body's firmware file. The E-M1 III and OM-5 II cells for the state table, route byte, chooser and pool are from 7 December 2026.*
 
 Sources: [shooting sequencer](../firmware/shooting-sequencer.md), [memory map](../hardware/memory-map.md),
 [image engine](../hardware/image-engine.md), [sensor](../hardware/sensor.md).
@@ -354,3 +356,9 @@ Sources: [shooting sequencer](../firmware/shooting-sequencer.md), [memory map](.
 - [C++ shooting layer](../firmware/cpp-shooting-layer.md), the layer that hands shots to the sequencer.
 - [Still develop](../firmware/still-develop.md), the fixed-function image pipe and the passes that develop a still.
 - [Image engine](../hardware/image-engine.md), the programmable engine and its jobs.
+
+## History
+
+- 2026-11-30: corrected. We had read image-engine job 9 as raw development. It is the High Res Shot compose.
+- 2026-12-29: corrected. We had listed job 8 among the multi-frame jobs. It copies memory. We had also written as fact that
+  a second shot doesn't refocus. That is inferred from the states it passes through.

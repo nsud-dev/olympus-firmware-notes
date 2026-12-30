@@ -3,11 +3,20 @@
 <!-- house style -->
 <!-- one page -->
 
-*Last reviewed 2026-12-13.*
+*Last reviewed 2026-12-29.*
 
 The camera has a second drawing engine besides the 2D on-screen display (OSD) engine. It is a small vector GPU from
-Digital Media Professionals (DMP), core name SMAPH-F, driven through DMP's OpenVG 1.1 and EGL library. Only the
-colour-wheel editors use it: Color Creator, and the Color and Mono Profile editors we added.
+Digital Media Professionals (DMP), core name SMAPH-F, driven through DMP's OpenVG 1.1 and EGL library. On the
+E-M5 III, OM-5 and OM-5 II, the stock firmware has code to use it for Color Creator, Art Filter selection, the two
+scene-mode screens and Part Color.[^fw5] The Color and Mono Profile editors we added to the E-M5 III use it too.
+
+How we know differs by screen. We've seen Color Creator and Art Filter selection on our E-M5 III.[^cam2][^cam5]
+For Art Filter, the photos match the band in the renderer's code. That the GPU draws it is read from the code.[^fw1] In
+om-emu, a [model of the GPU](#the-gpu-model-in-om-emu) draws Color Creator from all three cameras' firmware.[^emu4][^up1]
+In our tests on 24 and 25 December, Art Filter selection and the scene screens opened in om-emu. We didn't see the
+model draw them.[^emu4] Part
+Color drew in om-emu on the E-M5 III's firmware in November 2026, with our stand-in for the OpenVG library.[^emu5] We
+haven't seen it on a camera.
 
 It matters to anyone who wants to draw paths, rotated sprites or scaled pictures on the screen, because the whole driver
 is already in the firmware and can be reused. The overview of both engines is on [Graphics
@@ -26,8 +35,8 @@ Addresses are E-M5 III 1.7 block0 addresses. Body text names each function by wh
   many functions are never called by stock code.[^fw1][^fw2]
 - Each finished frame goes into one of two draw buffers (256 × 256 × 4 bytes for Color Creator). The display controller
   shows it on its own image plane, IMG2, over live view and under the OSD planes.[^fw1][^cam3]
-- Drawing our own needs no new driver. Every stock renderer is a plain sequence of OpenVG calls, and stub kinds such as
-  TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
+- Drawing our own needs no new driver. Every stock renderer is a plain sequence of OpenVG calls, and on the E-M5 III, stub
+  kinds such as TG are free. Our own TG renderer draws in om-emu, but not yet on a camera.[^inf1][^emu1]
 - We can [read the command lists](#list-format) the library sends to the GPU. Our hand-made rectangle matched the
   library's pixel list, but we haven't seen the GPU draw it from our lists.[^fw1][^emu1]
 - The E-M1 III, OM-5 and OM-5 II use the same SMAPH-F core as the E-M5 III. The OM-1 line has a "K3000" core, and the
@@ -103,12 +112,12 @@ not given.*
 
 | from | to | what moves | path | started by | how often |
 |---|---|---|---|---|---|
-| GUI screen task (Color Creator, profile editors) | `c3d_main` | START, UPDATE, END per kind. A key sends cmd 46 | BackGroundCtrl bridge, `c3d_main` mailbox | GUI | per screen and per key[^fw1] |
+| GUI screen task (Color Creator, Art Filter, scene screens, profile editors) | `c3d_main` | START, UPDATE, END per kind. A key sends cmd 46 | BackGroundCtrl bridge, `c3d_main` mailbox | GUI | per screen and per key[^fw1] |
 | `c3d_main` (49 commands, one kind active) | `c3d_exe` | cmd and block: START, DRAW 3-11, END, with the copied UPDATE block | `c3d_exe` mailbox | `c3d_main` | per command[^fw1] |
 | `c3d_exe` | `c3d_main` | 12-byte answer | reply mailbox | `c3d_exe` | per command with a reply mailbox[^fw1] |
 | `c3d_exe` (kind renderer, OpenVG 1.1 and EGL through the DMP client library) | `DMP_RD_MGR` | VG kick with 2 lists, PSC fill, PPF copy | 20-slot request queue | `c3d_exe` | at eglSwapBuffers[^fw1] |
 | `DMP_RD_MGR` (render manager) | GPU (VG core, PSC fill, PPF copy) | list address and size, then kick register = 1 | GPU registers | `DMP_RD_MGR` | per request[^fw1] |
-| GPU | draw buffer A or B | the frame, written by the pixel stage | RAM, 256 × 256 × 4 B, byte 0 alpha | GPU | per frame[^fw1][^cam3] |
+| GPU | draw buffer A or B | the finished frame. By om-emu's reading the GPU draws on its own surface and the copy moves it here | RAM, 256 × 256 × 4 B, byte 0 alpha | GPU | per frame[^fw1][^cam3][^up1] |
 | GPU | `c3d_sub` | frame-done, arriving as cmd 3 | not traced | not traced | per frame[^fw4] |
 | `c3d_sub` | `c3d_main` | cmd 48 | `c3d_main` mailbox | `c3d_sub`, while the draw flag is set | per frame[^fw4] |
 | `c3d_main` | GUI screen task | the deferred answer to cmd 46 | reply | `c3d_main`, on cmd 48 | per key[^fw4] |
@@ -424,7 +433,8 @@ It becomes IMGPLANE2 = `0x301100`, VSC format 3 with per-pixel alpha.[^emu1] The
 *Display task command names.*
 
 Before a layer appears, the GUI's background type must keep the planes on. Background kinds 5 and 6 switched O1 to O3
-off, and type 0 keeps them.[^cam4] See also: UI drawing lessons.
+off, and type 0 keeps them.[^cam4] The [profile editor](../features/pen-f-profiles.md#on-camera-editor) uses this
+route.
 
 ## Debug hooks in the firmware
 
@@ -458,8 +468,7 @@ port.[^fw1]
 2. Start it exactly as the camera-proven profile editors do: the screen's kind (kind table, through `chgBackGround`),
    `OlyApiBackGroundCtrl` start and end, a background type that keeps O1 to O3 on, a big enough work buffer, and
    per-key updates through BackGroundCtrl cmd 5 to the bridge (`c3d_main` command 46).[^cam4] Or post START and
-   UPDATE to `c3d_main` from the shell with `c3d test` for a first look. See also:
-   UI drawing lessons.
+   UPDATE to `c3d_main` from the shell with `c3d test` for a first look.
 3. Check with `file memdump` of the draw buffer before worrying about the screen.
 
 **Geometry rows** per mode are `{src w, src h, line, dst w, dst h, x, y, format}`. All are format 4.[^fw1]
@@ -517,7 +526,7 @@ driver.[^fw1]
     - The callback tables treat all 9 kinds alike. Outside a kind (the current-kind byte = 0) a window buffer would
       come from the heap and never reach the screen.
 - **Completion.** The platform layer reports through a callback (codes 0-6 become 4-10, posted by the answer
-  function). Render-manager task priorities and a context pointer come through two more callbacks.
+  function). The interrupt attach and a context pointer come through two more callbacks.
 - **Platform init** is reference-counted. The native display is 0. The native window is created by a platform function
   taking (display, width, attributes `{0x8000, 0x8002}`).
 
@@ -609,8 +618,7 @@ This builds on the camera-proven profile editors, which did exactly this for CC2
    [Driving the library yourself](#driving-the-library-yourself)). Data comes in the kind's UPDATE block (a0 = the
    copied block).
 6. **Start it from the GUI**: the screen kind table through `chgBackGround`, `OlyApiBackGroundCtrl` start and end, a
-   background type that keeps O1 to O3 on, and per-key updates through BackGroundCtrl cmd 5 to the bridge.[^cam4] See
-   also: UI drawing lessons.
+   background type that keeps O1 to O3 on, and per-key updates through BackGroundCtrl cmd 5 to the bridge.[^cam4]
 7. **Check**: `c3d dbgall` (state, history) and `file memdump` of the draw buffer, before worrying about the
    screen.[^cam4]
 
@@ -673,7 +681,7 @@ More examples, confirmed in om-emu:[^fw4]
 example does. To keep them between frames, make them on the first frame and drop the handles when the kind ends.
 `c3d_exe` END frees the context's pools.[^inf1]
 
-**Example.** `example_tg_renderer.c` (in the same folder) draws a half-transparent rounded panel, a circle that moves
+**Example.** `example_tg_renderer.c` (in `tools/c3d_vg/`) draws a half-transparent rounded panel, a circle that moves
 with UPDATE byte 0 and a stroked arc on the free TG kind. It uses vguRoundRect, vguEllipse, vguArc, colour paints and
 vgDrawPath.[^inf1]
 
@@ -689,7 +697,8 @@ vgDrawPathDataArraysDMP, vgCreatePathDataDMP and the `egl*DMP` and `*NV` queries
 ## Running it in om-emu
 
 The om-emu emulator runs the camera's own code, so the c3d path can be watched there before anything goes to a camera.
-This section lists what we needed to know to run it, and what it showed.
+This section lists what we needed to know to run it, and what it showed. These runs are from November 2026, on om-emu
+`ccfe2e0` with our patches. om-emu now has [its own model of the GPU](#the-gpu-model-in-om-emu).
 
 - **CPU split.** `c3d_exe` (queue `0x100f`) and `c3d_sub` (queue `0x1002`) are CPU-1 tasks. `c3d_main` (queue 158) is
   on CPU 0.[^fw2] `c3d_exe`'s init creates the DMP driver task.[^emu1]
@@ -698,8 +707,8 @@ This section lists what we needed to know to run it, and what it showed.
     - Command 48 sends `c3d_main`'s deferred answer to the GUI's request. Command 46 is saved for it.
 - **Calls per Color Creator frame:** about 53. They are clear, the wheel sprite, the inner-circle stroke, rotate,
   TransformPath, 8 × PointAlongPath, 9 dot and handle sprites and the swap.[^emu1]
-- **Own renderer verified.** The TG example, loaded by `om-emu/c3d/elfload.mjs` (`TG_OBJ=`), draws its panel, dot and
-  arc.[^emu1]
+- **Own renderer verified.** The TG example, loaded by `tools/om-emu-c3d/c3d/elfload.mjs` (`TG_OBJ=`), draws its
+  panel, dot and arc.[^emu1]
     - Every argument arrives in the expected register, vguRoundRect, vguEllipse and vguArc included (path d0, x d1, y
       a0, w a1, the rest from (4,sp)).
     - The UPDATE angle reaches vgRotate.
@@ -732,15 +741,35 @@ Photos of the camera's normal shooting screen and ART select show this.[^cam5]
 - The thumbnails sit on black.
 
 **The translucent grey bar under the "Soft Focus" title** (y about 348-398) is a GUI picture, not dimmed live
-view.[^emu3][^cam6] It is a 4-bit run-length picture sent without a colour table. Stock om-emu refuses that, and says so
-only on stderr (`osd-engine ERROR BMP_LUT`). With our patch 0004 it draws in om-emu and matches a photo of the camera's
-screen. SCN's title bar is the same kind.
+view.[^emu3][^cam6] It is a 4-bit run-length picture sent without a colour table. At `ccfe2e0` stock om-emu refused
+that, and said so only on stderr (`osd-engine ERROR BMP_LUT`). With our patch 0004 it drew, and matched a photo of the
+camera's screen. om-emu has drawn such pictures itself since pull request #10.[^up1] SCN's title bar is the same kind.
+
+### The GPU model in om-emu
+
+Since 27 December 2026 om-emu has had its own model of the GPU for the E-M5 III, OM-5 and OM-5 II. It is off unless you
+ask for it with `--c3d model`. The firmware then starts its own c3d tasks, loads the pictures from the update file and
+builds the command lists, and the model carries them out. Color Creator's wheel draws this way on all three, and it's
+the only screen checked. With the mode dial at ART, the firmware builds lists the model refuses and the session
+ends.[^up1]
+
+- **What it covers.** Filled and stroked paths, pictures, positions along a path and the copy to the draw buffer.
+  Surfaces must be square. It fills one convex outline at a time and finds positions only along straight lines.
+  Gradients, patterns, masks, the scissor, dashes, line caps and joins, and other blend modes are left out.[^up1]
+- **What it assumes.** The rounding, picture filtering, edge smoothing, curves and timing are assumptions. A wheel drawn
+  by the model shows that the lists can be read. It can't show what the real GPU draws.[^up1]
+- **Credit.** The start of the firmware's own tasks and its picture loading are adapted from xulfr's fork of
+  om-emu.[^up1]
+
+Our own run on 24 and 25 December came before that option. A test script started the c3d tasks and supplied the
+artwork, and the model drew the wheel from the firmware's lists.[^emu4]
 
 ## Raw command lists
 
-In om-emu we can capture the lists the DMP library sends to the render manager. The emulator has no GPU model,
-so we can [compare commands for a rectangle](#register-probe) but can't see the GPU draw it. The
-[list format](#list-format) tells us which registers a draw changes. We infer their roles from the values.[^fw1][^emu1][^inf1]
+In om-emu we can capture the lists the DMP library sends to the render manager. In November 2026, at `ccfe2e0`, om-emu
+had no GPU model, so we could [compare commands for a rectangle](#register-probe) but not see it drawn. We haven't run
+that rectangle on the [model om-emu has now](#the-gpu-model-in-om-emu). The [list format](#list-format) tells us which
+registers a draw changes. We infer their roles from the values.[^fw1][^emu1][^inf1]
 
 ### Submission
 
@@ -754,8 +783,8 @@ The client library posts requests to the render manager with a poster taking (co
 | request type | meaning |
 |---:|---|
 | 1, 8, 10 | VG list kick |
-| 3 | PSC fill |
-| 4 | PPF copy |
+| 3 | PPF copy |
+| 4 | PSC fill |
 | 7 | wait or flush |
 
 *Render manager request types.[^fw1]*
@@ -795,7 +824,8 @@ which bytes to change, how many words follow and whether to advance to the next 
 
 ### Registers seen
 
-Meanings come from the values only.[^inf1]
+Meanings come from the values only.[^inf1] om-emu's notes read the first three rows as path data throughout, including
+the values we marked as an image.[^up1]
 
 | id | values seen | likely meaning |
 |---|---|---|
@@ -804,7 +834,7 @@ Meanings come from the values only.[^inf1]
 | `0x005` | `0xd0000004`, `0xd000004e`, `0x80000005` | format word. The low bits are the coordinate count for an inline path (5) |
 | `0x006` | 1 | start the primitive. A raw packet follows |
 | `0x040` | `0x04000400` (256-pixel surface), `0x07800780` (480 pixels). `0x01e001e0` with antialiasing off | **coverage width in samples**: surface width × 4 with antialiasing, × 1 without (probe, below) |
-| `0x041` (+8) | 3 × 3 float matrix, written 2-3 times per draw | transform stack: identity, then translate (128, 128), (124, 124) for the Color Creator arc |
+| `0x041` (+8) | 3 × 3 float matrix, written 2-3 times per draw | identity, then translate (128, 128), (124, 124) for the Color Creator arc. om-emu uses the last matrix written before the start.[^up1] |
 | `0x05e` / `0x05f` | 1.0f / 0 | scale / bias |
 | `0x065` | `0x2100` fill, `0x2000` stroke, `0x0100` fill without antialiasing. Byte 2 `0x01` round cap, `0x10` round join | **draw flags**: bit 8 fill (clear = stroke), bit 13 antialiasing, bits 16-17 cap, bits 20-21 join (probe) |
 | `0x080` (+4) | `0xe0000000` / `0xe0008000`, 0, `0x00f80008` (`0x00e00020` without AA), coverage width, 0 | coverage set-up. Bit 15 of word 0 alternates draw to draw (ping-pong buffer) |
@@ -819,9 +849,10 @@ Meanings come from the values only.[^inf1]
 
 - **When lists are sent.** The draws of a frame are queued and submitted at eglSwapBuffers. The TG example sends one
   list pair per frame, after the swap. vgClear goes separately as a fill request (constants `0x3fde`/`0x3094`).[^fw1]
-- **Image draws.** The 14 short lists (`0x004`, `0x005`, `0x002`, `0x003`, then a matrix) come after the sheet image
-  calls and repeat the same source and identity matrix. So they may be image set-up rather than the sprite
-  draws.[^inf1]
+- **Short lists.** The 14 short lists (`0x004`, `0x005`, `0x002`, `0x003`, then a matrix) come after the sheet image
+  calls and repeat the same source and identity matrix. om-emu's notes read them as path queries, two lists for each
+  `vgPointAlongPath` call.[^up1] That accounts for seven points at distances 16 to 112. Our trace of the drawing
+  calls counted eight. We haven't explained the difference.[^emu1]
 - **Two stages.** The matching tags in the TG capture (3 draws per frame) suggest the two lists describe
   different stages of each draw.[^fw1][^inf1]
     - List 0 is the **geometry stage**. Per draw: tag `0x085`, matrices `0x041`, path or image source, mode, start
@@ -879,7 +910,8 @@ describing one filled rectangle.[^fw1]
 - The pixel list is identical word for word.
 - The geometry list differs only in the path buffer addresses and the path encoding: 4 absolute LINE_TOs against
   vguRect's relative HLINE and VLINE.
-- om-emu has no GPU model, so whether the GPU draws it is a camera test.
+- om-emu had no GPU model then, and we haven't run the rectangle on the one it has now. Whether the real GPU draws it is
+  a camera test either way.
 
 ### Building and kicking a list yourself
 
@@ -914,18 +946,22 @@ This is the plan, not yet run.[^inf1]
 The same library position and table were found in each body named below, by a table scan of each block0 (expanded
 images for compressed bodies).[^fw1]
 
-| body | VG core | c3d kinds present |
+| body | VG core | c3d draw kinds |
 |---|---|---|
-| E-M5 III 1.7 | SMAPH-F | all 9 |
-| E-M1 III 1.6 | SMAPH-F | all 9 |
-| OM-5 1.2 | SMAPH-F | 5 (no CC, CC2, MC, SC) |
-| OM-5 II 1.1 | SMAPH-F | 5 |
-| OM-1 1.9 | "K3000", VG 1.1 | all 9 |
-| OM-1 II 1.3 | "K3000" | 5 |
+| E-M5 III 1.7 | SMAPH-F | 9 accepted, 5 draw. CC2, MC, SC and TG only print a message[^fw5] |
+| E-M1 III 1.6 | SMAPH-F | 9, all draw[^fw5] |
+| OM-5 1.2 | SMAPH-F | 5, all draw: CP, CC, ART, ST and SS[^fw5] |
+| OM-5 II 1.1 | SMAPH-F | 5, all draw: the same five as the OM-5[^fw5] |
+| OM-1 1.9 | "K3000", VG 1.1 | 9, all draw[^fw5] |
+| OM-1 II 1.3 | "K3000" | 10, all draw: the nine, plus Live GND[^fw5] |
 | PEN-F 3.1 | "SMAPH-H VG" 1.1, plus "SMAPHA-H" OpenGL ES-CM 1.1 | older c3d |
 
 *The vector library across bodies. Table and vgDrawPath addresses are in the [address reference](#other-bodies-addresses).*
 
+- "Draw" means the kind has real drawing code. We haven't checked which screens reach each kind on the E-M1 III, OM-1
+  and OM-1 II.[^fw5]
+- The debug name list isn't a count of kinds. The OM-5 and OM-5 II still list all nine names, but their code refuses
+  CC2, MC, SC and TG.[^fw5]
 - The OM-1 family's `VG_DMP_image_standard_format_direct_load` replaces `native_format`, so texture bytes may differ
   there.[^fw2]
 - The PEN-F also carries an OpenGL ES 1.1 driver. It has no egl/vg name table.[^fw2]
@@ -1077,7 +1113,7 @@ vgDrawPath `0x611bc4f3` is called as `0x611bc4f8` and vgClear `0x611bc2d3` as `0
 | START resources, extra path | `0x60e55a70`, `0x60c27766` |
 | memory callback, DMP heap, heap init | `0x60c24c3c`, `0x60c24c20` then `0x611beb7b`, `0x611bea11` |
 | callback tables | `0x60e55408`, `0x60e5542c` |
-| completion, task priorities, context pointer callbacks | `0x60c27828`, `0x60c27898`, `0x60c2788f` |
+| completion, interrupt attach, context pointer callbacks | `0x60c27828`, `0x60c27898`, `0x60c2788f` |
 | ART band path, fill call | `0x60c26ee3` to `0x60c26f7c`, `0x60c26f6b` |
 | `c3d_sub` entry | `0x60c28732` |
 
@@ -1123,6 +1159,7 @@ work, and amber for a correction.
 [^fw2]: Read in the firmware.
 [^fw3]: Read in the firmware while building the profile editors, 2026-11-19.
 [^fw4]: Read in the firmware and checked in om-emu, 2026-11-21.
+[^fw5]: Read in the firmware of each camera named, 2026-12-25.
 [^cam1]: Seen on our E-M5 III with `c3d dbgall`, and read in the firmware, 2026-11-21.
 [^cam2]: Seen on our E-M5 III using test firmware, with `c3d dbgall`, 2026-11-19. Our test firmware is based on the stock 1.7 software.
 [^cam3]: Seen on our E-M5 III using test firmware, in a draw-buffer dump, 2026-11-19. Our test firmware is based on the stock 1.7 software.
@@ -1132,11 +1169,23 @@ work, and amber for a correction.
 [^emu1]: Seen in om-emu, 2026-11-21.
 [^emu2]: From om-emu's documentation for the OM-3, facts only, 2026-11-21.
 [^emu3]: Seen in om-emu with our patch 0004, 2026-11-22.
+[^emu4]: Opened with key presses and dial turns in om-emu on E-M5 III 1.7, OM-5 1.2 and OM-5 II 1.1, 2026-12-24 and 25. For Color Creator, a test script started the C3D tasks and supplied the artwork. A model of the GPU then drew it from the firmware's own command lists.
+[^emu5]: Seen in om-emu with our patches, 2026-11-21. See [om-emu and the display](graphics-pipeline.md#showing-the-c3d-layer-in-om-emu).
+[^up1]: From the om-emu project's documentation, change notes and test list at [`9aa22f3d`](https://github.com/flatpanda/om-emu/commit/9aa22f3d), read 2026-12-29. We haven't repeated its tests.
 [^inf1]: Inferred, 2026-11-21.
 [^inf2]: Inferred from the OpenVG enums, 2026-11-21.
 
 ## History
 
+- 2026-12-29: corrected. We had reversed copy and fill in the request table and described the interrupt callback as
+  setting task priorities.
+
+- 2026-12-29: corrected. This page said om-emu had no GPU model, which was true of the November version we used. It also
+  took Color Creator's 14 short lists for image set-up. om-emu's notes read them as path queries. Part Color was listed
+  as found only in the code, though it had drawn in om-emu.
+- 2026-12-25: corrected. This page said the OM-5 had no Color Creator kind, and that the OM-1 II had five kinds. The OM-5
+  and OM-5 II have Color Creator, and it's Tough Gear they lack, with CC2, MC and SC. The OM-1 II has ten kinds. The page
+  also said only the colour-wheel editors used the GPU.
 - 2026-12-16: corrected the register ID in the end pair. The earlier analogy with DMP's PICA200 suggested the low
   half `0x1004`. The [captured format](#list-format) puts the ID in the high half, `0x008`.
 - 2026-11-21: which VSC format value the c3d layer's "format 4" becomes was open. It is IMGPLANE2 = `0x301100`, VSC
