@@ -5,7 +5,7 @@
 
 *Last reviewed 2026-12-29.*
 
-Our program runs a whole bird detector (the network that finds a bird, its head and its eye in the frame) on the
+In November 2026 our program ran a whole bird detector (the network that finds a bird, its head and its eye in the frame) on the
 E-M5 III's image engine in 14.38 ms, about a quarter of the time the E-M1X's own detection job takes. We call it the
 "NN player". It runs the network as one engine job (one request from the main processor to the engine) and keeps every
 part of the engine busy at once.
@@ -20,11 +20,10 @@ unit to do nothing), checked against atx's idle values.
 - The program contains no Olympus or OM System code.[^ext1]
 - A small sequencer runs the whole network as one engine job instead of 79, so the 62 µs the main processor needs to start a
   job and collect its result is paid once per pass.[^fw1][^cam1]
-- One pass of our bird detector at 480 × 480 pixels takes 14.38 ms, against 59 ms for the E-M1X's detection job. A model
-  trained for cheaper maths takes 12.82 ms.[^cam2][^cam5]
+- In November 2026 one pass of our bird detector at 480 × 480 pixels took 14.38 ms, against 59 ms for the E-M1X's detection job. A model
+  trained for cheaper maths took 12.82 ms.[^cam2][^cam5]
 - A pass runs at about 51% of the engine's peak multiply rate, where the E-M1X job reaches about 26%.[^inf1]
-- Every number the camera produces matches our PC model of the program bit for bit, so each camera run checks
-  itself.[^cam2]
+- In those November timing tests the buffers we compared matched our PC model bit for bit.[^cam2]
 
 ## Speed steps
 
@@ -193,7 +192,7 @@ stem row body went from 391 to 217 words.
 at half-vector offsets, so all packing happens inside the routines. A 128 to 128 1 × 1 at 15 × 15 went from 10.4 to
 23.1 multiply-adds per word.
 
-**Shared weight broadcasts.** The 1 × 1 loop computes two output vectors per iteration. Both use the same weight
+**Shared weight broadcasts.** The November 2026 version of the 1 × 1 loop computes two output vectors per iteration. Both use the same weight
 broadcast from the scalar file. So a new input channel starts every 2 words, and every unit is used at most once per
 word.
 
@@ -274,15 +273,29 @@ OWN-1 at 480 × 480 needs 68.2 million multiply-adds per pass.
   lane-shuffle unit, because the even and odd split is redone for every output channel.[^fw1]
 - The peak, from the measured clock, is 32 multiply-adds per word, about 9.2 billion a second. OWN-1 reaches 4.74
   billion (about 51%). The E-M1X job (143 million in 59 ms) reaches 2.4 billion (about 26%).[^inf1]
-- The camera program is 7,925 of 8,192 words. The new-contract program is 8,162, with 30 free.[^fw1] So the
+- The November camera program is 7,925 of 8,192 words. The new-contract program is 8,162, with 30 free.[^fw1] So the
   program's size limits further unrolling.
+
+### Sharing the 1 × 1 loop
+
+In the simulator the bigger saving came on the smaller picture. On 1 January 2027 we tried sharing one routine
+between the 1 × 1 layers. It works on up to eight vectors at a time, so more of the work fits into each trip round the loop.
+We kept the same weights and did the arithmetic in the same order. The outputs matched byte for byte on the
+pictures we replayed.[^simJan]
+
+| Bird detector, simulated on 1 January 2027 | Previous program | Shared routine |
+|---|---:|---:|
+| Whole picture, 480 × 480 | 12.793 ms | 12.376 ms |
+| Close-up, 320 × 320 | 8.236 ms | 7.572 ms |
+
+*Simulated time for the whole detector job on the E-M5 III's image engine.[^simJan] We haven't measured the saving on the camera. The [camera results](subject-detection-older-bodies.md#keeping-up-with-continuous-autofocus) include tracking too.*
 
 ## Live view
 
 The player runs on live-view pictures while the camera is in use. These are the rates measured there, and one lesson
 about when to start a pass.
 
-- The player runs 35 to 41 passes a second (mean 37 over 80 s), and every pass completes.[^cam3]
+- On 26 November 2026 the player usually ran 35 to 41 passes a second (mean 37 over 80 s), and every pass completed.[^cam3]
 - A 320 × 320 crop pass around a found subject takes 9 to 11 ms, against 15 to 17 ms for a full pass.[^cam3]
 - A crop card can share the full card's working memory, because one pass runs at a time.[^fw1]
 - Back-to-back passes on a stale picture stopped the camera's live picture for 3 to 6 s.[^cam3] We now submit a pass
@@ -313,7 +326,7 @@ The simulator still ignores the R field, so we scan every emitted op-slot combin
 | item | state |
 |---|---|
 | faster contract | exact on camera, 12.82 ms a pass, close to the model |
-| program size | 30 words free in the new program |
+| program size | 30 words free in the November version with picture conversion |
 | stem | S3-bound, the slowest part per multiply-add |
 
 *Work still open.*
@@ -335,6 +348,7 @@ Each note says how a fact is known and when. On the notes site the number's colo
 green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
 work, and amber for a correction.
 
+[^simJan]: Simulation and numerical replay, 1 January 2027, for the E-M5 III running OM-5 II 1.1 XF2.
 [^ext1]: atx's field model of the instruction word, verified on the E-M10 II (fenykl, branch `feat-dsp`).
 [^fw1]: Read in our own code and simulator, 2026-11-24 to 2026-11-27.
 [^fw2]: Modelled in our simulator with the measured timing, 2026-11-25.

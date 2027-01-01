@@ -23,7 +23,7 @@ How the cameras that have detection do it is on [Subject detection](subject-dete
 - On our E-M5 III the E-M1X detection job typically took 59 ms per pass at 480 × 480. In a separate test with
   six passes on a synthetic picture, we counted about 47 display address changes per second,
   down from 55 before the test.[^cam1]
-- Our engine program takes 14.4 ms per pass at the same size, about four times faster, and its results match our PC
+- In November 2026 our engine program took 14.4 ms per pass at the same size, about four times faster, and its results matched our PC
   integer model byte for byte.[^cam2]
 - Our bird model reports a false bird on 6.8% of pictures with no bird in them, against 42.5% for the E-M1X bird
   network. Its average precision (AP, the standard detection accuracy score) on whole birds is still 0.03 below the
@@ -32,6 +32,57 @@ How the cameras that have detection do it is on [Subject detection](subject-dete
 - In continuous AF (C-AF) the AF point moves to the detected body, and in C-AF with tracking (C-AF+TR) the camera's own
   tracker follows the boxes our model draws around the subject. We logged where the camera was told to focus, not how
   sharp the pictures were. Fast subjects and re-finding a lost subject still need work.[^cam4][^tcam1][^tcam2]
+
+## Keeping up with continuous autofocus
+
+We used to run the detector and tracker from our main loop on CPU0, which has the camera's own work to do as well.
+On 30 December 2026 that loop completed about 43 passes a second in live view on our E-M5 III running OM-5 II 1.1 XF2,
+but only 18 while we were focusing in C-AF.[^camBefore] We wanted detection to keep its pace while the camera focused, so we
+moved the work to CPU2.
+
+On 31 December 2026 we had a rather odd result. We'd moved bird detection and tracking to another core, CPU2,
+but as soon as we focused, the main loop on CPU0 picked up fewer than half as many results a second. On our
+E-M5 III running OM-5 II 1.1 XF2 the rate went from 46 in live view to about 21 in continuous autofocus (C-AF).[^camDec]
+
+We'd left CPU0 in charge of telling CPU2 there was a new picture. We think that was what held it up. On 1 January
+2027 we let CPU2 look for the next live-view picture itself. It gives the image engine its work and leaves a complete
+result for autofocus on CPU0 to pick up whenever it asks, without waiting for the main loop. At startup the two cores
+each submit the same detection and tracking jobs on one picture. We compare the answers and check the first reports
+from CPU2 before letting autofocus use them.[^infJan][^fwJan]
+
+By the time we've shrunk the whole picture to fit the detector, a distant bird can look very small indeed.
+Once we've picked a bird, we can give the detector up to three [close-ups](#crop-passes) around it between
+whole pictures. If a close-up finds no body, we go back to the whole picture when we next choose where to look.[^fwFollow]
+
+The detector answers “Where are the birds?” Our own tracking network has a rather different job. It takes a patch around
+the bird we've picked and uses it as a reference to look for that bird nearby. While it's following the bird, we can give autofocus
+the tracker's position between detections. When we restart the tracker we can use the detector's position instead.[^fwFollow]
+
+What counts as a result? CPU2 puts the answers together in one report,
+even if there's no bird to point to. So 50 reports a second doesn't mean 50 whole pictures or 50 boxes on screen.[^fwJan]
+
+| E-M5 III camera log, 1 January 2027 | No focus activity recorded | C-AF activity recorded |
+|---|---:|---:|
+| First test, median results per second[^camJan] | 46.4 | 49.4 |
+| Later test, average results per second[^camLater] | 47.8 | 50.6 |
+
+*CPU2 results. We grouped seconds by signs of focusing in each log. The scenes varied, so we can't say focusing made it faster.*
+
+If we wait for the main loop to move the camera's frame, we're back to waiting for CPU0. So we tried drawing
+our own box from CPU2 instead. That gives us a chance to update it with each live-view picture.[^fwJan]
+In a separate camera test on 1 January it could do that without a half-press. In the later bird test that day, the photographer found that while
+focusing in C-AF the green box followed the bird smoothly and stayed on it.[^camBox]
+
+We've taken a cue from the OM-1 II for the way the box changes size. A bird's outline can change quite a bit
+from one picture to the next. We average the width and height over up to eight results, without changing the position we
+give autofocus.[^fwSize]
+
+Before the later camera test we tried breaking the program on purpose. On 1 January our tests caught all 18 deliberate faults
+we tried in that round. We also ran the start of the camera build in a simulator, as far as its first message
+to CPU2.[^simStart]
+
+This experiment isn't a release, and the detector still shares memory with High Res Shot, Live ND, movie recording
+and movie playback.[^fwMem]
 
 ## Benchmark
 
@@ -131,8 +182,8 @@ write the per-row best objectness so the CPU only decodes rows that matter
 - Every buffer of the network matches our PC integer model byte for byte on the camera.[^cam2]
 - Engine timing we measured: about 3.5 ns per instruction word, 62 µs per job dispatch and one transfer at a time.
   Transfers overlap compute.[^cam2]
-- In live view it runs 35 to 41 passes a second (mean 37), and every pass completes.[^cam2]
-- The program fills 7,925 of 8,192 instruction words, so size is now the limit.[^fw2]
+- In November 2026 it usually ran 35 to 41 passes a second in live view (mean 37), and every pass completed.[^cam2]
+- That version filled 7,925 of 8,192 instruction words, leaving little room to expand the loops.[^fw2]
 - Two contract changes cost no measurable accuracy. They are per-tap rounding in 3 × 3 layers and a leaky slope of
   1/8.[^fw2] The program for them is exact in the simulator and modelled at 12.41 ms per pass. On the camera it is
   exact and a pass takes 12.82 ms.[^cam5]
@@ -274,10 +325,10 @@ the source and gate bytes decide whether the tracker reads the subject list, and
   our network uses, and job 0 on slot 1. A job waits its turn in its slot's
   [queue](../hardware/image-engine.md#how-the-worker-drives-the-engine), so S-AF and a network pass could delay each
   other. We haven't measured that.[^tfix1]
-- With our own engine program the live rate is 35 to 41 passes a second. On the OM-1 pathway it ran 34 a second, with
+- In November 2026 our engine program usually ran 35 to 41 passes a second in live view. On the OM-1 pathway it ran 34 a second, with
   16 to 25 ms of engine time per pass (mean 21 ms, against 14.4 ms idle).[^tcam2]
 
-Never write the card in small pieces from a mod loop. Buffer per line or per second.[^tcam1]
+In that first test it helped to collect a whole line before writing it to the card.[^tcam1]
 
 
 ### Display
@@ -357,6 +408,19 @@ Each note says how a fact is known and when. On the notes site the number's colo
 green for seen on our camera, blue for read in the firmware, grey for inferred, an emulator run or another project's
 work, and amber for a correction.
 
+[^camBefore]: Camera log, 30 December 2026. Median passes per second over 57 seconds with no recorded AF activity and 30 with it,
+    with a single AF target. The next day's figures count reports picked up by CPU0, with different selection rules.
+[^fwFollow]: Read in our detector and tracker code, 1 January 2027. CPU2 submits both kinds of job to the image engine.
+[^fwSize]: Read in the OM-1 II 1.3 firmware and our display code, 1 January 2027. Eight is our choice.
+[^simStart]: Simulation and fault tests, 1 January 2027. The startup test used stand-ins for some camera functions.
+[^camDec]: Camera log, 31 December 2026, E-M5 III on OM-5 II 1.1 XF2. Median rates at the main loop.
+[^infJan]: Inferred from the gaps between picture notifications and a simulation of those gaps.
+[^fwJan]: Read in our test code, 1 January 2027. The startup check compares one detector job and one tracker search.
+[^camJan]: Camera log, 1 January 2027. We kept seconds with unchanged settings, comparing 55 seconds of live view
+    when AF received a position with 32 seconds of sustained AF activity.
+[^camLater]: Camera log, 1 January 2027. Totals divided by elapsed worker time, grouped by the camera's focus activity flag.
+[^fwMem]: Read in the OM-5 II 1.1 firmware and our code, 1 January 2027, including our study of memory use with OMKit.
+[^camBox]: Camera drawing test and the photographer's observation in the later bird test, 1 January 2027, E-M5 III on OM-5 II 1.1 XF2.
 [^fw1]: Read in the firmware of each body, 2026-11-24 to 2026-11-26.
 [^fw2]: Read in our own code and measured in our PC tests, 2026-11-24 to 2026-11-27.
 [^cam1]: Measured on our E-M5 III using test firmware, 2026-11-24.
