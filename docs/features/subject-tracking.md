@@ -315,7 +315,8 @@ every fourth and at 30 fps every one. At 15 fps there are only 15 to offer.[^fw4
   pause that doesn't need the count or the setting. We don't yet know what triggers it.[^fw8]
 - The tracker can also [search round matched subjects](#one-detection-and-the-next-frame).[^fw8]
 
-Our own detector on the E-M5 III aims for the same 30 a second, with the newest frame winning and no queue.[^inf2]
+In November 2026 we aimed for the same 30 a second on the E-M5 III, taking the newest frame without a queue.[^inf2]
+Our [January tests](subject-detection-older-bodies.md#keeping-up-with-continuous-autofocus) count results, including tracking.
 
 ### Subject-type menu
 
@@ -545,7 +546,7 @@ The green frame is the AF result frame.[^fw4]
 
 The OM-1 is colouring the frame that AF used, from the AF result, and not a separate detection box.[^fw4]
 
-The OM-1's tracker doesn't draw the subject frames. The detection display code passes a frame type byte with the
+On the OM-1 1.9 the detection display code passes a frame type byte with the
 AF-frame list, and the drawer picks the style from that type with a lookup.[^fw4]
 
 ### OM-5 II
@@ -556,8 +557,9 @@ AF-frame list, and the drawer picks the style from that type with a lookup.[^fw4
 - Its lock-on frame is a native white frame with thick corner chevrons, close to the OM-1's "taken" frame. Its setter
   copies x, y, w, h and a state halfword and asks for a redraw of layer 2 when mask bit 2 is on. The C-AF+TR dispatcher
   feeds it.[^fw4][^cam2]
-- We tried sending the lock-on frame every pass in C-AF, but it moved on screen only every 3 to 5 s. It showed no live
-  frames outside tracking either, so it cannot carry a live white box in C-AF.[^cam2]
+- We tried sending the lock-on frame every pass in C-AF, but it moved on screen only every 3 to 5 s.[^cam2]
+  Our hooks were inactive in that test, and the next day the same call made the white frame follow the bird in
+  C-AF on our E-M5 III running OM-5 II 1.1 XF2.[^fixJan]
 
 ### Box layer in tracking
 
@@ -847,6 +849,7 @@ work, and amber for a correction.
 [^fw8]: Read in OM-1 1.9 firmware, 2026-12-29 and 2026-12-30. Selection at `0x6085816e`–`0x60858198`, copy at `0x6085822e`–`0x60858294`. See the [address reference](#address-reference) for the rest.
 [^fw7]: Read in the E-M1X firmware, 2026-11-25.
 [^cam1]: Seen on our E-M5 III using XF2 test firmware, 2026-11-25.
+[^fixJan]: Corrected 1 January 2027 from the camera tests of 26 and 27 November 2026.
 [^cam2]: Seen on our E-M5 III using XF2 test firmware, 2026-11-26.
 [^cam3]: Seen on an OM-1, in screenshots and a video frame, 2026-11-26.
 [^cam5]: Seen on our E-M5 III using XF2 test firmware, 2026-11-27.
